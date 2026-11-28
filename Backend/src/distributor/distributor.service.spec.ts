@@ -98,4 +98,27 @@ describe('DistributorService - Ownership Governance', () => {
       expect(mockQueryBuilder.innerJoin).not.toHaveBeenCalled();
     });
   });
+
+  describe('is_internal_distributor - Authorization & Persistence', () => {
+    it('should forbid non-SUPER_ADMIN from setting is_internal_distributor on create', async () => {
+      await expect(
+        service.createDistributorAdmin('user-1', 'MANUFACTURER_ADMIN', {
+          business_name: 'Test Dist',
+          phone: '9999999999',
+          email: 'dist@test.com',
+          password: 'password123',
+          manufacturer_ids: ['mfr-1'],
+          is_internal_distributor: true,
+        }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('should forbid non-SUPER_ADMIN from updating is_internal_distributor', async () => {
+      await expect(
+        service.updateDistributorAdmin('user-1', 'MANUFACTURER_ADMIN', 'dist-1', {
+          is_internal_distributor: true,
+        }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+  });
 });

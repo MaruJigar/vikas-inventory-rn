@@ -1,7 +1,8 @@
 import { EntityFormDrawer } from '@/components/shared/EntityFormDrawer';
 import { DistributorDto } from '@/types/api/distributor.types';
 import { formatDate } from '@/lib/utils';
-import { MapPin, Phone, Mail, FileText, User } from 'lucide-react';
+import { MapPin, Phone, Mail, FileText, User, Building2 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { DistributorStatusBadge } from './DistributorStatusBadge';
 
 interface DistributorDetailsDrawerProps {
@@ -76,6 +77,24 @@ export function DistributorDetailsDrawer({ distributor, isOpen, onClose }: Distr
           </h3>
           
           <div className="space-y-3">
+            <div className="flex items-start gap-3">
+              <Building2 className="w-5 h-5 text-slate-400 shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm font-medium text-slate-900">Is Internal Distributor</p>
+                <div className="mt-1">
+                  {distributor.is_internal_distributor ? (
+                    <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                      Yes
+                    </Badge>
+                  ) : (
+                    <Badge variant="outline" className="bg-slate-50 text-slate-600 border-slate-200">
+                      No
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            </div>
+
             <div className="flex items-start gap-3">
               <FileText className="w-5 h-5 text-slate-400 shrink-0" />
               <div>

@@ -189,6 +189,12 @@ export class DistributorService {
     role: string,
     dto: CreateDistributorAdminDto,
   ) {
+    if (dto.is_internal_distributor !== undefined && role !== 'SUPER_ADMIN') {
+      throw new ForbiddenException(
+        'Only Super Admin can set is_internal_distributor',
+      );
+    }
+
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
@@ -226,6 +232,8 @@ export class DistributorService {
         country: dto.country,
         approval_status: 'APPROVED',
         is_active: true,
+        is_internal_distributor:
+          role === 'SUPER_ADMIN' ? (dto.is_internal_distributor ?? false) : false,
       });
       await queryRunner.manager.save(distributor);
 
@@ -280,6 +288,12 @@ export class DistributorService {
     id: string,
     dto: UpdateDistributorAdminDto,
   ) {
+    if (dto.is_internal_distributor !== undefined && role !== 'SUPER_ADMIN') {
+      throw new ForbiddenException(
+        'Only Super Admin can update is_internal_distributor',
+      );
+    }
+
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
@@ -292,8 +306,11 @@ export class DistributorService {
       if (!distributor) throw new NotFoundException('Distributor not found');
       const oldValues = { ...distributor };
 
-      const { manufacturer_ids, ...updateData } = dto;
+      const { manufacturer_ids, is_internal_distributor, ...updateData } = dto;
       Object.assign(distributor, updateData);
+      if (is_internal_distributor !== undefined && role === 'SUPER_ADMIN') {
+        distributor.is_internal_distributor = is_internal_distributor;
+      }
       const updated = await queryRunner.manager.save(distributor);
 
       if (manufacturer_ids) {

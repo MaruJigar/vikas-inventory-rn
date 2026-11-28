@@ -3,6 +3,7 @@ import { DistributorDto } from '@/types/api/distributor.types';
 import { formatDate } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Edit, Eye, Trash2 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { DistributorStatusBadge } from './components/DistributorStatusBadge';
 
 interface DistributorsColumnsProps {
@@ -59,6 +60,22 @@ export const getDistributorsColumns = ({ onViewDetails, onEdit, onDelete }: Dist
     header: 'Status',
     cell: ({ row }) => {
       return <DistributorStatusBadge isActive={row.original.is_active} />;
+    },
+  },
+  {
+    accessorKey: 'is_internal_distributor',
+    header: 'Is Internal Distributor',
+    cell: ({ row }) => {
+      const isInternal = Boolean(row.original.is_internal_distributor);
+      return isInternal ? (
+        <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+          Yes
+        </Badge>
+      ) : (
+        <Badge variant="outline" className="bg-slate-50 text-slate-600 border-slate-200">
+          No
+        </Badge>
+      );
     },
   },
   {

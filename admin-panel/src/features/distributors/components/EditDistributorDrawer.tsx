@@ -14,6 +14,7 @@ import { useUpdateDistributorMutation } from '@/hooks/distributors/useUpdateDist
 import { useDistributorQuery } from '@/hooks/distributors/useDistributorQuery';
 import { Textarea } from '@/components/ui/textarea';
 import { LocationSelector } from '@/components/shared/LocationSelector';
+import { useAuthStore } from '@/store/useAuthStore';
 
 interface EditDistributorDrawerProps {
   distributorId: string | null;
@@ -24,6 +25,8 @@ interface EditDistributorDrawerProps {
 export function EditDistributorDrawer({ distributorId, isOpen, onClose }: EditDistributorDrawerProps) {
   const { data: distributor, isLoading } = useDistributorQuery(distributorId || undefined);
   const { mutate: updateDistributor, isPending } = useUpdateDistributorMutation(distributorId || '');
+  const { user } = useAuthStore();
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
 
   const {
     register,
@@ -48,6 +51,7 @@ export function EditDistributorDrawer({ distributorId, isOpen, onClose }: EditDi
       pincode: '',
       distributor_discount_percent: 0,
       is_active: true,
+      is_internal_distributor: false,
       manufacturer_ids: [],
     },
   });
@@ -63,6 +67,7 @@ export function EditDistributorDrawer({ distributorId, isOpen, onClose }: EditDi
   })) || [];
 
   const isActive = watch('is_active');
+  const isInternalDistributor = watch('is_internal_distributor');
 
   useEffect(() => {
     if (distributor) {
@@ -79,14 +84,16 @@ export function EditDistributorDrawer({ distributorId, isOpen, onClose }: EditDi
         pincode: distributor.pincode || '',
         distributor_discount_percent: distributor.distributor_discount_percent || 0,
         is_active: distributor.is_active,
+        is_internal_distributor: Boolean(distributor.is_internal_distributor),
         manufacturer_ids: distributor.manufacturer_ids || [],
       });
     }
   }, [distributor, reset]);
 
   const onSubmit = (data: UpdateDistributorFormValues) => {
+    const { is_internal_distributor, ...rest } = data;
     const sanitizedData = {
-      ...data,
+      ...rest,
       owner_name: data.owner_name || undefined,
       gst_number: data.gst_number || undefined,
       address: data.address || undefined,
@@ -94,6 +101,7 @@ export function EditDistributorDrawer({ distributorId, isOpen, onClose }: EditDi
       state: data.state || undefined,
       country: data.country || 'India',
       pincode: data.pincode || undefined,
+      ...(isSuperAdmin ? { is_internal_distributor: Boolean(is_internal_distributor) } : {}),
     };
 
     updateDistributor(sanitizedData, {
@@ -234,6 +242,26 @@ export function EditDistributorDrawer({ distributorId, isOpen, onClose }: EditDi
                 onCheckedChange={(checked) => setValue('is_active', checked, { shouldDirty: true })} 
               />
             </div>
+
+            {isSuperAdmin && (
+              <div className="flex items-center justify-between p-4 border rounded-lg bg-slate-50">
+                <div className="space-y-0.5">
+                  <Label htmlFor="edit_is_internal_distributor" className="text-base font-medium">
+                    Is Internal Distributor
+                  </Label>
+                  <p className="text-sm text-slate-500">
+                    {isInternalDistributor
+                      ? 'Internal distributor (managed directly by the platform).'
+                      : 'External distributor.'}
+                  </p>
+                </div>
+                <Switch
+                  id="edit_is_internal_distributor"
+                  checked={Boolean(isInternalDistributor)}
+                  onCheckedChange={(checked) => setValue('is_internal_distributor', checked, { shouldDirty: true })}
+                />
+              </div>
+            )}
           </div>
 
           <div className="absolute bottom-0 left-0 right-0 bg-white border-t p-4 flex justify-end gap-2">

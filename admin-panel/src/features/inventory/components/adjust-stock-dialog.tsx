@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -16,7 +16,10 @@ import { useAuthStore } from '@/store/useAuthStore';
 const AdjustStockSchema = z.object({
   product_id: z.string().optional(),
   movement_type: z.enum(['OPENING_STOCK', 'STOCK_ADDED', 'STOCK_REMOVED', 'STOCK_CORRECTED', 'MANUAL_ADJUSTMENT']),
-  quantity_change: z.number().min(1, 'Quantity must be at least 1'),
+  quantity_change: z.coerce
+    .number({ error: 'Quantity must be a valid number' })
+    .int('Quantity must be a whole number')
+    .min(1, 'Quantity must be at least 1'),
   reason: z.string().optional(),
 });
 
@@ -35,7 +38,7 @@ export function AdjustStockDialog({ open, onOpenChange, inventory }: AdjustStock
   const { data: productsData, isLoading: isLoadingProducts } = useProductsQuery(productParams, {
     enabled: open && !inventory,
   });
-  
+
   const {
     register,
     handleSubmit,
@@ -44,24 +47,49 @@ export function AdjustStockDialog({ open, onOpenChange, inventory }: AdjustStock
   } = useForm<AdjustStockFormValues>({
     resolver: zodResolver(AdjustStockSchema) as any,
     defaultValues: {
+      product_id: '',
       movement_type: 'STOCK_ADDED',
       quantity_change: 1,
       reason: '',
     },
   });
 
+  useEffect(() => {
+    if (open) {
+      reset({
+        product_id: inventory?.product_id || '',
+        movement_type: inventory ? 'STOCK_ADDED' : 'OPENING_STOCK',
+        quantity_change: 1,
+        reason: '',
+      });
+    }
+  }, [open, inventory, reset]);
+
   const onSubmit = (values: AdjustStockFormValues) => {
     const targetProductId = inventory?.product_id || values.product_id;
     if (!targetProductId) return;
-    
+
+
+    const selectedProduct = productsData?.data?.find((p) => p.id === targetProductId);
+    const distributorId =
+      user?.role === 'SUPER_ADMIN'
+        ? inventory?.distributor_id || selectedProduct?.distributor_id
+        : undefined;
+    const manufacturerId =
+      user?.role === 'SUPER_ADMIN'
+        ? inventory?.manufacturer_id || selectedProduct?.manufacturer_id
+        : undefined;
+
     // Convert STOCK_REMOVED quantity to negative
-    const finalQuantity = values.movement_type === 'STOCK_REMOVED' 
-      ? -Math.abs(values.quantity_change) 
+    const finalQuantity = values.movement_type === 'STOCK_REMOVED'
+      ? -Math.abs(values.quantity_change)
       : Math.abs(values.quantity_change);
 
     adjustMutation.mutate(
       {
         product_id: targetProductId,
+        ...(distributorId ? { distributor_id: distributorId } : {}),
+        ...(manufacturerId && !distributorId ? { manufacturer_id: manufacturerId } : {}),
         movement_type: values.movement_type as MovementType,
         quantity_change: finalQuantity,
         reason: values.reason,
@@ -97,7 +125,7 @@ export function AdjustStockDialog({ open, onOpenChange, inventory }: AdjustStock
         <div className="py-8 text-center text-sm text-muted-foreground animate-pulse">Loading products...</div>
       ) : (
         <form id="adjust-stock-form" onSubmit={handleSubmit((values) => onSubmit(values as unknown as AdjustStockFormValues))} className="space-y-4">
-          
+
           {!inventory && (
             <div className="space-y-1">
               <Label htmlFor="product_id">Select Product *</Label>
@@ -135,7 +163,13 @@ export function AdjustStockDialog({ open, onOpenChange, inventory }: AdjustStock
 
           <div className="space-y-1">
             <Label htmlFor="quantity_change">Quantity *</Label>
-            <Input id="quantity_change" type="number" step="1" {...register('quantity_change')} />
+            <Input
+              id="quantity_change"
+              type="number"
+              step="1"
+              min="1"
+              {...register('quantity_change', { valueAsNumber: true })}
+            />
             {errors.quantity_change && <p className="text-xs text-destructive">{errors.quantity_change.message}</p>}
           </div>
 

@@ -7,10 +7,12 @@ import { EntityFormDrawer } from '@/components/shared/EntityFormDrawer';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { createDistributorSchema, CreateDistributorFormValues } from '@/lib/validation/distributors/schema';
 import { useCreateDistributorMutation } from '@/hooks/distributors/useCreateDistributorMutation';
 import { Textarea } from '@/components/ui/textarea';
 import { LocationSelector } from '@/components/shared/LocationSelector';
+import { useAuthStore } from '@/store/useAuthStore';
 
 interface CreateDistributorDrawerProps {
   isOpen: boolean;
@@ -19,11 +21,15 @@ interface CreateDistributorDrawerProps {
 
 export function CreateDistributorDrawer({ isOpen, onClose }: CreateDistributorDrawerProps) {
   const { mutate: createDistributor, isPending } = useCreateDistributorMutation();
+  const { user } = useAuthStore();
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
 
   const {
     register,
     handleSubmit,
     reset,
+    watch,
+    setValue,
     control,
     formState: { errors },
   } = useForm<CreateDistributorFormValues>({
@@ -40,9 +46,12 @@ export function CreateDistributorDrawer({ isOpen, onClose }: CreateDistributorDr
       state: '',
       country: 'India',
       pincode: '',
+      is_internal_distributor: false,
       manufacturer_ids: [],
     },
   });
+
+  const isInternalDistributor = watch('is_internal_distributor');
 
   const { data: manufacturersRes, isLoading: isManufacturersLoading } = useQuery({
     queryKey: ['manufacturers'],
@@ -55,8 +64,9 @@ export function CreateDistributorDrawer({ isOpen, onClose }: CreateDistributorDr
   })) || [];
 
   const onSubmit = (data: CreateDistributorFormValues) => {
+    const { is_internal_distributor, ...rest } = data;
     const sanitizedData = {
-      ...data,
+      ...rest,
       owner_name: data.owner_name || undefined,
       gst_number: data.gst_number || undefined,
       address: data.address || undefined,
@@ -64,6 +74,7 @@ export function CreateDistributorDrawer({ isOpen, onClose }: CreateDistributorDr
       state: data.state || undefined,
       country: data.country || 'India',
       pincode: data.pincode || undefined,
+      ...(isSuperAdmin ? { is_internal_distributor: Boolean(is_internal_distributor) } : {}),
     };
 
     createDistributor(sanitizedData, {
@@ -195,6 +206,29 @@ export function CreateDistributorDrawer({ isOpen, onClose }: CreateDistributorDr
             {errors.distributor_discount_percent && <p className="text-sm text-red-500">{errors.distributor_discount_percent.message}</p>}
           </div>
         </div>
+
+        {isSuperAdmin && (
+          <div className="space-y-4 pt-4 border-t">
+            <h3 className="font-medium text-sm text-muted-foreground uppercase tracking-wider">Classification</h3>
+            <div className="flex items-center justify-between p-4 border rounded-lg bg-slate-50">
+              <div className="space-y-0.5">
+                <Label htmlFor="create_is_internal_distributor" className="text-base font-medium">
+                  Is Internal Distributor
+                </Label>
+                <p className="text-sm text-slate-500">
+                  {isInternalDistributor
+                    ? 'Internal distributor (managed directly by the platform).'
+                    : 'External distributor.'}
+                </p>
+              </div>
+              <Switch
+                id="create_is_internal_distributor"
+                checked={Boolean(isInternalDistributor)}
+                onCheckedChange={(checked) => setValue('is_internal_distributor', checked, { shouldDirty: true })}
+              />
+            </div>
+          </div>
+        )}
 
         <div className="absolute bottom-0 left-0 right-0 bg-white border-t p-4 flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={handleClose} disabled={isPending}>
