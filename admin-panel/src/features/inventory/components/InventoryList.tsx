@@ -8,31 +8,19 @@ import { DataTable } from '@/components/data-table/DataTable';
 import { AdjustStockDialog } from './adjust-stock-dialog';
 import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
-import { useAuthStore } from '@/store/useAuthStore';
 
 export function InventoryList() {
   const [page, setPage] = useState(1);
   const [limit] = useState(20);
   const [selectedInventory, setSelectedInventory] = useState<InventoryDto | undefined>();
   const [isAdjustOpen, setIsAdjustOpen] = useState(false);
-  const { user } = useAuthStore();
-  const currentRole = user?.role || '';
 
   const { data, isLoading, isError, error } = useInventoryQuery({
     page,
     limit,
   });
 
-  const columns = useMemo(
-    () => getInventoryColumns({ 
-      onAdjustStock: (inv) => {
-        setSelectedInventory(inv);
-        setIsAdjustOpen(true);
-      },
-      currentRole: currentRole || '',
-    }),
-    [currentRole]
-  );
+  const columns = useMemo(() => getInventoryColumns(), []);
 
   if (isError) {
     return (

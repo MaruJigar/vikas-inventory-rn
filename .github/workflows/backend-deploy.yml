@@ -123,7 +123,7 @@ jobs:
 
             # ── 2. Build Backend ─────────────────────────────────────────
             cd "$REPO/Backend"
-            npm ci
+            NODE_OPTIONS='--max-old-space-size=1024' npm ci --no-audit --no-fund
             rm -rf dist
             npm run build
 
@@ -136,8 +136,8 @@ jobs:
 
             # ── 5. Build Admin Panel ──────────────────────────────────────
             cd "$REPO/admin-panel"
-            npm ci
-            NODE_OPTIONS='--no-network-family-autoselection' npm run build
+            NODE_OPTIONS='--max-old-space-size=1024' npm ci --no-audit --no-fund
+            NODE_OPTIONS='--no-network-family-autoselection --max-old-space-size=1536' npm run build
 
             # ── 6. Reload Admin Panel ─────────────────────────────────────
             pm2 reload ecosystem.config.js --update-env || pm2 restart vikas-admin

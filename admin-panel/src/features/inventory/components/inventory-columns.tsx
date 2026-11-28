@@ -1,16 +1,9 @@
 // Note: We'll use our own ColumnDef from tanstack table
 import { ColumnDef as TableColumnDef } from '@tanstack/react-table';
 import { InventoryDto } from '@/types/api/inventory.types';
-import { Button } from '@/components/ui/button';
-import { Settings2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
-interface GetColumnsProps {
-  onAdjustStock: (inventory: InventoryDto) => void;
-  currentRole: string;
-}
-
-export const getInventoryColumns = ({ onAdjustStock, currentRole }: GetColumnsProps): TableColumnDef<InventoryDto>[] => [
+export const getInventoryColumns = (): TableColumnDef<InventoryDto>[] => [
   {
     accessorKey: 'product.name',
     header: 'Product Name',
@@ -73,29 +66,5 @@ export const getInventoryColumns = ({ onAdjustStock, currentRole }: GetColumnsPr
     accessorKey: 'backordered_quantity',
     header: 'Backordered',
     cell: ({ row }) => row.original.backordered_quantity || 0,
-  },
-  {
-    id: 'actions',
-    cell: ({ row }) => {
-      const isOwner = currentRole === 'SUPER_ADMIN' ||
-        (currentRole === 'MANUFACTURER_ADMIN' && !!row.original.product?.manufacturer_id) ||
-        (currentRole === 'DISTRIBUTOR_ADMIN' && !!row.original.product?.distributor_id);
-
-      if (!isOwner) return null;
-
-      return (
-        <div className="flex justify-end gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onAdjustStock(row.original)}
-            className="flex items-center gap-1"
-          >
-            <Settings2 className="w-4 h-4" />
-            Adjust
-          </Button>
-        </div>
-      );
-    },
   },
 ];

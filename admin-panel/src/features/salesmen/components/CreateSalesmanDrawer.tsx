@@ -36,7 +36,10 @@ export function CreateSalesmanDrawer({ isOpen, onClose }: CreateSalesmanDrawerPr
   // Fetch distributors for the dropdown
   // Use a high limit to get all active distributors for assignment
   const { data: distributorsResponse, isLoading: isLoadingDistributors } = useDistributorsQuery({ limit: 100 });
-  const distributors = distributorsResponse?.data || [];
+  const distributors =
+    user?.role === 'MANUFACTURER_ADMIN'
+      ? (distributorsResponse?.data || []).filter((d) => d.is_internal_distributor)
+      : distributorsResponse?.data || [];
 
   const { data: states, isLoading: isLoadingStates } = useStates();
 

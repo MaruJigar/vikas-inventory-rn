@@ -52,12 +52,90 @@ export class InventoryService {
       endDate,
     } = queryDto;
     const skip = (page - 1) * limit;
+    const allowedSortFields = [
+      'created_at',
+      'updated_at',
+      'available_quantity',
+      'reserved_quantity',
+      'backordered_quantity',
+    ];
+    const effectiveSortField =
+      sortBy && allowedSortFields.includes(sortBy) ? sortBy : 'updated_at';
+    const effectiveSortOrder = sortOrder === 'ASC' ? 'ASC' : 'DESC';
+
+    if (userRole === 'SUPER_ADMIN') {
+      const applyFilters = (q: any) => {
+        q.leftJoinAndSelect('inv.product', 'product');
+        if (search) {
+          q.andWhere(
+            '(product.name ILIKE :search OR product.sku ILIKE :search)',
+            { search: `%${search}%` },
+          );
+        }
+        if (startDate) {
+          q.andWhere('inv.created_at >= :startDate', {
+            startDate: new Date(startDate),
+          });
+        }
+        if (endDate) {
+          q.andWhere('inv.created_at <= :endDate', {
+            endDate: new Date(endDate),
+          });
+        }
+        return q;
+      };
+
+      const [distItems, mfrItems] = await Promise.all([
+        applyFilters(this.invRepo.createQueryBuilder('inv')).getMany(),
+        applyFilters(this.mfrInvRepo.createQueryBuilder('inv')).getMany(),
+      ]);
+
+      const combined = [...distItems, ...mfrItems].sort((a: any, b: any) => {
+        const valA = a[effectiveSortField];
+        const valB = b[effectiveSortField];
+        const cmp =
+          valA instanceof Date || valB instanceof Date
+            ? new Date(valA).getTime() - new Date(valB).getTime()
+            : Number(valA ?? 0) - Number(valB ?? 0);
+        return effectiveSortOrder === 'ASC' ? cmp : -cmp;
+      });
+
+      const total = combined.length;
+      const totalPages = Math.ceil(total / limit);
+      const paged = combined.slice(skip, skip + limit);
+
+      const enhancedData = paged.map((item) => {
+        const available = Number(item.available_quantity) || 0;
+        const threshold = item.low_stock_threshold ?? null;
+        let stock_status = 'NORMAL';
+        if (available <= 0) {
+          stock_status = 'OUT_OF_STOCK';
+        } else if (threshold !== null && available <= threshold) {
+          stock_status = 'LOW_STOCK';
+        }
+        return {
+          ...item,
+          low_stock_threshold: threshold,
+          stock_status,
+        };
+      });
+
+      return {
+        data: enhancedData,
+        meta: {
+          page: Number(page),
+          limit: Number(limit),
+          total,
+          totalPages,
+          hasNextPage: page < totalPages,
+          hasPreviousPage: page > 1,
+        },
+      };
+    }
 
     let qb: any;
 
-    if (userRole === 'SUPER_ADMIN') {
-      qb = this.invRepo.createQueryBuilder('inv');
-    } else if (userRole === 'DISTRIBUTOR_ADMIN') {
+    if (userRole === 'DISTRIBUTOR_ADMIN') {
       qb = this.invRepo.createQueryBuilder('inv');
       const dist = await this.distRepo.findOne({ where: { user_id: userId } });
       if (!dist) throw new ForbiddenException('Distributor not found');
@@ -83,18 +161,7 @@ export class InventoryService {
     if (endDate)
       qb.andWhere('inv.created_at <= :endDate', { endDate: new Date(endDate) });
 
-    const allowedSortFields = [
-      'created_at',
-      'updated_at',
-      'available_quantity',
-      'reserved_quantity',
-      'backordered_quantity',
-    ];
-    if (sortBy && allowedSortFields.includes(sortBy)) {
-      qb.orderBy(`inv.${sortBy}`, sortOrder);
-    } else {
-      qb.orderBy('inv.updated_at', 'DESC');
-    }
+    qb.orderBy(`inv.${effectiveSortField}`, effectiveSortOrder);
 
     qb.leftJoinAndSelect('inv.product', 'product');
 

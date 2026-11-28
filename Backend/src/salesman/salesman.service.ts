@@ -152,6 +152,11 @@ export class SalesmanService {
     if (!distributor) {
       throw new BadRequestException('Invalid distributor ID');
     }
+    if (userRole === 'MANUFACTURER_ADMIN' && !distributor.is_internal_distributor) {
+      throw new ForbiddenException(
+        'Manufacturers can only manage salesmen for internal distributors',
+      );
+    }
 
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
@@ -242,6 +247,9 @@ export class SalesmanService {
         'md.distributor_id = salesman.distributor_id AND md.manufacturer_id = :mfrId',
         { mfrId: mfrResult[0].id },
       );
+      qb.andWhere('distributor.is_internal_distributor = :isInternal', {
+        isInternal: true,
+      });
     } else if (userRole === 'DISTRIBUTOR_ADMIN') {
       const dist = await this.distributorRepo.findOne({
         where: { user_id: userId },
@@ -317,6 +325,9 @@ export class SalesmanService {
         'md.distributor_id = salesman.distributor_id AND md.manufacturer_id = :mfrId',
         { mfrId: mfrResult[0].id },
       );
+      qb.andWhere('distributor.is_internal_distributor = :isInternal', {
+        isInternal: true,
+      });
     } else if (userRole === 'DISTRIBUTOR_ADMIN') {
       const dist = await this.distributorRepo.findOne({
         where: { user_id: userId },
