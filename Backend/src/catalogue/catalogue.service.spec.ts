@@ -165,8 +165,8 @@ describe('CatalogueService', () => {
       expect(result).not.toBeNull();
       expect(result?.manufacturer_id).toBe('mfr-uuid-1');
       expect(result?.original_filename).toBe('alpha_catalog_2026.pdf');
-      expect(result?.download_url).toBe('/v1/catalogues/mfr-uuid-1/file?download=true');
-      expect(result?.view_url).toBe('/v1/catalogues/mfr-uuid-1/file');
+      expect(result?.download_url).toBe('/v1/catalogues/mfr-uuid-1/file?download=true&v=1767225600000');
+      expect(result?.view_url).toBe('/v1/catalogues/mfr-uuid-1/file?v=1767225600000');
     });
 
     it('should return null if manufacturer has no catalogue uploaded', async () => {
@@ -295,8 +295,8 @@ describe('CatalogueService', () => {
       expect(result.data).toHaveLength(1);
       expect(result.data[0].manufacturerId).toBe('mfr-uuid-1');
       expect(result.data[0].manufacturerName).toBe('Alpha Appliances');
-      expect(result.data[0].pdfUrl).toBe('/v1/catalogues/mfr-uuid-1/file');
-      expect(result.data[0].downloadUrl).toBe('/v1/catalogues/mfr-uuid-1/file?download=true');
+      expect(result.data[0].pdfUrl).toBe('/v1/catalogues/mfr-uuid-1/file?v=1767225600000');
+      expect(result.data[0].downloadUrl).toBe('/v1/catalogues/mfr-uuid-1/file?download=true&v=1767225600000');
       expect(result.meta.total).toBe(1);
     });
   });

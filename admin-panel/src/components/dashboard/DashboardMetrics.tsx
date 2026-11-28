@@ -119,7 +119,7 @@ export function DashboardMetrics({ data }: DashboardMetricsProps) {
           </Card>
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-amber-600">Backordered Products</CardTitle>
+              <CardTitle className="text-sm font-medium text-amber-600">Backorder (Order received but low stock)</CardTitle>
               <AlertCircle className="h-4 w-4 text-amber-600" />
             </CardHeader>
             <CardContent>

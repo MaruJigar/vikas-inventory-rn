@@ -83,17 +83,39 @@ export class CatalogueService {
   }
 
   /**
+   * Builds cache-busted view and download URLs for a catalogue file.
+   */
+  private buildCatalogueFileUrls(
+    manufacturerId: string,
+    updatedAt?: Date | string | null,
+  ): { viewUrl: string; downloadUrl: string } {
+    const version = updatedAt ? new Date(updatedAt).getTime() : NaN;
+    const versionParam = Number.isFinite(version) ? `v=${version}` : '';
+    const viewUrl = versionParam
+      ? `/v1/catalogues/${manufacturerId}/file?${versionParam}`
+      : `/v1/catalogues/${manufacturerId}/file`;
+    const downloadUrl = versionParam
+      ? `/v1/catalogues/${manufacturerId}/file?download=true&${versionParam}`
+      : `/v1/catalogues/${manufacturerId}/file?download=true`;
+    return { viewUrl, downloadUrl };
+  }
+
+  /**
    * Maps an entity to the public response DTO.
    */
   public mapToResponseDto(entity: ManufacturerCatalogue): CatalogueResponseDto {
+    const { viewUrl, downloadUrl } = this.buildCatalogueFileUrls(
+      entity.manufacturer_id,
+      entity.updated_at,
+    );
     return {
       id: entity.id,
       manufacturer_id: entity.manufacturer_id,
       original_filename: entity.original_filename,
       file_size_bytes: Number(entity.file_size_bytes),
       mime_type: entity.mime_type || 'application/pdf',
-      download_url: `/v1/catalogues/${entity.manufacturer_id}/file?download=true`,
-      view_url: `/v1/catalogues/${entity.manufacturer_id}/file`,
+      download_url: downloadUrl,
+      view_url: viewUrl,
       is_available: true,
       uploaded_by_user_id: entity.uploaded_by_user_id,
       created_at: entity.created_at,
@@ -325,7 +347,9 @@ export class CatalogueService {
       'Content-Type': 'application/pdf',
       'Content-Disposition': `${dispositionType}; filename="${sanitizedName}"`,
       'X-Content-Type-Options': 'nosniff',
-      'Cache-Control': 'private, max-age=3600',
+      'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+      Pragma: 'no-cache',
+      Expires: '0',
     });
 
     const stream = fs.createReadStream(absolutePath);
@@ -401,14 +425,18 @@ export class CatalogueService {
       let catalogue: CatalogueResponseDto | null = null;
 
       if (hasCatalogue) {
+        const { viewUrl, downloadUrl } = this.buildCatalogueFileUrls(
+          r.manufacturer_id,
+          r.catalogue_updated_at,
+        );
         catalogue = {
           id: r.catalogue_id,
           manufacturer_id: r.manufacturer_id,
           original_filename: r.original_filename,
           file_size_bytes: Number(r.file_size_bytes),
           mime_type: r.mime_type || 'application/pdf',
-          download_url: `/v1/catalogues/${r.manufacturer_id}/file?download=true`,
-          view_url: `/v1/catalogues/${r.manufacturer_id}/file`,
+          download_url: downloadUrl,
+          view_url: viewUrl,
           is_available: true,
           uploaded_by_user_id: r.uploaded_by_user_id,
           created_at: r.catalogue_created_at,
@@ -494,17 +522,23 @@ export class CatalogueService {
     const total = await qb.getCount();
     const rawRows = await qb.offset(skip).limit(limit).getRawMany();
 
-    const data: PublicCatalogueItemDto[] = rawRows.map((r) => ({
-      manufacturerId: r.manufacturer_id,
-      manufacturerName: r.company_name,
-      fileName: r.original_filename,
-      fileSizeBytes: Number(r.file_size_bytes),
-      updatedAt: r.updated_at,
-      city: r.city || null,
-      state: r.state || null,
-      pdfUrl: `/v1/catalogues/${r.manufacturer_id}/file`,
-      downloadUrl: `/v1/catalogues/${r.manufacturer_id}/file?download=true`,
-    }));
+    const data: PublicCatalogueItemDto[] = rawRows.map((r) => {
+      const { viewUrl, downloadUrl } = this.buildCatalogueFileUrls(
+        r.manufacturer_id,
+        r.updated_at,
+      );
+      return {
+        manufacturerId: r.manufacturer_id,
+        manufacturerName: r.company_name,
+        fileName: r.original_filename,
+        fileSizeBytes: Number(r.file_size_bytes),
+        updatedAt: r.updated_at,
+        city: r.city || null,
+        state: r.state || null,
+        pdfUrl: viewUrl,
+        downloadUrl,
+      };
+    });
 
     const totalPages = Math.ceil(total / limit);
 
@@ -606,17 +640,23 @@ export class CatalogueService {
     const total = await qb.getCount();
     const rawRows = await qb.offset(skip).limit(limit).getRawMany();
 
-    const data: PublicCatalogueItemDto[] = rawRows.map((r) => ({
-      manufacturerId: r.manufacturer_id,
-      manufacturerName: r.company_name,
-      fileName: r.original_filename,
-      fileSizeBytes: Number(r.file_size_bytes),
-      updatedAt: r.updated_at,
-      city: r.city || null,
-      state: r.state || null,
-      pdfUrl: `/v1/catalogues/${r.manufacturer_id}/file`,
-      downloadUrl: `/v1/catalogues/${r.manufacturer_id}/file?download=true`,
-    }));
+    const data: PublicCatalogueItemDto[] = rawRows.map((r) => {
+      const { viewUrl, downloadUrl } = this.buildCatalogueFileUrls(
+        r.manufacturer_id,
+        r.updated_at,
+      );
+      return {
+        manufacturerId: r.manufacturer_id,
+        manufacturerName: r.company_name,
+        fileName: r.original_filename,
+        fileSizeBytes: Number(r.file_size_bytes),
+        updatedAt: r.updated_at,
+        city: r.city || null,
+        state: r.state || null,
+        pdfUrl: viewUrl,
+        downloadUrl,
+      };
+    });
 
     const totalPages = Math.ceil(total / limit);
 

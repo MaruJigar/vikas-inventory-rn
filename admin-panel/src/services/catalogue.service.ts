@@ -77,6 +77,7 @@ export const catalogueService = {
    */
   fetchPdfBlob: async (manufacturerId: string): Promise<Blob> => {
     const response = await api.get(`/catalogues/${manufacturerId}/file`, {
+      params: { t: Date.now() },
       responseType: 'blob',
     });
     return new Blob([response.data], { type: 'application/pdf' });

@@ -20,6 +20,7 @@ import { OrderItem } from '../order/order-item.entity';
 import { Manufacturer } from '../manufacturer/manufacturer.entity';
 import { Distributor } from '../distributor/distributor.entity';
 import { OrderService } from '../order/order.service';
+import { getUploadRoot } from '../common/utils/upload-path.util';
 import { InvoicePdfService } from './invoice-pdf.service';
 import { InvoiceTokenStore } from './invoice-token.store';
 import {
@@ -195,8 +196,74 @@ export class InvoiceService implements OnApplicationBootstrap {
     };
   }
 
+  private async loadCompressedThumbnailDataUrl(
+    rawImageUrl: string,
+  ): Promise<string | null> {
+    let imageUrl = rawImageUrl;
+    let imageBuffer: Buffer | null = null;
+
+    // Try reading local /uploads/... file directly from disk first (zero network overhead)
+    const uploadsIdx = imageUrl.indexOf('/uploads/');
+    if (imageUrl.startsWith('/uploads/') || uploadsIdx !== -1) {
+      const relFromUploads = imageUrl
+        .slice(uploadsIdx + '/uploads/'.length)
+        .split('?')[0];
+      const candidates = [
+        path.join(getUploadRoot(), relFromUploads),
+        path.join(process.cwd(), 'uploads', relFromUploads),
+      ];
+      for (const localPath of candidates) {
+        if (fs.existsSync(localPath)) {
+          try {
+            imageBuffer = await fs.promises.readFile(localPath);
+            break;
+          } catch (e) {
+            this.logger.warn(`Failed to read local image ${localPath}: ${e.message}`);
+          }
+        }
+      }
+    }
+
+    if (!imageBuffer) {
+      if (imageUrl.startsWith('/')) {
+        const baseUrl = this.configService.get<string>('app.appBaseUrl') || 'http://localhost:3001';
+        imageUrl = `${baseUrl.replace(/\/$/, '')}${imageUrl}`;
+      }
+
+      try {
+        const res = await fetch(imageUrl);
+        if (res.ok) {
+          const arrayBuffer = await res.arrayBuffer();
+          imageBuffer = Buffer.from(arrayBuffer);
+        }
+      } catch (e) {
+        this.logger.warn(`Failed to fetch image from ${imageUrl}: ${e.message}`);
+      }
+    }
+
+    if (!imageBuffer || imageBuffer.length === 0) {
+      return null;
+    }
+
+    // Resize and compress in-memory to a small JPEG thumbnail for the 30x30pt PDF cell (0 extra disk storage)
+    try {
+      const thumbBuffer: Buffer = await sharp(imageBuffer)
+        .rotate()
+        .resize(120, 120, { fit: 'inside', withoutEnlargement: true })
+        .flatten({ background: '#ffffff' })
+        .jpeg({ quality: 75 })
+        .toBuffer();
+      return `data:image/jpeg;base64,${thumbBuffer.toString('base64')}`;
+    } catch (e) {
+      this.logger.warn(`Failed to compress image ${rawImageUrl} for PDF: ${e.message}`);
+      return null;
+    }
+  }
+
   private async mapItems(order: Order): Promise<InvoiceItem[]> {
     if (!order.items || order.items.length === 0) return [];
+
+    const imageCache = new Map<string, Promise<string | null>>();
 
     const items = await Promise.all(order.items.map(async (item: OrderItem, index: number) => {
       const quantity = Number(item.quantity) || 0;
@@ -206,55 +273,18 @@ export class InvoiceService implements OnApplicationBootstrap {
 
       const unit = (item.product as any)?.unit || 'KG';
       const rawImageUrl: string | null = (item.product as any)?.product_image_url || null;
-      let imageUrl: string | null = rawImageUrl
+      const imageUrl: string | null = rawImageUrl
         ? rawImageUrl.split(',').map((u) => u.trim()).find(Boolean) || null
         : null;
+
       let imageBase64: string | null = null;
-
       if (imageUrl) {
-        let imageBuffer: Buffer | null = null;
-
-        // Try reading local /uploads/... file directly from disk first
-        const uploadsIdx = imageUrl.indexOf('/uploads/');
-        if (imageUrl.startsWith('/uploads/') || uploadsIdx !== -1) {
-          const relPath = imageUrl.slice(uploadsIdx + 1).split('?')[0];
-          const localPath = path.join(process.cwd(), relPath);
-          if (fs.existsSync(localPath)) {
-            try {
-              imageBuffer = fs.readFileSync(localPath);
-            } catch (e) {
-              this.logger.warn(`Failed to read local image ${localPath}: ${e.message}`);
-            }
-          }
+        let pending = imageCache.get(imageUrl);
+        if (!pending) {
+          pending = this.loadCompressedThumbnailDataUrl(imageUrl);
+          imageCache.set(imageUrl, pending);
         }
-
-        // Convert relative path to absolute URL if needed and fetch remotely
-        if (!imageBuffer) {
-          if (imageUrl.startsWith('/')) {
-            const baseUrl = this.configService.get<string>('app.appBaseUrl') || 'http://localhost:3001';
-            imageUrl = `${baseUrl.replace(/\/$/, '')}${imageUrl}`;
-          }
-
-          try {
-            const res = await fetch(imageUrl);
-            if (res.ok) {
-              const arrayBuffer = await res.arrayBuffer();
-              imageBuffer = Buffer.from(arrayBuffer);
-            }
-          } catch (e) {
-            this.logger.warn(`Failed to fetch image for item ${item.id} from ${imageUrl}: ${e.message}`);
-          }
-        }
-
-        // Normalize any image format (WebP, AVIF, GIF, SVG, PNG, JPEG, etc.) to PNG for pdfmake
-        if (imageBuffer && imageBuffer.length > 0) {
-          try {
-            const pngBuffer: Buffer = await sharp(imageBuffer).png().toBuffer();
-            imageBase64 = `data:image/png;base64,${pngBuffer.toString('base64')}`;
-          } catch (e) {
-            this.logger.warn(`Failed to convert image for item ${item.id} to PNG: ${e.message}`);
-          }
-        }
+        imageBase64 = await pending;
       }
 
       return {
