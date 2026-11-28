@@ -60,7 +60,7 @@ export function EditProductDrawer({ open, onOpenChange, product }: EditProductDr
         gst_percent: product.gst_percent ?? 0,
         distributor_discount_percent: product.distributor_discount_percent ?? 0,
         special_discount_percent: product.special_discount_percent ?? 0,
-        category_id: product.category_id ?? '',
+        category_id: product.category_id ?? undefined,
         is_active: product.is_active ?? true,
       });
       if (product.product_image_url) {
@@ -174,7 +174,7 @@ export function EditProductDrawer({ open, onOpenChange, product }: EditProductDr
         {/* Category */}
         <div className="space-y-1">
           <Label htmlFor="edit-category_id">Category</Label>
-          <Select value={categoryId || 'none'} onValueChange={(val: string | null) => setValue('category_id', val === 'none' || val === null ? undefined : val)}>
+          <Select value={categoryId || 'none'} onValueChange={(val: string | null) => setValue('category_id', val === 'none' || val === null ? null : val, { shouldDirty: true })}>
             <SelectTrigger className="w-full">
               <SelectValue placeholder="— Select Category —">
                 {isCategoriesLoading

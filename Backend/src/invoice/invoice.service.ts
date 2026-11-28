@@ -12,6 +12,8 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { v4 as uuidv4 } from 'uuid';
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const sharp = require('sharp');
 
 import { Order } from '../order/order.entity';
 import { OrderItem } from '../order/order-item.entity';
@@ -47,7 +49,7 @@ export class InvoiceService implements OnApplicationBootstrap {
     private pdfService: InvoicePdfService,
     private tokenStore: InvoiceTokenStore,
     private configService: ConfigService,
-  ) {}
+  ) { }
 
   /**
    * On server start, clear any stale invoice PDFs left from a previous crash.
@@ -163,7 +165,7 @@ export class InvoiceService implements OnApplicationBootstrap {
     const financials = this.mapFinancials(order);
 
     const mfr: InvoiceManufacturer = {
-      name: manufacturer?.company_name || 'N/A',
+      name: manufacturer?.company_name || '',
       address: manufacturer?.address || '',
       city: manufacturer?.city || '',
       gstNumber: manufacturer?.gst_number || '',
@@ -171,7 +173,7 @@ export class InvoiceService implements OnApplicationBootstrap {
     };
 
     const dist: InvoiceDistributor = {
-      name: distributor.business_name || 'N/A',
+      name: distributor.business_name || '',
       address: distributor.address || '',
       city: distributor.city || '',
       gstNumber: distributor.gst_number || '',
@@ -182,9 +184,9 @@ export class InvoiceService implements OnApplicationBootstrap {
       invoiceId: order.id,
       invoiceNumber: order.order_number,
       date: order.created_at,
-      transportMode: order.transport_mode || 'N/A',
-      paymentTerms: 'N/A', // No payment_terms field on Order entity currently
-      remarks: '',         // No remarks field on Order entity currently
+      transportMode: order.transport_mode || '',
+      paymentTerms: '',
+      remarks: '',
 
       manufacturer: mfr,
       distributor: dist,
@@ -203,33 +205,62 @@ export class InvoiceService implements OnApplicationBootstrap {
       const unitPrice = quantity > 0 ? gross / quantity : Number(item.mrp) || 0;
 
       const unit = (item.product as any)?.unit || 'KG';
-      let imageUrl: string | null = (item.product as any)?.product_image_url || null;
+      const rawImageUrl: string | null = (item.product as any)?.product_image_url || null;
+      let imageUrl: string | null = rawImageUrl
+        ? rawImageUrl.split(',').map((u) => u.trim()).find(Boolean) || null
+        : null;
       let imageBase64: string | null = null;
 
       if (imageUrl) {
-        // If image URL is a relative path, convert to absolute using app URL
-        if (imageUrl.startsWith('/')) {
+        let imageBuffer: Buffer | null = null;
+
+        // Try reading local /uploads/... file directly from disk first
+        const uploadsIdx = imageUrl.indexOf('/uploads/');
+        if (imageUrl.startsWith('/uploads/') || uploadsIdx !== -1) {
+          const relPath = imageUrl.slice(uploadsIdx + 1).split('?')[0];
+          const localPath = path.join(process.cwd(), relPath);
+          if (fs.existsSync(localPath)) {
+            try {
+              imageBuffer = fs.readFileSync(localPath);
+            } catch (e) {
+              this.logger.warn(`Failed to read local image ${localPath}: ${e.message}`);
+            }
+          }
+        }
+
+        // Convert relative path to absolute URL if needed and fetch remotely
+        if (!imageBuffer) {
+          if (imageUrl.startsWith('/')) {
             const baseUrl = this.configService.get<string>('app.appBaseUrl') || 'http://localhost:3001';
             imageUrl = `${baseUrl.replace(/\/$/, '')}${imageUrl}`;
-        }
-        
-        try {
-          const res = await fetch(imageUrl);
-          if (res.ok) {
-            const arrayBuffer = await res.arrayBuffer();
-            const buffer = Buffer.from(arrayBuffer);
-            const contentType = res.headers.get('content-type') || 'image/jpeg';
-            imageBase64 = `data:${contentType};base64,${buffer.toString('base64')}`;
           }
-        } catch (e) {
-          this.logger.warn(`Failed to fetch image for item ${item.id} from ${imageUrl}: ${e.message}`);
+
+          try {
+            const res = await fetch(imageUrl);
+            if (res.ok) {
+              const arrayBuffer = await res.arrayBuffer();
+              imageBuffer = Buffer.from(arrayBuffer);
+            }
+          } catch (e) {
+            this.logger.warn(`Failed to fetch image for item ${item.id} from ${imageUrl}: ${e.message}`);
+          }
+        }
+
+        // Normalize any image format (WebP, AVIF, GIF, SVG, PNG, JPEG, etc.) to PNG for pdfmake
+        if (imageBuffer && imageBuffer.length > 0) {
+          try {
+            const pngBuffer: Buffer = await sharp(imageBuffer).png().toBuffer();
+            imageBase64 = `data:image/png;base64,${pngBuffer.toString('base64')}`;
+          } catch (e) {
+            this.logger.warn(`Failed to convert image for item ${item.id} to PNG: ${e.message}`);
+          }
         }
       }
 
       return {
         no: index + 1,
-        itemNo: item.sku_snapshot || 'N/A',
-        description: item.product_name_snapshot || 'N/A',
+        itemNo: item.sku_snapshot || '',
+        description: item.product_name_snapshot || '',
         quantity,
         unit,
         mrp: Number(item.mrp) || 0,

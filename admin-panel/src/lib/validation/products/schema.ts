@@ -5,7 +5,7 @@ export const CreateProductSchema = z.object({
   manufacturer_id: z.string().uuid().optional().or(z.literal('')).transform(v => v === '' ? undefined : v),
   distributor_id: z.string().uuid().optional().or(z.literal('')).transform(v => v === '' ? undefined : v),
   external_manufacturer_name: z.string().max(200, 'External manufacturer name is too long').optional().or(z.literal('')).transform(v => v === '' ? undefined : v),
-  category_id: z.string().uuid().optional(),
+  category_id: z.string().uuid().nullable().optional().or(z.literal('')).transform(v => v === '' ? undefined : v),
   name: z.string().min(1, 'Product name is required').max(200, 'Product name is too long'),
   sku: z.string().max(100, 'SKU is too long').optional().or(z.literal('')).transform(v => v === '' ? undefined : v),
   hsn_code: z

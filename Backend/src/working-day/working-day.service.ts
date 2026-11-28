@@ -295,10 +295,16 @@ export class WorkingDayService {
       const mfr = await this.dataSource.getRepository('Manufacturer').findOne({ where: { user_id: userId } });
       if (!mfr) return { data: [], meta: { page, limit, total: 0, totalPages: 0, hasNextPage: false, hasPreviousPage: false } };
       
-      const internalDistributors = await this.distRepo.find({
-        where: { is_internal_distributor: true }
-      });
-      const distIds = internalDistributors.map(d => d.id);
+      const linkedInternal: Array<{ id: string }> = await this.dataSource.query(
+        `SELECT d.id
+         FROM distributors d
+         INNER JOIN manufacturer_distributors md ON md.distributor_id = d.id
+         WHERE md.manufacturer_id = $1
+           AND d.is_internal_distributor = true
+           AND d.deleted_at IS NULL`,
+        [(mfr as any).id],
+      );
+      const distIds = linkedInternal.map((d) => d.id);
       
       if (distIds.length === 0) {
         return { data: [], meta: { page, limit, total: 0, totalPages: 0, hasNextPage: false, hasPreviousPage: false } };

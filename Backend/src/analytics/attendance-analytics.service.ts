@@ -28,7 +28,7 @@ export class AttendanceAnalyticsService {
   }
 
   private async getSalesmenQuery(userRole: string, userId: string, filterDistributorId?: string, filterSalesmanId?: string) {
-    let q = `SELECT s.id, s.full_name, s.distributor_id FROM salesmen s WHERE s.approval_status = 'APPROVED'`;
+    let q = `SELECT s.id, s.full_name, s.distributor_id FROM salesmen s WHERE s.approval_status = 'APPROVED' AND s.deleted_at IS NULL`;
     const params: any[] = [];
     let pIdx = 1;
 
@@ -60,8 +60,14 @@ export class AttendanceAnalyticsService {
     } else if (userRole === 'MANUFACTURER_ADMIN') {
       const mfrs = await this.dataSource.query(`SELECT id FROM manufacturers WHERE user_id = $1`, [userId]);
       if (mfrs.length > 0) {
-        // Just as an example, if there's manufacturer to distributor linkage
-        q += ` AND s.distributor_id IN (SELECT distributor_id FROM manufacturer_distributors WHERE manufacturer_id = $${pIdx++})`;
+        q += ` AND s.distributor_id IN (
+          SELECT md.distributor_id
+          FROM manufacturer_distributors md
+          INNER JOIN distributors d ON d.id = md.distributor_id
+          WHERE md.manufacturer_id = $${pIdx++}
+            AND d.is_internal_distributor = true
+            AND d.deleted_at IS NULL
+        )`;
         params.push(mfrs[0].id);
       } else {
          q += ` AND 1=0`;

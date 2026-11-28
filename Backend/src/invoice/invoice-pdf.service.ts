@@ -93,7 +93,7 @@ export class InvoicePdfService {
   }
 
   private buildDocDefinition(data: InvoiceData): Record<string, unknown> {
-    const { manufacturer, distributor, items, financials } = data;
+    const { distributor, items, financials } = data;
 
     const tableBody: unknown[][] = [
       // Header row
@@ -110,16 +110,16 @@ export class InvoicePdfService {
     ];
 
     for (const item of items) {
-      // Add image if available, otherwise just text
+      // Add image if available, otherwise leave blank
       const pictureCell = item.imageBase64 
         ? { image: item.imageBase64, width: 30, height: 30, alignment: 'center', margin: [0, 2, 0, 2] } 
-        : { text: 'N/A', alignment: 'center', style: 'tableCell' };
+        : { text: '', alignment: 'center', style: 'tableCell' };
 
       tableBody.push([
         { text: String(item.no), alignment: 'center', style: 'tableCell' },
         pictureCell,
-        { text: item.itemNo || 'N/A', style: 'tableCell' },
-        { text: item.description || 'N/A', style: 'tableCell' },
+        { text: item.itemNo || '', style: 'tableCell' },
+        { text: item.description || '', style: 'tableCell' },
         { text: `${this.fmt(item.quantity)} ${item.unit || ''}`.trim(), alignment: 'center', style: 'tableCell' },
         { text: this.fmt(item.mrp), alignment: 'right', style: 'tableCell' },
         { text: this.fmt(item.unitPrice), alignment: 'right', style: 'tableCell' },
@@ -231,20 +231,14 @@ export class InvoicePdfService {
             widths: ['50%', '50%'],
             body: [
               [
-                // Left column: Manufacturer + Buyer Details
+                // Left column: Buyer Details
                 {
                   stack: [
-                    { text: manufacturer.name, style: 'companyName' },
-                    manufacturer.address ? { text: manufacturer.address, fontSize: 8, color: '#444' } : {},
-                    manufacturer.city ? { text: manufacturer.city, fontSize: 8, color: '#444' } : {},
-                    manufacturer.gstNumber ? { text: `GST: ${manufacturer.gstNumber}`, fontSize: 8, color: '#444' } : {},
-                    manufacturer.phone ? { text: `Ph: ${manufacturer.phone}`, fontSize: 8, color: '#444' } : {},
-                    { text: '\n' },
                     { text: 'BUYER DETAILS', style: 'sectionHeading' },
-                    this.buyerRow('Name & Address', distributor.name + (distributor.address ? `, ${distributor.address}` : '')),
-                    this.buyerRow('City', distributor.city || 'N/A'),
-                    this.buyerRow('GST No', distributor.gstNumber || 'N/A'),
-                    this.buyerRow('Mob No', distributor.mobile || 'N/A'),
+                    this.buyerRow('Name & Address', [distributor.name, distributor.address].filter(Boolean).join(', ')),
+                    this.buyerRow('City', distributor.city || ''),
+                    this.buyerRow('GST No', distributor.gstNumber || ''),
+                    this.buyerRow('Mob No', distributor.mobile || ''),
                   ],
                   margin: [8, 8, 8, 8],
                 },
@@ -330,7 +324,7 @@ export class InvoicePdfService {
     return {
       columns: [
         { text: label, style: 'metaLabel', width: '45%' },
-        { text: value || 'N/A', width: '55%', fontSize: 9 },
+        { text: value || '', width: '55%', fontSize: 9 },
       ],
       margin: [0, 3, 0, 3],
       columnGap: 4,
@@ -342,7 +336,7 @@ export class InvoicePdfService {
     return {
       columns: [
         { text: label, style: 'buyerLabel', width: '35%' },
-        { text: value || 'N/A', style: 'buyerValue', width: '65%' },
+        { text: value || '', style: 'buyerValue', width: '65%' },
       ],
       margin: [0, 2, 0, 2],
       columnGap: 4,

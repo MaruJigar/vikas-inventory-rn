@@ -53,7 +53,9 @@ export interface CreateProductDto {
   is_active?: boolean;
 }
 
-export type UpdateProductDto = Partial<CreateProductDto>;
+export type UpdateProductDto = Partial<Omit<CreateProductDto, 'category_id'>> & {
+  category_id?: string | null;
+};
 
 
 export interface PricingHistoryDto {
