@@ -39,6 +39,7 @@ export class CreateProductDto {
 
   @IsNotEmpty()
   @IsString()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @ApiProperty({ description: 'Name' })
   name: string;
 

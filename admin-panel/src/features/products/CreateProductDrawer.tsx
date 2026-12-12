@@ -70,8 +70,9 @@ export function CreateProductDrawer({ open, onOpenChange }: CreateProductDrawerP
     if (!open) {
       reset();
       setImagePreviews([]);
+      createMutation.reset();
     }
-  }, [open, reset]);
+  }, [open, reset, createMutation.reset]);
 
   // Auto-close on success
   useEffect(() => {

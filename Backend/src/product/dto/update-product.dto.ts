@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsNumber, IsUUID, ValidateIf, MaxLength } from 'class-validator';
+import { IsString, IsOptional, IsNumber, IsUUID, ValidateIf, MaxLength, IsNotEmpty } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -11,6 +11,8 @@ export class UpdateProductDto {
 
   @IsOptional()
   @IsString()
+  @IsNotEmpty()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @ApiPropertyOptional({ description: 'Name' })
   name?: string;
 

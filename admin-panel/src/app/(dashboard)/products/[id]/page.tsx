@@ -71,6 +71,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
   }
 
   const activeImage = selectedImage || images[0];
+  const imageVersion = (product as { updated_at?: string }).updated_at;
 
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto">
@@ -100,7 +101,8 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
               <div className="relative aspect-square rounded-lg overflow-hidden bg-slate-100 border">
                 {activeImage ? (
                   <Image
-                    src={getImageUrl(activeImage)}
+                    key={getImageUrl(activeImage, imageVersion)}
+                    src={getImageUrl(activeImage, imageVersion)}
                     alt={product.name}
                     fill
                     className="object-contain"
@@ -123,7 +125,8 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                       className={`relative w-16 h-16 rounded-md overflow-hidden border-2 transition-all ${activeImage === img ? 'border-primary ring-2 ring-primary/20' : 'border-transparent hover:border-slate-300'}`}
                     >
                       <Image
-                        src={getImageUrl(img)}
+                        key={getImageUrl(img, imageVersion)}
+                        src={getImageUrl(img, imageVersion)}
                         alt={`Thumbnail ${idx + 1}`}
                         fill
                         className="object-cover"

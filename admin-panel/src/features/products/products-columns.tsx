@@ -20,6 +20,7 @@ import {
 // Extended type to handle potential backend joined fields without modifying global types
 type ProductRowData = ProductDto & {
   created_at?: string;
+  updated_at?: string;
   category?: { name: string };
   manufacturer?: { company_name: string };
 };
@@ -77,16 +78,20 @@ export function getProductColumns({
       id: 'thumbnail',
       header: 'Image',
       cell: ({ row }) => {
-        const url = row.original.product_image_url;
+        const data = row.original as ProductRowData;
+        const url = data.product_image_url;
         if (!url) {
           return <div className="h-10 w-10 bg-slate-100 rounded-md flex items-center justify-center text-xs text-slate-400">N/A</div>;
         }
+        const imageSrc = getImageUrl(url, data.updated_at);
         return (
           <div className="relative h-10 w-10 overflow-hidden rounded-md border">
             <Image
-              src={getImageUrl(url)}
-              alt={row.original.name}
+              key={imageSrc}
+              src={imageSrc}
+              alt={data.name}
               fill
+              sizes="40px"
               className="object-cover"
             />
           </div>

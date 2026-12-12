@@ -64,7 +64,13 @@ export function EditProductDrawer({ open, onOpenChange, product }: EditProductDr
         is_active: product.is_active ?? true,
       });
       if (product.product_image_url) {
-        setImagePreviews(product.product_image_url.split(',').filter(Boolean).map(getImageUrl));
+        const version = (product as { updated_at?: string }).updated_at;
+        setImagePreviews(
+          product.product_image_url
+            .split(',')
+            .filter(Boolean)
+            .map((u) => getImageUrl(u, version)),
+        );
       } else {
         setImagePreviews([]);
       }
@@ -113,7 +119,13 @@ export function EditProductDrawer({ open, onOpenChange, product }: EditProductDr
       } catch (error) {
         // Revert to original if it fails
         if (product?.product_image_url) {
-          setImagePreviews(product.product_image_url.split(',').filter(Boolean).map(getImageUrl));
+          const version = (product as { updated_at?: string }).updated_at;
+          setImagePreviews(
+            product.product_image_url
+              .split(',')
+              .filter(Boolean)
+              .map((u) => getImageUrl(u, version)),
+          );
         } else {
           setImagePreviews([]);
         }
@@ -131,7 +143,7 @@ export function EditProductDrawer({ open, onOpenChange, product }: EditProductDr
     setValue('product_image_url', newUrls.join(','));
   };
 
-  const isPending = isSubmitting || updateMutation.isPending;
+  const isPending = isSubmitting || updateMutation.isPending || uploadMutation.isPending;
 
   return (
     <EntityFormDrawer

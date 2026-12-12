@@ -5,7 +5,11 @@ import { Product } from './product.entity';
 import { Distributor } from '../distributor/distributor.entity';
 import { Manufacturer } from '../manufacturer/manufacturer.entity';
 import { ProductPricingService } from '../product-pricing/product-pricing.service';
-import { ForbiddenException, BadRequestException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  BadRequestException,
+  ConflictException,
+} from '@nestjs/common';
 import { UploadedFile } from '../shop-image/uploaded-file.entity';
 
 describe('ProductService', () => {
@@ -13,11 +17,13 @@ describe('ProductService', () => {
 
   const mockQueryBuilder = {
     leftJoinAndSelect: jest.fn().mockReturnThis(),
+    where: jest.fn().mockReturnThis(),
     andWhere: jest.fn().mockReturnThis(),
     orderBy: jest.fn().mockReturnThis(),
     addOrderBy: jest.fn().mockReturnThis(),
     skip: jest.fn().mockReturnThis(),
     take: jest.fn().mockReturnThis(),
+    getOne: jest.fn().mockResolvedValue(null),
     getManyAndCount: jest.fn().mockResolvedValue([[], 0]),
   };
 
@@ -43,6 +49,7 @@ describe('ProductService', () => {
 
   const mockFileRepo = {
     findOne: jest.fn(),
+    find: jest.fn().mockResolvedValue([]),
     save: jest.fn(),
   };
 
@@ -72,6 +79,7 @@ describe('ProductService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+    mockQueryBuilder.getOne.mockResolvedValue(null);
     mockQueryBuilder.getManyAndCount.mockResolvedValue([[], 0]);
   });
 
@@ -113,9 +121,49 @@ describe('ProductService', () => {
         } as any),
       ).rejects.toThrow(BadRequestException);
     });
+
+    it('should throw ConflictException when product name already exists', async () => {
+      mockQueryBuilder.getOne.mockResolvedValue({
+        id: 'existing-id',
+        name: 'Tumbler',
+      });
+
+      await expect(
+        service.createProduct('user-id', 'SUPER_ADMIN', {
+          product_source: 'MANUFACTURER_CREATED',
+          name: ' tumbler ',
+          mrp: 100,
+        } as any),
+      ).rejects.toThrow(ConflictException);
+    });
   });
 
   describe('updateProduct', () => {
+    it('should throw ConflictException when updating to another existing product name', async () => {
+      mockProductRepo.findOne.mockResolvedValue({
+        id: 'prod1',
+        name: 'Old Name',
+        product_source: 'MANUFACTURER_CREATED',
+        manufacturer_id: 'man1',
+        mrp: 100,
+        created_by_user_id: 'user1',
+      });
+      mockManufacturerRepo.findOne.mockResolvedValue({ id: 'man1' });
+      mockQueryBuilder.getOne.mockResolvedValue({
+        id: 'prod2',
+        name: 'Tumbler',
+      });
+
+      await expect(
+        service.updateProduct('user1', 'MANUFACTURER_ADMIN', 'prod1', {
+          name: 'Tumbler',
+        }),
+      ).rejects.toThrow(ConflictException);
+      expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
+        'product.id != :excludeProductId',
+        { excludeProductId: 'prod1' },
+      );
+    });
     it('should trigger ProductPricingService when mrp changes', async () => {
       mockProductRepo.findOne.mockResolvedValue({
         id: 'prod1',
@@ -134,6 +182,60 @@ describe('ProductService', () => {
         { mrp: 150 },
         'user1',
         expect.any(String),
+      );
+    });
+
+    it('should rename newly uploaded product image with a unique suffix and return updated url', async () => {
+      const existingProduct = {
+        id: '6a21dfa7-5424-467c-8223-c0cf06748a15',
+        name: 'Tumbler',
+        product_source: 'MANUFACTURER_CREATED',
+        manufacturer_id: 'man1',
+        mrp: 100,
+        product_image_url: '/uploads/products/Tumbler-6a21dfa7-1.jpg',
+        created_by_user_id: 'user1',
+      };
+      mockProductRepo.findOne.mockResolvedValue(existingProduct);
+      mockManufacturerRepo.findOne.mockResolvedValue({ id: 'man1' });
+      mockProductRepo.save.mockImplementation(async (p) => p);
+      mockFileRepo.find
+        .mockResolvedValueOnce([
+          {
+            id: 'old-file',
+            file_url: '/uploads/products/Tumbler-6a21dfa7-1.jpg',
+            cleanup_after: null,
+          },
+        ])
+        .mockResolvedValueOnce([
+          {
+            id: 'new-file',
+            entity_id: null,
+            file_url: '/uploads/products/product_new-uuid.jpg',
+            compressed_file_url: '/uploads/products/product_new-uuid.jpg',
+            original_file_name: 'photo.jpg',
+            cleanup_after: null,
+          },
+        ])
+        .mockResolvedValueOnce([
+          {
+            id: 'new-file',
+            entity_id: '6a21dfa7-5424-467c-8223-c0cf06748a15',
+            file_url: '/uploads/products/product_new-uuid.jpg',
+            compressed_file_url: '/uploads/products/product_new-uuid.jpg',
+            original_file_name: 'photo.jpg',
+            cleanup_after: null,
+          },
+        ]);
+
+      const result = await service.updateProduct(
+        'user1',
+        'MANUFACTURER_ADMIN',
+        '6a21dfa7-5424-467c-8223-c0cf06748a15',
+        { product_image_url: '/uploads/products/product_new-uuid.jpg' },
+      );
+
+      expect(result.product_image_url).toMatch(
+        /^\/uploads\/products\/Tumbler-6a21dfa7-1-[a-f0-9]{6}\.jpg$/,
       );
     });
   });
