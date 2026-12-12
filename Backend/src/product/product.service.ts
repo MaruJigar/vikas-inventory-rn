@@ -116,6 +116,14 @@ export class ProductService {
       page = 1,
       limit = 20,
       search,
+      name,
+      category_id,
+      category,
+      mrp,
+      minMrp,
+      maxMrp,
+      startDate,
+      endDate,
       sortBy,
       sortOrder = 'DESC',
     } = queryDto;
@@ -195,12 +203,68 @@ export class ProductService {
       );
     }
 
+    // Filters: Name, Category, MRP, Created At
+    if (name?.trim()) {
+      qb.andWhere('product.name ILIKE :filterName', {
+        filterName: `%${name.trim()}%`,
+      });
+    }
+
+    if (category_id === 'uncategorized') {
+      qb.andWhere('product.category_id IS NULL');
+    } else if (category_id) {
+      qb.andWhere('product.category_id = :categoryId', {
+        categoryId: category_id,
+      });
+    }
+
+    if (category?.trim()) {
+      qb.andWhere('category.name ILIKE :categoryName', {
+        categoryName: `%${category.trim()}%`,
+      });
+    }
+
+    if (mrp !== undefined && mrp !== null) {
+      qb.andWhere('product.mrp = :mrp', { mrp });
+    }
+    if (minMrp !== undefined && minMrp !== null) {
+      qb.andWhere('product.mrp >= :minMrp', { minMrp });
+    }
+    if (maxMrp !== undefined && maxMrp !== null) {
+      qb.andWhere('product.mrp <= :maxMrp', { maxMrp });
+    }
+
+    if (startDate) {
+      qb.andWhere('product.created_at >= :startDate', {
+        startDate: new Date(startDate),
+      });
+    }
+    if (endDate) {
+      const parsedEndDate = /^\d{4}-\d{2}-\d{2}$/.test(endDate)
+        ? new Date(`${endDate}T23:59:59.999Z`)
+        : new Date(endDate);
+      qb.andWhere('product.created_at <= :endDate', {
+        endDate: parsedEndDate,
+      });
+    }
+
     // Sorting
-    const allowedSortFields = ['created_at', 'updated_at', 'name', 'price', 'hsn_code'];
-    if (sortBy && allowedSortFields.includes(sortBy)) {
-      qb.orderBy(`product.${sortBy}`, sortOrder);
-    } else {
-      qb.orderBy('product.created_at', 'DESC');
+    const sortColumnMap: Record<string, string> = {
+      name: 'product.name',
+      category: 'category.name',
+      category_id: 'category.name',
+      mrp: 'product.mrp',
+      price: 'product.mrp',
+      created_at: 'product.created_at',
+      updated_at: 'product.updated_at',
+      hsn_code: 'product.hsn_code',
+    };
+    const orderDirection: 'ASC' | 'DESC' =
+      sortOrder?.toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
+    const sortColumn = (sortBy && sortColumnMap[sortBy]) || 'product.created_at';
+    qb.orderBy(sortColumn, orderDirection);
+    if (sortColumn !== 'product.created_at') {
+      qb.addOrderBy('product.created_at', 'DESC');
     }
 
     const [data, total] = await qb.skip(skip).take(limit).getManyAndCount();

@@ -10,7 +10,7 @@ import { useProductsQuery } from '@/hooks/products/useProductsQuery';
 import { getProductColumns } from '@/features/products/products-columns';
 import { ProductFilters } from '@/features/products/ProductFilters';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { CreateProductDrawer } from '@/features/products/CreateProductDrawer';
 import { EditProductDrawer } from '@/features/products/EditProductDrawer';
@@ -36,10 +36,59 @@ function ProductsPageContent() {
     setPage,
     setLimit,
     setSearch,
+    setSort,
+    setFilter,
+    updateUrl,
   } = useDataTable();
 
+  const apiQueryParams = useMemo(() => {
+    const params = { ...queryState };
+
+    if (typeof params.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(params.startDate)) {
+      params.startDate = new Date(`${params.startDate}T00:00:00.000+05:30`).toISOString();
+    }
+    if (typeof params.endDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(params.endDate)) {
+      params.endDate = new Date(`${params.endDate}T23:59:59.999+05:30`).toISOString();
+    }
+
+    if (params.minMrp !== undefined && (params.minMrp === '' || isNaN(Number(params.minMrp)))) {
+      delete params.minMrp;
+    }
+    if (params.maxMrp !== undefined && (params.maxMrp === '' || isNaN(Number(params.maxMrp)))) {
+      delete params.maxMrp;
+    }
+
+    return params;
+  }, [queryState]);
+
   // ── API query ──────────────────────────────────────────────────────
-  const { data, isLoading, isError, error } = useProductsQuery(queryState);
+  const { data, isLoading, isError, error } = useProductsQuery(apiQueryParams);
+
+  const handleHeaderSort = (field: string) => {
+    const currentSortBy = queryState.sortBy || 'created_at';
+    const currentSortOrder = queryState.sortOrder || 'desc';
+
+    if (currentSortBy === field) {
+      setSort(field, currentSortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      const defaultOrder = field === 'created_at' || field === 'mrp' ? 'desc' : 'asc';
+      setSort(field, defaultOrder);
+    }
+  };
+
+  const handleClearFilters = () => {
+    updateUrl({
+      search: undefined,
+      category_id: undefined,
+      minMrp: undefined,
+      maxMrp: undefined,
+      startDate: undefined,
+      endDate: undefined,
+      sortBy: undefined,
+      sortOrder: undefined,
+      page: 1,
+    });
+  };
 
   const handleDelete = (product: ProductDto) => {
     if (confirm(`Are you sure you want to delete ${product.name}?`)) {
@@ -50,6 +99,9 @@ function ProductsPageContent() {
   const columns = getProductColumns({
     onEdit: (product) => setEditProduct(product),
     onDelete: handleDelete,
+    sortBy: queryState.sortBy || 'created_at',
+    sortOrder: queryState.sortOrder || 'desc',
+    onSort: handleHeaderSort,
   });
 
   return (
@@ -71,10 +123,24 @@ function ProductsPageContent() {
           )}
         </div>
 
-        {/* Toolbar: Search Filter */}
+        {/* Toolbar: Search, Filters & Sort */}
         <ProductFilters
           searchQuery={queryState.search || ''}
+          categoryId={queryState.category_id as string | undefined}
+          minMrp={queryState.minMrp as string | undefined}
+          maxMrp={queryState.maxMrp as string | undefined}
+          startDate={queryState.startDate as string | undefined}
+          endDate={queryState.endDate as string | undefined}
+          sortBy={queryState.sortBy || 'created_at'}
+          sortOrder={queryState.sortOrder || 'desc'}
           onSearchChange={setSearch}
+          onCategoryChange={(val) => setFilter('category_id', val)}
+          onMinMrpChange={(val) => setFilter('minMrp', val)}
+          onMaxMrpChange={(val) => setFilter('maxMrp', val)}
+          onStartDateChange={(val) => setFilter('startDate', val)}
+          onEndDateChange={(val) => setFilter('endDate', val)}
+          onSortChange={setSort}
+          onClearFilters={handleClearFilters}
         />
 
         {/* DataTable */}

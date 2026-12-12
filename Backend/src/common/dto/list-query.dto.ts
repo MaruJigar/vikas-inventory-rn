@@ -7,7 +7,7 @@ import {
   IsIn,
   IsDateString,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Type, Transform } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class ListQueryDto {
@@ -37,6 +37,9 @@ export class ListQueryDto {
   sortBy?: string;
 
   @IsOptional()
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.toUpperCase() : value,
+  )
   @IsIn(['ASC', 'DESC'])
   @ApiPropertyOptional({ description: 'SortOrder' })
   sortOrder?: 'ASC' | 'DESC' = 'DESC';

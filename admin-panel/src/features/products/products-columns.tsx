@@ -5,7 +5,7 @@ import { ProductDto } from '@/types/api/product.types';
 import Image from 'next/image';
 import { getImageUrl } from '@/lib/utils/image';
 import { formatDate } from '@/lib/utils';
-import { MoreHorizontal, Edit, Trash, Eye } from 'lucide-react';
+import { MoreHorizontal, Edit, Trash, Eye, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import Link from 'next/link';
 import {
   DropdownMenu,
@@ -27,9 +27,51 @@ type ProductRowData = ProductDto & {
 interface ProductsColumnsProps {
   onEdit: (product: ProductDto) => void;
   onDelete: (product: ProductDto) => void;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  onSort?: (field: string) => void;
 }
 
-export function getProductColumns({ onEdit, onDelete }: ProductsColumnsProps): ColumnDef<ProductDto>[] {
+function SortableHeader({
+  label,
+  field,
+  sortBy,
+  sortOrder,
+  onSort,
+}: {
+  label: string;
+  field: string;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  onSort?: (field: string) => void;
+}) {
+  if (!onSort) return <>{label}</>;
+  const isActive = sortBy === field;
+  const Icon = !isActive
+    ? ArrowUpDown
+    : sortOrder === 'asc'
+      ? ArrowUp
+      : ArrowDown;
+
+  return (
+    <button
+      type="button"
+      onClick={() => onSort(field)}
+      className="inline-flex items-center gap-1 font-medium hover:text-foreground transition-colors cursor-pointer"
+    >
+      <span>{label}</span>
+      <Icon className={`h-3.5 w-3.5 ${isActive ? 'text-foreground' : 'text-muted-foreground'}`} />
+    </button>
+  );
+}
+
+export function getProductColumns({
+  onEdit,
+  onDelete,
+  sortBy,
+  sortOrder,
+  onSort,
+}: ProductsColumnsProps): ColumnDef<ProductDto>[] {
   return [
     {
       id: 'thumbnail',
@@ -53,7 +95,15 @@ export function getProductColumns({ onEdit, onDelete }: ProductsColumnsProps): C
     },
     {
       accessorKey: 'name',
-      header: 'Name',
+      header: () => (
+        <SortableHeader
+          label="Name"
+          field="name"
+          sortBy={sortBy}
+          sortOrder={sortOrder}
+          onSort={onSort}
+        />
+      ),
       cell: ({ row }) => (
         <span className="font-medium text-sm">{row.original.name}</span>
       ),
@@ -67,7 +117,15 @@ export function getProductColumns({ onEdit, onDelete }: ProductsColumnsProps): C
     },
     {
       id: 'category',
-      header: 'Category',
+      header: () => (
+        <SortableHeader
+          label="Category"
+          field="category"
+          sortBy={sortBy}
+          sortOrder={sortOrder}
+          onSort={onSort}
+        />
+      ),
       cell: ({ row }) => {
         const data = row.original as ProductRowData;
         return <span className="text-sm">{data.category?.name || 'Uncategorized'}</span>;
@@ -83,7 +141,15 @@ export function getProductColumns({ onEdit, onDelete }: ProductsColumnsProps): C
     },
     {
       accessorKey: 'mrp',
-      header: 'MRP',
+      header: () => (
+        <SortableHeader
+          label="MRP"
+          field="mrp"
+          sortBy={sortBy}
+          sortOrder={sortOrder}
+          onSort={onSort}
+        />
+      ),
       cell: ({ row }) => (
         <span className="font-mono text-sm">₹{Number(row.original.mrp).toFixed(2)}</span>
       ),
@@ -97,7 +163,15 @@ export function getProductColumns({ onEdit, onDelete }: ProductsColumnsProps): C
     },
     {
       id: 'created_at',
-      header: 'Created At',
+      header: () => (
+        <SortableHeader
+          label="Created At"
+          field="created_at"
+          sortBy={sortBy}
+          sortOrder={sortOrder}
+          onSort={onSort}
+        />
+      ),
       cell: ({ row }) => {
         const data = row.original as ProductRowData;
         return (
