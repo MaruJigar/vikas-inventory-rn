@@ -6,6 +6,9 @@ import type { AuthStackParamList } from '@/navigation/types';
 import { colors } from '@/theme';
 import { LoginScreen } from '@/features/auth/screens/LoginScreen';
 import { ForgotPasswordScreen } from '@/features/auth/screens/ForgotPasswordScreen';
+import { ResetPasswordScreen } from '@/features/auth/screens/ResetPasswordScreen';
+import { ResetPasswordExpiredScreen } from '@/features/auth/screens/ResetPasswordExpiredScreen';
+import { ResetPasswordSuccessScreen } from '@/features/auth/screens/ResetPasswordSuccessScreen';
 import { CataloguesScreen } from '@/features/catalog/screens/CataloguesScreen';
 
 const Stack = createNativeStackNavigator<AuthStackParamList>();
@@ -30,6 +33,21 @@ export function AuthNavigator() {
       <Stack.Screen
         name="ForgotPassword"
         component={ForgotPasswordScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="ResetPassword"
+        component={ResetPasswordScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="ResetPasswordExpired"
+        component={ResetPasswordExpiredScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="ResetPasswordSuccess"
+        component={ResetPasswordSuccessScreen}
         options={{ headerShown: false }}
       />
       <Stack.Screen

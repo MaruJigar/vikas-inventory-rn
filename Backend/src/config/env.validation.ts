@@ -49,6 +49,48 @@ export const envSchema = z.object({
 
   SALESMAN_EMAIL: z.string().email().optional(),
   SALESMAN_PASSWORD: z.string().optional(),
+
+  SMTP_HOST: z.string().min(1).optional(),
+  SMTP_PORT: z.coerce.number().int().positive().optional(),
+  SMTP_SECURE: z
+    .union([z.boolean(), z.enum(['true', 'false'])])
+    .optional(),
+  SMTP_USER: z.string().min(1).optional(),
+  SMTP_PASSWORD: z.string().min(1).optional(),
+  SMTP_PASS: z.string().min(1).optional(),
+  MAIL_FROM: z.string().min(1).optional(),
+  SMTP_FROM: z.string().min(1).optional(),
+  FRONTEND_URL: z.string().url().optional(),
+  RESET_PASSWORD_TOKEN_EXPIRY_MINUTES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .max(120)
+    .default(20),
+}).superRefine((env, ctx) => {
+  if (env.SMTP_HOST) {
+    if (!env.SMTP_PORT) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['SMTP_PORT'],
+        message: 'SMTP_PORT is required when SMTP_HOST is configured',
+      });
+    }
+    if (!env.SMTP_USER) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['SMTP_USER'],
+        message: 'SMTP_USER is required when SMTP_HOST is configured',
+      });
+    }
+    if (!env.SMTP_PASSWORD && !env.SMTP_PASS) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['SMTP_PASSWORD'],
+        message: 'SMTP_PASSWORD is required when SMTP_HOST is configured',
+      });
+    }
+  }
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

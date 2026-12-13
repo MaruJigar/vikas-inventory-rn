@@ -10,7 +10,9 @@ export const useValidateResetTokenQuery = (token: string | null) => {
     queryKey: ['validateResetToken', token],
     queryFn: async () => {
       if (!token) return { valid: false };
-      const response = await api.get<ValidateTokenResponse>(`/auth/reset-password/validate?token=${token}`);
+      const response = await api.get<ValidateTokenResponse>(
+        `/auth/reset-password/validate?token=${encodeURIComponent(token)}`,
+      );
       return response.data;
     },
     enabled: !!token,

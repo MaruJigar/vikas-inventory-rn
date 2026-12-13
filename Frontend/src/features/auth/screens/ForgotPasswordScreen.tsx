@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 
+import { isAxiosError } from 'axios';
 import { Screen, Button, ControlledInput, Card } from '@/components';
 import { colors, spacing, typography } from '@/theme';
 import { forgotSchema, type ForgotForm } from '@/features/auth/schemas';
@@ -23,6 +24,7 @@ export function ForgotPasswordScreen({
   const { t } = useTranslation();
   const forgot = useForgotPassword();
   const [sentTo, setSentTo] = React.useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
 
   const { control, handleSubmit } = useForm<ForgotForm>({
     resolver: zodResolver(forgotSchema),
@@ -30,7 +32,21 @@ export function ForgotPasswordScreen({
   });
 
   const onSubmit = handleSubmit(({ email }) => {
-    forgot.mutate(email, { onSuccess: () => setSentTo(email) });
+    setErrorMessage(null);
+    forgot.mutate(email, {
+      onSuccess: () => setSentTo(email),
+      onError: (err) => {
+        if (isAxiosError(err) && err.response?.status === 429) {
+          setErrorMessage(t('auth.forgot.rateLimited'));
+          return;
+        }
+        if (isAxiosError(err) && !err.response) {
+          setErrorMessage(t('errors.network'));
+          return;
+        }
+        setSentTo(email);
+      },
+    });
   });
 
   if (sentTo) {
@@ -40,7 +56,7 @@ export function ForgotPasswordScreen({
           <Ionicons name="mail-outline" size={48} color={colors.primary} />
           <Text style={typography.h1}>{t('auth.forgot.sentTitle')}</Text>
           <Text style={styles.confirmText}>
-            {t('auth.forgot.sentMessage', { email: sentTo })}
+            {t('auth.forgot.sentMessage')}
           </Text>
         </View>
 
@@ -70,9 +86,9 @@ export function ForgotPasswordScreen({
         returnKeyType="send"
       />
 
-      {forgot.isError ? (
+      {errorMessage ? (
         <Card style={styles.notice}>
-          <Text style={styles.noticeText}>{t('errors.generic')}</Text>
+          <Text style={styles.noticeText}>{errorMessage}</Text>
         </Card>
       ) : null}
 

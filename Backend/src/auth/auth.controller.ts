@@ -5,6 +5,7 @@ import {
   Request,
   UseGuards,
   Get,
+  Query,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -109,7 +110,8 @@ export class AuthController {
     description: 'Requests a password reset email.',
   })
   @ApiCreatedResponse({
-    description: 'If an account exists, a password reset link has been sent.',
+    description:
+      'If an account exists for this email address, a password reset link has been sent.',
   })
   @Post('forgot-password')
   async forgotPassword(@Body() dto: ForgotPasswordDto) {
@@ -123,9 +125,8 @@ export class AuthController {
   })
   @ApiOkResponse({ description: 'Returns validity of the token.' })
   @Get('reset-password/validate')
-  async validateResetToken(@Request() req) {
-    const token = req.query.token as string;
-    return this.authService.validateResetToken(token);
+  async validateResetToken(@Query('token') token?: string) {
+    return this.authService.validateResetToken(token ?? '');
   }
 
   @ApiOperation({

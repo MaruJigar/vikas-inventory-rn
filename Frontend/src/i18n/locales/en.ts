@@ -65,8 +65,40 @@ export const en = {
       send: 'Send reset link',
       sentTitle: 'Check your email',
       sentMessage:
-        'If an account exists for {{email}}, we’ve sent a link to reset your password.',
+        'If an account exists for this email address, you will receive a password reset link shortly.',
+      rateLimited:
+        'Too many recovery attempts. Please wait a minute before trying again.',
       backToLogin: 'Back to login',
+    },
+    reset: {
+      title: 'Set new password',
+      subtitle: 'Choose a strong new password for your account',
+      newPassword: 'New password',
+      newPasswordPlaceholder: 'At least 8 characters',
+      confirmPassword: 'Confirm new password',
+      confirmPasswordPlaceholder: 'Re-enter your new password',
+      submit: 'Reset password',
+      verifying: 'Verifying your reset link…',
+      strengthLabel: 'Password strength: {{level}}',
+      strengthShort: 'Too short (min 8 characters)',
+      strengthFair: 'Fair',
+      strengthGood: 'Good',
+      strengthStrong: 'Strong',
+      strengthHint: 'Minimum 8 characters. Mix letters, numbers, and symbols.',
+      backToLogin: 'Back to login',
+    },
+    resetExpired: {
+      title: 'Reset link invalid or expired',
+      message:
+        'This password reset link is invalid, has expired, or has already been used. Links expire after 20 minutes for your security.',
+      requestNew: 'Request a new reset link',
+      backToLogin: 'Back to login',
+    },
+    resetSuccess: {
+      title: 'Password updated',
+      message:
+        'Your password has been updated successfully. All previous active sessions have been signed out. Please sign in with your new password.',
+      returnToLogin: 'Return to login',
     },
     waiting: {
       title: 'Waiting for approval',
@@ -383,6 +415,9 @@ export const en = {
     gst: 'Enter a valid 15-character GST number',
     url: 'Enter a valid link',
     passwordMin: 'Password must be at least 6 characters',
+    passwordResetMin: 'Password must be at least 8 characters',
+    passwordWhitespace: 'Password cannot be whitespace only',
+    passwordMismatch: 'Passwords do not match',
     price: 'Enter a valid price',
     percent: 'Enter a valid percentage',
   },

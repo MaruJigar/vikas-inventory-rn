@@ -31,6 +31,26 @@ export function useForgotPassword() {
   });
 }
 
+export function useValidateResetToken(token?: string) {
+  return useQuery({
+    queryKey: ['auth', 'reset-password-validate', token],
+    queryFn: () =>
+      token ? authApi.validateResetToken(token) : Promise.resolve({ valid: false }),
+    enabled: Boolean(token),
+    retry: false,
+  });
+}
+
+export function useResetPassword() {
+  return useMutation({
+    mutationFn: (payload: {
+      token: string;
+      password: string;
+      confirmPassword: string;
+    }) => authApi.resetPassword(payload),
+  });
+}
+
 /** Re-fetch the current user — used by the waiting screen's "refresh status". */
 export function useMe(enabled: boolean) {
   const setUser = useAuthStore((s) => s.setUser);

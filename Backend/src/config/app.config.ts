@@ -7,5 +7,5 @@ export const appConfig = registerAs('app', () => ({
   reactNativeWebUrl: process.env.REACT_NATIVE_WEB_URL,
   uploadRoot: process.env.UPLOAD_ROOT || 'storage/uploads',
   appBaseUrl: process.env.APP_BASE_URL,
-  frontendUrl: process.env.FRONTEND_URL,
+  frontendUrl: process.env.FRONTEND_URL || 'https://app.avchousehold.com',
 }));

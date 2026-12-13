@@ -13,7 +13,10 @@ export class ApiThrottlerGuard extends ThrottlerGuard {
     // we bypass it completely.
     if (throttler.name === 'auth') {
       const isAuthRoute =
-        path.includes('/auth/login') || path.includes('/auth/refresh');
+        path.includes('/auth/login') ||
+        path.includes('/auth/refresh') ||
+        path.includes('/auth/forgot-password') ||
+        path.includes('/auth/reset-password');
       if (!isAuthRoute) {
         return true; // Skip auth limits for non-auth routes
       }

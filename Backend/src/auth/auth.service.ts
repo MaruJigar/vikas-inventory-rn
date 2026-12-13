@@ -3,12 +3,22 @@ import {
   UnauthorizedException,
   BadRequestException,
   NotFoundException,
+  Logger,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, ILike } from 'typeorm';
+import {
+  Repository,
+  ILike,
+  IsNull,
+  LessThan,
+  MoreThan,
+  Not,
+} from 'typeorm';
+import { Cron, CronExpression } from '@nestjs/schedule';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { User } from '../user/user.entity';
+import { PasswordResetToken } from './password-reset-token.entity';
 import { RegisterDistributorDto } from './dto/register-distributor.dto';
 import { RegisterSalesmanDto } from './dto/register-salesman.dto';
 import { EmailService } from '../email/email.service';
@@ -17,8 +27,12 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     @InjectRepository(User) private userRepo: Repository<User>,
+    @InjectRepository(PasswordResetToken)
+    private resetTokenRepo: Repository<PasswordResetToken>,
     private jwtService: JwtService,
     private emailService: EmailService,
   ) {}
@@ -246,90 +260,224 @@ export class AuthService {
     return result;
   }
 
-  async forgotPassword(email: string) {
-    const user = await this.userRepo.findOne({ where: { email } });
+  private hashResetToken(token: string): string {
+    return crypto.createHash('sha256').update(token).digest('hex');
+  }
 
-    // Always return same message to prevent email enumeration
+  private buildResetUrl(rawToken: string): string {
+    const rawFrontendUrl =
+      process.env.FRONTEND_URL?.trim() || 'https://app.avchousehold.com';
+    let parsed: URL;
+    try {
+      parsed = new URL(rawFrontendUrl);
+    } catch {
+      throw new Error('Invalid FRONTEND_URL configuration');
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      throw new Error('Invalid FRONTEND_URL protocol');
+    }
+    return `${parsed.origin}/reset-password?token=${encodeURIComponent(rawToken)}`;
+  }
+
+  private async ensureConsistentRecoveryTiming(startedAt: number) {
+    if (process.env.NODE_ENV === 'test') return;
+    const minDurationMs = 250;
+    const elapsed = Date.now() - startedAt;
+    if (elapsed < minDurationMs) {
+      await new Promise((resolve) =>
+        setTimeout(resolve, minDurationMs - elapsed),
+      );
+    }
+  }
+
+  async forgotPassword(email: string) {
+    const startedAt = Date.now();
     const successMessage = {
-      message: 'If an account exists, a password reset link has been sent.',
+      message:
+        'If an account exists for this email address, a password reset link has been sent.',
     };
 
-    if (!user) return successMessage;
+    const normalizedEmail =
+      typeof email === 'string' ? email.trim().toLowerCase() : '';
+    if (!normalizedEmail) {
+      await this.ensureConsistentRecoveryTiming(startedAt);
+      return successMessage;
+    }
 
-    // Generate 32-byte secure token
-    const token = crypto.randomBytes(32).toString('hex');
-    const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
-
-    // Token valid for 15 minutes
-    const expiresAt = new Date();
-    expiresAt.setMinutes(
-      expiresAt.getMinutes() +
-        parseInt(process.env.RESET_PASSWORD_TOKEN_EXPIRY_MINUTES || '15', 10),
-    );
-
-    await this.userRepo.update(user.id, {
-      reset_password_token_hash: hashedToken,
-      reset_password_expires_at: expiresAt,
+    const user = await this.userRepo.findOne({
+      where: { email: ILike(normalizedEmail) },
     });
 
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
-    const resetLink = `${frontendUrl}/reset-password?token=${token}`;
+    if (!user || !user.is_active || user.approval_status === 'REJECTED') {
+      await this.ensureConsistentRecoveryTiming(startedAt);
+      return successMessage;
+    }
 
-    await this.emailService.sendPasswordResetEmail(user.email, resetLink);
+    // Per-account recovery throttling (cooldown + 15-min window)
+    const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
+    const recentTokens = await this.resetTokenRepo.find({
+      where: {
+        user_id: user.id,
+        created_at: MoreThan(fifteenMinutesAgo),
+      },
+      order: { created_at: 'DESC' },
+    });
 
+    const latestToken = recentTokens[0];
+    const withinCooldown =
+      latestToken && Date.now() - latestToken.created_at.getTime() < 60 * 1000;
+
+    if (recentTokens.length >= 3 || withinCooldown) {
+      this.logger.warn(
+        `Password reset request throttled for userId=${user.id}`,
+      );
+      await this.ensureConsistentRecoveryTiming(startedAt);
+      return successMessage;
+    }
+
+    const token = crypto.randomBytes(32).toString('base64url');
+    const hashedToken = this.hashResetToken(token);
+    const expiryMinutes =
+      parseInt(process.env.RESET_PASSWORD_TOKEN_EXPIRY_MINUTES || '20', 10) ||
+      20;
+    const expiresAt = new Date(Date.now() + expiryMinutes * 60 * 1000);
+
+    const savedToken = await this.resetTokenRepo.save(
+      this.resetTokenRepo.create({
+        user_id: user.id,
+        token_hash: hashedToken,
+        expires_at: expiresAt,
+        consumed_at: null,
+      }),
+    );
+
+    try {
+      const resetLink = this.buildResetUrl(token);
+      await this.emailService.sendPasswordResetEmail(
+        user.email,
+        resetLink,
+        expiryMinutes,
+      );
+
+      // Invalidate previous unconsumed tokens only after email succeeds
+      await this.resetTokenRepo.update(
+        {
+          user_id: user.id,
+          id: Not(savedToken.id),
+          consumed_at: IsNull(),
+        },
+        { consumed_at: new Date() },
+      );
+
+      if (user.reset_password_token_hash || user.reset_password_expires_at) {
+        await this.userRepo.update(user.id, {
+          reset_password_token_hash: null,
+          reset_password_expires_at: null,
+        });
+      }
+    } catch {
+      // Remove unsent token so failed SMTP delivery leaves no unusable recovery state
+      await this.resetTokenRepo.delete(savedToken.id);
+      this.logger.error(
+        `Password reset email failed for userId=${user.id}; rolled back recovery token.`,
+      );
+    }
+
+    await this.ensureConsistentRecoveryTiming(startedAt);
     return successMessage;
   }
 
   async validateResetToken(token: string) {
-    if (!token) return { valid: false };
+    const trimmed = typeof token === 'string' ? token.trim() : '';
+    if (!trimmed) return { valid: false };
 
-    const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
-
-    const user = await this.userRepo.findOne({
-      where: { reset_password_token_hash: hashedToken },
+    const hashedToken = this.hashResetToken(trimmed);
+    const tokenRecord = await this.resetTokenRepo.findOne({
+      where: {
+        token_hash: hashedToken,
+        consumed_at: IsNull(),
+      },
+      relations: { user: true },
     });
 
-    if (!user || !user.reset_password_expires_at) return { valid: false };
-
-    if (user.reset_password_expires_at < new Date()) return { valid: false };
+    if (
+      !tokenRecord ||
+      tokenRecord.expires_at <= new Date() ||
+      !tokenRecord.user?.is_active
+    ) {
+      return { valid: false };
+    }
 
     return { valid: true };
   }
 
   async resetPassword(dto: ResetPasswordDto) {
+    if (!dto.password || !dto.password.trim() || dto.password.length < 8) {
+      throw new BadRequestException(
+        'Password must be at least 8 non-whitespace characters',
+      );
+    }
+
     if (dto.password !== dto.confirmPassword) {
       throw new BadRequestException('Passwords do not match');
     }
 
-    const hashedToken = crypto
-      .createHash('sha256')
-      .update(dto.token)
-      .digest('hex');
-
-    const user = await this.userRepo.findOne({
-      where: { reset_password_token_hash: hashedToken },
-    });
-
-    if (
-      !user ||
-      !user.reset_password_expires_at ||
-      user.reset_password_expires_at < new Date()
-    ) {
+    const rawToken = typeof dto.token === 'string' ? dto.token.trim() : '';
+    if (!rawToken) {
       throw new BadRequestException('Invalid or expired reset token');
     }
 
+    const hashedToken = this.hashResetToken(rawToken);
     const newPasswordHash = await bcrypt.hash(dto.password, 10);
 
-    await this.userRepo.update(user.id, {
-      password_hash: newPasswordHash,
-      reset_password_token_hash: null,
-      reset_password_expires_at: null,
-      hashed_refresh_token: null, // invalidate current sessions
+    await this.userRepo.manager.transaction(async (manager) => {
+      const tokenRepo = manager.getRepository(PasswordResetToken);
+      const userRepo = manager.getRepository(User);
+
+      const tokenRecord = await tokenRepo.findOne({
+        where: { token_hash: hashedToken },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      const now = new Date();
+      if (
+        !tokenRecord ||
+        tokenRecord.consumed_at !== null ||
+        tokenRecord.expires_at <= now
+      ) {
+        throw new BadRequestException('Invalid or expired reset token');
+      }
+
+      const user = await userRepo.findOne({
+        where: { id: tokenRecord.user_id },
+      });
+
+      if (!user || !user.is_active) {
+        throw new BadRequestException('Invalid or expired reset token');
+      }
+
+      await userRepo.update(user.id, {
+        password_hash: newPasswordHash,
+        reset_password_token_hash: null,
+        reset_password_expires_at: null,
+        hashed_refresh_token: null, // revoke active refresh sessions
+      });
+
+      await tokenRepo.update(
+        { user_id: user.id, consumed_at: IsNull() },
+        { consumed_at: now },
+      );
     });
 
-    // TODO: if AuditLogService is available in AuthService, log it here.
-    // For now, doing it this way or we can just skip if it's not injected.
-
     return { message: 'Password reset successful.' };
+  }
+
+  @Cron(CronExpression.EVERY_DAY_AT_3AM)
+  async cleanupExpiredResetTokens(): Promise<void> {
+    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    await this.resetTokenRepo.delete([
+      { expires_at: LessThan(cutoff) },
+      { consumed_at: LessThan(cutoff) },
+    ]);
   }
 }

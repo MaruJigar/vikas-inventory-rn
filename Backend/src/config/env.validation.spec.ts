@@ -47,4 +47,24 @@ describe('Environment Validation', () => {
       'Environment validation failed',
     );
   });
+
+  it('should reject incomplete SMTP config when SMTP_HOST is set without password', () => {
+    const incompleteSmtpEnv = {
+      NODE_ENV: 'production',
+      PORT: '5002',
+      DB_HOST: 'localhost',
+      DB_PORT: '5432',
+      DB_USER: 'postgres',
+      DB_PASS: 'postgres',
+      DB_NAME: 'vikas_inventory',
+      JWT_SECRET: 'super-secret-key-that-is-at-least-32-chars-long',
+      SMTP_HOST: 'smtp.hostinger.com',
+      SMTP_PORT: '465',
+      SMTP_USER: 'contact@avchousehold.com',
+    };
+
+    expect(() => validateEnv(incompleteSmtpEnv)).toThrow(
+      'Environment validation failed',
+    );
+  });
 });

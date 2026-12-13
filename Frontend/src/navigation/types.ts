@@ -12,6 +12,9 @@ import type { OrderStatus } from '@/types/order';
 export type AuthStackParamList = {
   Login: undefined;
   ForgotPassword: undefined;
+  ResetPassword: { token?: string } | undefined;
+  ResetPasswordExpired: undefined;
+  ResetPasswordSuccess: undefined;
   Catalogues: undefined;
 };
 
