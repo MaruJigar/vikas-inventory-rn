@@ -1,35 +1,16 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { InventoryValuationTable } from './InventoryValuationTable';
-import { inventoryValuationApi } from '../api';
+import { useInventoryValuationQuery } from '@/hooks/analytics/useReportQueries';
 import { InventoryReportItem } from '../types';
 import { ReportExportButton } from '@/components/reporting/ReportExportButton';
-import { RefreshCw, Boxes, AlertCircle } from 'lucide-react';
+import { RefreshCw, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export function InventoryValuationReport() {
-  const [data, setData] = useState<InventoryReportItem[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchReport = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await inventoryValuationApi.getInventoryValuation();
-      setData(res?.data || []);
-    } catch (err: any) {
-      console.error("Failed to fetch inventory valuation:", err);
-      setError(err?.message || "Failed to load inventory valuation");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchReport();
-  }, []);
+  const { data: rawData, isLoading, isFetching, isError, error, refetch } = useInventoryValuationQuery();
+  const data: InventoryReportItem[] = Array.isArray(rawData) ? rawData : [];
 
   const totalValue = data.reduce((acc, row) => acc + (row.stockValue || 0), 0);
   const totalAvailable = data.reduce((acc, row) => acc + (row.availableQuantity || 0), 0);
@@ -52,60 +33,64 @@ export function InventoryValuationReport() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-2 text-xs text-amber-700 bg-amber-50 px-3 py-2 rounded border border-amber-200">
           <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0" />
-          <span>Real-time warehouse stock snapshot. Historical ledger movement data is not stored in database.</span>
+          <span>
+            Real-time warehouse stock snapshot. Historical ledger movement data is not stored in database.
+          </span>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={fetchReport} disabled={loading}>
-            <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${loading ? 'animate-spin' : ''}`} />
+          <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
+            <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${isFetching ? 'animate-spin' : ''}`} />
             Refresh
           </Button>
           <ReportExportButton
             data={data}
             columns={exportColumns}
             filename={exportFilename}
-            disabled={loading || data.length === 0}
+            disabled={isLoading || data.length === 0}
           />
         </div>
       </div>
 
-      {/* Snapshot KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-4 bg-white border rounded-lg shadow-sm">
-          <div className="text-xs text-gray-500 font-medium uppercase tracking-wider">Total Stock Valuation</div>
-          <div className="text-2xl font-bold text-gray-900 mt-1">
+        <div className="p-4 bg-card border rounded-lg shadow-xs">
+          <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
+            Total Stock Valuation
+          </div>
+          <div className="text-2xl font-bold mt-1">
             ₹{totalValue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
           </div>
-          <div className="text-xs text-gray-400 mt-1">Based on active product MRP</div>
+          <div className="text-xs text-muted-foreground mt-1">Based on active product MRP</div>
         </div>
 
-        <div className="p-4 bg-white border rounded-lg shadow-sm">
-          <div className="text-xs text-gray-500 font-medium uppercase tracking-wider">Available Units</div>
+        <div className="p-4 bg-card border rounded-lg shadow-xs">
+          <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
+            Available Units
+          </div>
           <div className="text-2xl font-bold text-emerald-600 mt-1">
             {totalAvailable.toLocaleString()}
           </div>
-          <div className="text-xs text-gray-400 mt-1">In stock and unreserved</div>
+          <div className="text-xs text-muted-foreground mt-1">In stock and unreserved</div>
         </div>
 
-        <div className="p-4 bg-white border rounded-lg shadow-sm">
-          <div className="text-xs text-gray-500 font-medium uppercase tracking-wider">Reserved Units</div>
+        <div className="p-4 bg-card border rounded-lg shadow-xs">
+          <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
+            Reserved Units
+          </div>
           <div className="text-2xl font-bold text-amber-600 mt-1">
             {totalReserved.toLocaleString()}
           </div>
-          <div className="text-xs text-gray-400 mt-1">Allocated to pending orders</div>
+          <div className="text-xs text-muted-foreground mt-1">Allocated to pending orders</div>
         </div>
       </div>
 
-      {loading ? (
-        <div className="p-12 text-center text-gray-500 bg-white border rounded-lg shadow-sm">
-          Loading inventory valuation snapshot...
-        </div>
-      ) : error ? (
-        <div className="p-8 text-center text-rose-600 bg-white border rounded-lg shadow-sm">
-          {error}
-        </div>
-      ) : (
-        <InventoryValuationTable data={data} />
-      )}
+      <InventoryValuationTable
+        data={data}
+        isLoading={isLoading}
+        isFetching={isFetching}
+        isError={isError}
+        error={error as Error | null}
+        onRetry={refetch}
+      />
     </div>
   );
 }

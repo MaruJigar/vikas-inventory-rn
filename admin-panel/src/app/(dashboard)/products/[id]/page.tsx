@@ -2,8 +2,10 @@
 
 import { use, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { AppLayout } from '@/components/layout/AppLayout';
+import { RoleGuard } from '@/components/auth/RoleGuard';
+import { PERMISSIONS } from '@/config/permissions';
 import { useProductQuery } from '@/hooks/products/useProductQuery';
-import { useInventoryQuery } from '@/hooks/inventory/useInventoryQuery';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -17,48 +19,59 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
   const router = useRouter();
   const { id } = use(params);
   const { data: productData, isLoading, isError } = useProductQuery(id);
-  const { data: inventoryData } = useInventoryQuery({ product_id: id, limit: 1 });
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
 
   if (isLoading) {
     return (
-      <div className="p-6 space-y-6">
-        <div className="flex items-center space-x-4">
-          <Skeleton className="h-10 w-10 rounded-md" />
-          <div>
-            <Skeleton className="h-6 w-48 mb-2" />
-            <Skeleton className="h-4 w-24" />
+      <RoleGuard allowedRoles={PERMISSIONS.PRODUCTS_VIEW}>
+        <AppLayout>
+          <div className="p-6 space-y-6">
+            <div className="flex items-center space-x-4">
+              <Skeleton className="h-10 w-10 rounded-md" />
+              <div>
+                <Skeleton className="h-6 w-48 mb-2" />
+                <Skeleton className="h-4 w-24" />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <Skeleton className="h-96 rounded-xl" />
+              <div className="md:col-span-2 space-y-6">
+                <Skeleton className="h-48 rounded-xl" />
+                <Skeleton className="h-48 rounded-xl" />
+              </div>
+            </div>
           </div>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Skeleton className="h-96 rounded-xl" />
-          <div className="md:col-span-2 space-y-6">
-            <Skeleton className="h-48 rounded-xl" />
-            <Skeleton className="h-48 rounded-xl" />
-          </div>
-        </div>
-      </div>
+        </AppLayout>
+      </RoleGuard>
     );
   }
 
   if (isError || !productData) {
     return (
-      <div className="p-6">
-        <Button variant="ghost" onClick={() => router.back()} className="mb-4">
-          <ChevronLeft className="mr-2 h-4 w-4" /> Back to Products
-        </Button>
-        <Card className="bg-red-50/50 border-red-100">
-          <CardContent className="flex flex-col items-center justify-center p-12">
-            <Package className="h-12 w-12 text-red-200 mb-4" />
-            <p className="text-red-600 font-medium">Failed to load product details</p>
-            <p className="text-sm text-red-500/80 mt-1">The product may have been deleted or you don't have permission to view it.</p>
-          </CardContent>
-        </Card>
-      </div>
+      <RoleGuard allowedRoles={PERMISSIONS.PRODUCTS_VIEW}>
+        <AppLayout>
+          <div className="p-6">
+            <Button variant="ghost" onClick={() => router.push('/products')} className="mb-4">
+              <ChevronLeft className="mr-2 h-4 w-4" /> Back to Products
+            </Button>
+            <Card className="bg-red-50/50 border-red-100">
+              <CardContent className="flex flex-col items-center justify-center p-12">
+                <Package className="h-12 w-12 text-red-200 mb-4" />
+                <p className="text-red-600 font-medium">Product not found or unavailable</p>
+                <p className="text-sm text-red-500/80 mt-1">The product may have been deleted or you don&apos;t have permission to view it.</p>
+              </CardContent>
+            </Card>
+          </div>
+        </AppLayout>
+      </RoleGuard>
     );
   }
 
-  const product = productData;
+  const product = productData as typeof productData & {
+    category?: { name?: string };
+    created_at?: string;
+    updated_at?: string;
+  };
 
   // Extract images safely from legacy comma-separated strings or arrays
   const images: string[] = [];
@@ -74,7 +87,9 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
   const imageVersion = (product as { updated_at?: string }).updated_at;
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl mx-auto">
+    <RoleGuard allowedRoles={PERMISSIONS.PRODUCTS_VIEW}>
+      <AppLayout>
+        <div className="p-6 space-y-6 max-w-7xl mx-auto">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex items-center gap-4">
@@ -177,8 +192,8 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                 <p className="font-medium text-slate-900">{product.unit || '—'}</p>
               </div>
               <div className="space-y-1">
-                <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Current Stock</p>
-                <p className="font-medium text-slate-900">{inventoryData?.data?.[0]?.available_quantity ?? '—'}</p>
+                <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">GST %</p>
+                <p className="font-medium text-slate-900">{product.gst_percent ?? 0}%</p>
               </div>
               <div className="space-y-1">
                 <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">SKU</p>
@@ -243,6 +258,8 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
           </div>
         </div>
       </div>
-    </div>
+        </div>
+      </AppLayout>
+    </RoleGuard>
   );
 }

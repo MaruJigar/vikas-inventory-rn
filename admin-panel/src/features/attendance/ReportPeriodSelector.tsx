@@ -1,8 +1,6 @@
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { toKolkataDateString } from '@/lib/utils/date';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar'; // Ensure this exists, or use native inputs
 import { Input } from '@/components/ui/input';
 
 export type ReportPeriod = 'day' | 'week' | 'month' | 'year' | 'custom';

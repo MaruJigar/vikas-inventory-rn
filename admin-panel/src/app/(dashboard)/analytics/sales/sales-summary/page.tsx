@@ -9,7 +9,7 @@ import { SalesSummaryReport } from "@/features/analytics/sales/sales-summary/com
 
 export default function SalesSummaryPage() {
   return (
-    <RoleGuard roles={['MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN']}>
+    <RoleGuard roles={['SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN']}>
       <AppLayout>
         <div className="space-y-6">
           <div className="flex items-center space-x-4">

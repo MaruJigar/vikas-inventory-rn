@@ -11,6 +11,7 @@ export function useProductsQuery(
   return useQuery({
     queryKey: productsKeys.list(params || {}),
     queryFn: () => productService.getProducts(params),
+    placeholderData: (previousData) => previousData,
     ...options,
   });
 }

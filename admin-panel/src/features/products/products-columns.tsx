@@ -3,21 +3,15 @@
 import { ColumnDef } from '@tanstack/react-table';
 import { ProductDto } from '@/types/api/product.types';
 import Image from 'next/image';
+import Link from 'next/link';
 import { getImageUrl } from '@/lib/utils/image';
 import { formatDate } from '@/lib/utils';
-import { MoreHorizontal, Edit, Trash, Eye, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
-import Link from 'next/link';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuGroup,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DataTableColumnHeader } from '@/components/data-table/DataTableColumnHeader';
+import { DataTableRowActions } from '@/components/data-table/DataTableRowActions';
+import { ActiveBadge } from '@/components/shared/StatusBadge';
+import { Eye } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
-// Extended type to handle potential backend joined fields without modifying global types
 type ProductRowData = ProductDto & {
   created_at?: string;
   updated_at?: string;
@@ -28,47 +22,16 @@ type ProductRowData = ProductDto & {
 interface ProductsColumnsProps {
   onEdit: (product: ProductDto) => void;
   onDelete: (product: ProductDto) => void;
+  canWrite?: boolean;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
   onSort?: (field: string) => void;
-}
-
-function SortableHeader({
-  label,
-  field,
-  sortBy,
-  sortOrder,
-  onSort,
-}: {
-  label: string;
-  field: string;
-  sortBy?: string;
-  sortOrder?: 'asc' | 'desc';
-  onSort?: (field: string) => void;
-}) {
-  if (!onSort) return <>{label}</>;
-  const isActive = sortBy === field;
-  const Icon = !isActive
-    ? ArrowUpDown
-    : sortOrder === 'asc'
-      ? ArrowUp
-      : ArrowDown;
-
-  return (
-    <button
-      type="button"
-      onClick={() => onSort(field)}
-      className="inline-flex items-center gap-1 font-medium hover:text-foreground transition-colors cursor-pointer"
-    >
-      <span>{label}</span>
-      <Icon className={`h-3.5 w-3.5 ${isActive ? 'text-foreground' : 'text-muted-foreground'}`} />
-    </button>
-  );
 }
 
 export function getProductColumns({
   onEdit,
   onDelete,
+  canWrite = false,
   sortBy,
   sortOrder,
   onSort,
@@ -77,15 +40,20 @@ export function getProductColumns({
     {
       id: 'thumbnail',
       header: 'Image',
+      enableSorting: false,
       cell: ({ row }) => {
         const data = row.original as ProductRowData;
         const url = data.product_image_url;
         if (!url) {
-          return <div className="h-10 w-10 bg-slate-100 rounded-md flex items-center justify-center text-xs text-slate-400">N/A</div>;
+          return (
+            <div className="h-10 w-10 bg-muted rounded-md flex items-center justify-center text-xs text-muted-foreground">
+              —
+            </div>
+          );
         }
         const imageSrc = getImageUrl(url, data.updated_at);
         return (
-          <div className="relative h-10 w-10 overflow-hidden rounded-md border">
+          <div className="relative h-10 w-10 overflow-hidden rounded-md border bg-muted">
             <Image
               key={imageSrc}
               src={imageSrc}
@@ -101,8 +69,8 @@ export function getProductColumns({
     {
       accessorKey: 'name',
       header: () => (
-        <SortableHeader
-          label="Name"
+        <DataTableColumnHeader
+          title="Name"
           field="name"
           sortBy={sortBy}
           sortOrder={sortOrder}
@@ -110,21 +78,41 @@ export function getProductColumns({
         />
       ),
       cell: ({ row }) => (
-        <span className="font-medium text-sm">{row.original.name}</span>
+        <Link
+          href={`/products/${row.original.id}`}
+          className="font-medium text-sm hover:underline text-foreground"
+        >
+          {row.original.name}
+        </Link>
       ),
     },
     {
       accessorKey: 'sku',
       header: 'SKU',
       cell: ({ row }) => (
-        <span className="text-sm text-muted-foreground">{row.original.sku || '—'}</span>
+        <span className="font-mono text-xs text-muted-foreground">{row.original.sku || '—'}</span>
+      ),
+    },
+    {
+      accessorKey: 'hsn_code',
+      header: () => (
+        <DataTableColumnHeader
+          title="HSN Code"
+          field="hsn_code"
+          sortBy={sortBy}
+          sortOrder={sortOrder}
+          onSort={onSort}
+        />
+      ),
+      cell: ({ row }) => (
+        <span className="font-mono text-xs text-muted-foreground">{row.original.hsn_code || '—'}</span>
       ),
     },
     {
       id: 'category',
       header: () => (
-        <SortableHeader
-          label="Category"
+        <DataTableColumnHeader
+          title="Category"
           field="category"
           sortBy={sortBy}
           sortOrder={sortOrder}
@@ -141,36 +129,48 @@ export function getProductColumns({
       header: 'Manufacturer',
       cell: ({ row }) => {
         const data = row.original as ProductRowData;
-        return <span className="text-sm">{data.manufacturer?.company_name || data.external_manufacturer_name || '—'}</span>;
+        return (
+          <span className="text-sm">
+            {data.manufacturer?.company_name || data.external_manufacturer_name || '—'}
+          </span>
+        );
       },
     },
     {
       accessorKey: 'mrp',
       header: () => (
-        <SortableHeader
-          label="MRP"
+        <DataTableColumnHeader
+          title="MRP"
           field="mrp"
           sortBy={sortBy}
           sortOrder={sortOrder}
           onSort={onSort}
+          align="right"
         />
       ),
       cell: ({ row }) => (
-        <span className="font-mono text-sm">₹{Number(row.original.mrp).toFixed(2)}</span>
+        <div className="text-right font-mono text-sm font-medium">
+          ₹{Number(row.original.mrp || 0).toFixed(2)}
+        </div>
       ),
     },
     {
       accessorKey: 'gst_percent',
-      header: 'GST %',
+      header: () => <div className="text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">GST %</div>,
       cell: ({ row }) => (
-        <span className="text-sm">{row.original.gst_percent ?? 0}%</span>
+        <div className="text-right text-sm text-muted-foreground">{row.original.gst_percent ?? 0}%</div>
       ),
+    },
+    {
+      accessorKey: 'is_active',
+      header: 'Status',
+      cell: ({ row }) => <ActiveBadge isActive={row.original.is_active ?? true} />,
     },
     {
       id: 'created_at',
       header: () => (
-        <SortableHeader
-          label="Created At"
+        <DataTableColumnHeader
+          title="Created At"
           field="created_at"
           sortBy={sortBy}
           sortOrder={sortOrder}
@@ -180,7 +180,7 @@ export function getProductColumns({
       cell: ({ row }) => {
         const data = row.original as ProductRowData;
         return (
-          <span className="text-sm text-muted-foreground">
+          <span className="text-sm text-muted-foreground whitespace-nowrap">
             {formatDate(data.created_at)}
           </span>
         );
@@ -188,40 +188,35 @@ export function getProductColumns({
     },
     {
       id: 'actions',
-      cell: ({ row }) => (
-        <div className="flex justify-end">
-          <DropdownMenu>
-            <DropdownMenuTrigger className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-8 w-8 p-0">
-              <span className="sr-only">Open menu</span>
-              <MoreHorizontal className="h-4 w-4" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <Link href={`/products/${row.original.id}`}>
-                  <DropdownMenuItem className="cursor-pointer flex items-center">
-                    <Eye className="mr-2 h-4 w-4" />
-                    View
-                  </DropdownMenuItem>
-                </Link>
-                <DropdownMenuItem onClick={() => onEdit(row.original)}>
-                  <Edit className="mr-2 h-4 w-4" />
-                  Edit Product
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem 
-                  onClick={() => onDelete(row.original)}
-                  className="text-red-600 focus:text-red-600"
+      enableHiding: false,
+      header: () => <div className="text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">Actions</div>,
+      cell: ({ row }) => {
+        const product = row.original;
+        return (
+          <DataTableRowActions
+            inlineActions={
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Link
+                      href={`/products/${product.id}`}
+                      aria-label="View product details"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                    />
+                  }
                 >
-                  <Trash className="mr-2 h-4 w-4" />
-                  Delete Product
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      ),
+                  <Eye className="h-4 w-4" />
+                </TooltipTrigger>
+                <TooltipContent>View product details</TooltipContent>
+              </Tooltip>
+            }
+            onEdit={canWrite ? () => onEdit(product) : undefined}
+            editLabel="Edit product"
+            onDelete={canWrite ? () => onDelete(product) : undefined}
+            deleteLabel="Delete product"
+          />
+        );
+      },
     },
   ];
 }

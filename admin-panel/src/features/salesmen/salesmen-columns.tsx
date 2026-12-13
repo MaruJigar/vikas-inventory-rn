@@ -1,9 +1,13 @@
 import { ColumnDef } from '@tanstack/react-table';
 import { SalesmanDto } from '@/types/api/salesman.types';
-import { formatDate, cn } from '@/lib/utils';
+import { formatDate } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Edit, Eye, CheckCircle, XCircle } from 'lucide-react';
+import { CheckCircle, XCircle } from 'lucide-react';
 import { SalesmanStatusBadge } from './components/SalesmanStatusBadge';
+import { ActiveBadge } from '@/components/shared/StatusBadge';
+import { DataTableColumnHeader } from '@/components/data-table/DataTableColumnHeader';
+import { DataTableRowActions } from '@/components/data-table/DataTableRowActions';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 type SalesmanRowData = SalesmanDto & {
   distributor?: { business_name: string };
@@ -13,32 +17,46 @@ interface SalesmenColumnsProps {
   onViewDetails: (salesman: SalesmanDto) => void;
   onEdit: (salesman: SalesmanDto) => void;
   onReview: (salesman: SalesmanDto, action: 'APPROVE' | 'REJECT') => void;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  onSort?: (field: string) => void;
 }
 
 export const getSalesmenColumns = ({
   onViewDetails,
   onEdit,
   onReview,
+  sortBy,
+  sortOrder,
+  onSort,
 }: SalesmenColumnsProps): ColumnDef<SalesmanDto>[] => [
   {
     accessorKey: 'full_name',
-    header: 'Full Name',
+    header: () => (
+      <DataTableColumnHeader
+        title="Full Name"
+        field="full_name"
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        onSort={onSort}
+      />
+    ),
     cell: ({ row }) => (
-      <div className="font-medium text-slate-900">{row.original.full_name}</div>
+      <div className="font-medium text-foreground">{row.original.full_name}</div>
     ),
   },
   {
     accessorKey: 'email',
     header: 'Email',
     cell: ({ row }) => (
-      <div className="text-slate-600">{row.original.email || '-'}</div>
+      <div className="text-muted-foreground">{row.original.email || '—'}</div>
     ),
   },
   {
     accessorKey: 'phone',
     header: 'Phone',
     cell: ({ row }) => (
-      <div className="text-slate-600">{row.original.phone || '-'}</div>
+      <div className="text-muted-foreground font-mono text-xs">{row.original.phone || '—'}</div>
     ),
   },
   {
@@ -47,88 +65,107 @@ export const getSalesmenColumns = ({
     cell: ({ row }) => {
       const data = row.original as SalesmanRowData;
       return (
-        <div className="text-slate-600 text-sm truncate max-w-[120px]">
-          {data.distributor?.business_name || '-'}
+        <div className="text-muted-foreground text-sm truncate max-w-[160px]" title={data.distributor?.business_name || undefined}>
+          {data.distributor?.business_name || '—'}
         </div>
       );
     },
   },
   {
+    accessorKey: 'city_name',
+    header: 'City',
+    cell: ({ row }) => (
+      <div className="text-muted-foreground text-sm">{row.original.city_name || '—'}</div>
+    ),
+  },
+  {
+    accessorKey: 'state_name',
+    header: 'State',
+    cell: ({ row }) => (
+      <div className="text-muted-foreground text-sm">{row.original.state_name || '—'}</div>
+    ),
+  },
+  {
     accessorKey: 'approval_status',
-    header: 'Status',
+    header: 'Approval Status',
     cell: ({ row }) => <SalesmanStatusBadge status={row.original.approval_status} />,
   },
   {
     accessorKey: 'is_active',
-    header: 'Active Status',
-    cell: ({ row }) => (
-      <span
-        className={cn(
-          'inline-flex items-center px-2 py-0.5 rounded text-xs font-medium',
-          row.original.is_active
-            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-            : 'bg-slate-100 text-slate-600 border border-slate-200'
-        )}
-      >
-        {row.original.is_active ? 'Active' : 'Inactive'}
-      </span>
-    ),
+    header: 'Active',
+    cell: ({ row }) => <ActiveBadge isActive={Boolean(row.original.is_active)} />,
   },
   {
     accessorKey: 'created_at',
-    header: 'Created Date',
+    header: () => (
+      <DataTableColumnHeader
+        title="Created Date"
+        field="created_at"
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        onSort={onSort}
+      />
+    ),
     cell: ({ row }) => (
-      <div className="text-slate-600 whitespace-nowrap">
+      <div className="text-muted-foreground whitespace-nowrap text-sm">
         {formatDate(row.original.created_at)}
       </div>
     ),
   },
   {
     id: 'actions',
+    enableHiding: false,
+    header: () => <div className="text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">Actions</div>,
     cell: ({ row }) => {
       const isPending = row.original.approval_status === 'PENDING_APPROVAL';
-      
+
       return (
-        <div className="flex justify-end gap-2">
-          {isPending && (
-            <>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-green-600 hover:text-green-700 hover:bg-green-50"
-                onClick={() => onReview(row.original, 'APPROVE')}
-              >
-                <CheckCircle className="w-4 h-4 mr-1" />
-                Approve
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                onClick={() => onReview(row.original, 'REJECT')}
-              >
-                <XCircle className="w-4 h-4 mr-1" />
-                Reject
-              </Button>
-            </>
-          )}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onEdit(row.original)}
-          >
-            <Edit className="w-4 h-4 mr-2" />
-            Edit
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onViewDetails(row.original)}
-          >
-            <Eye className="w-4 h-4 mr-2" />
-            View
-          </Button>
-        </div>
+        <DataTableRowActions
+          inlineActions={
+            isPending ? (
+              <>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
+                        onClick={() => onReview(row.original, 'APPROVE')}
+                        aria-label="Approve salesman"
+                      />
+                    }
+                  >
+                    <CheckCircle className="h-4 w-4" />
+                  </TooltipTrigger>
+                  <TooltipContent>Approve salesman</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                        onClick={() => onReview(row.original, 'REJECT')}
+                        aria-label="Reject salesman"
+                      />
+                    }
+                  >
+                    <XCircle className="h-4 w-4" />
+                  </TooltipTrigger>
+                  <TooltipContent>Reject salesman</TooltipContent>
+                </Tooltip>
+              </>
+            ) : undefined
+          }
+          onView={() => onViewDetails(row.original)}
+          viewLabel="View salesman details"
+          onEdit={() => onEdit(row.original)}
+          editLabel="Edit salesman"
+        />
       );
     },
   },

@@ -8,7 +8,6 @@ import { useDataTable } from '@/hooks/table/useDataTable';
 import { useCataloguesQuery } from '@/hooks/catalogues/useCataloguesQuery';
 import { useDeleteCatalogueMutation } from '@/hooks/catalogues/useDeleteCatalogueMutation';
 import { getCataloguesColumns } from '@/features/catalogues/catalogues-columns';
-import { CatalogueFilters } from '@/features/catalogues/CatalogueFilters';
 import { UploadCatalogueDialog } from '@/features/catalogues/components/UploadCatalogueDialog';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { ManufacturerCatalogueItemDto } from '@/types/api/catalogue.types';
@@ -18,12 +17,26 @@ import { RoleGuard } from '@/components/auth/RoleGuard';
 import { PERMISSIONS } from '@/config/permissions';
 import { Button } from '@/components/ui/button';
 import { Upload } from 'lucide-react';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 function CataloguesPageContent() {
   const { user } = useAuthStore();
-  const { queryState, setPage, setLimit, setSearch } = useDataTable();
+  const {
+    queryState,
+    isPending,
+    setPage,
+    setLimit,
+    setSearch,
+    setFilter,
+    resetFilters,
+  } = useDataTable();
 
-  const [status, setStatus] = useState<string>('all');
   const [uploadItem, setUploadItem] = useState<{
     item: ManufacturerCatalogueItemDto;
     isReplace: boolean;
@@ -34,12 +47,11 @@ function CataloguesPageContent() {
   const isManufacturerAdmin = user?.role === 'MANUFACTURER_ADMIN';
   const canManage = isSuperAdmin || isManufacturerAdmin;
 
-  // ── Queries ──────────────────────────────────────────────────
-  const { data: response, isLoading, isError, error } = useCataloguesQuery({
-    ...queryState,
-    status: status !== 'all' ? status : undefined,
-  });
+  const statusFilter = (queryState.status as string) || 'all';
 
+  const { data: response, isLoading, isFetching, isError, error, refetch } = useCataloguesQuery(
+    queryState
+  );
   const deleteMutation = useDeleteCatalogueMutation();
 
   const handleDeleteConfirm = async () => {
@@ -59,7 +71,6 @@ function CataloguesPageContent() {
     );
   };
 
-  // ── Columns ──────────────────────────────────────────────────
   const columns = useMemo(
     () =>
       getCataloguesColumns({
@@ -72,16 +83,23 @@ function CataloguesPageContent() {
     [canManage],
   );
 
-  // If manufacturer admin has a single row in response, check if they can upload
   const singleRow = response?.data?.[0];
   const showTopUploadButton =
     isManufacturerAdmin && singleRow && !singleRow.has_catalogue;
 
+  const statusLabel =
+    statusFilter === 'uploaded'
+      ? 'Catalogue Uploaded'
+      : statusFilter === 'not_uploaded'
+        ? 'No Catalogue'
+        : 'All Catalogues';
+
+  const hasActiveFilters = Boolean(queryState.search || queryState.status);
+
   return (
     <AppLayout>
       <div className="space-y-6">
-        {/* Page Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">
               Manufacturer Catalogues
@@ -92,10 +110,11 @@ function CataloguesPageContent() {
           </div>
           {showTopUploadButton && (
             <Button
+              size="sm"
               onClick={() =>
                 setUploadItem({ item: singleRow, isReplace: false })
               }
-              className="gap-2"
+              className="gap-1.5"
             >
               <Upload className="w-4 h-4" />
               Upload Catalogue
@@ -103,26 +122,41 @@ function CataloguesPageContent() {
           )}
         </div>
 
-        {/* Toolbar: Search & Filter */}
-        <CatalogueFilters
-          searchQuery={queryState.search || ''}
-          onSearchChange={setSearch}
-          statusFilter={status}
-          onStatusChange={setStatus}
-        />
-
-        {/* DataTable */}
         <DataTable
           columns={columns}
           data={response}
-          isLoading={isLoading}
+          isLoading={isLoading || isPending}
+          isFetching={isFetching}
           isError={isError}
           error={error as Error | null}
+          onRetry={refetch}
+          onRefresh={refetch}
+          searchQuery={queryState.search || ''}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search manufacturer, contact, filename..."
+          filters={
+            <Select
+              value={statusFilter}
+              onValueChange={(val) =>
+                setFilter('status', !val || val === 'all' ? undefined : val)
+              }
+            >
+              <SelectTrigger className="h-9 w-[190px] bg-background">
+                <SelectValue placeholder="All Catalogues">{statusLabel}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Catalogues</SelectItem>
+                <SelectItem value="uploaded">Catalogue Uploaded</SelectItem>
+                <SelectItem value="not_uploaded">No Catalogue</SelectItem>
+              </SelectContent>
+            </Select>
+          }
+          hasActiveFilters={hasActiveFilters}
+          onResetFilters={() => resetFilters()}
           onPageChange={setPage}
           onLimitChange={setLimit}
         />
 
-        {/* Upload / Replace Dialog */}
         <UploadCatalogueDialog
           isOpen={!!uploadItem}
           onClose={() => setUploadItem(null)}
@@ -132,7 +166,6 @@ function CataloguesPageContent() {
           existingFilename={uploadItem?.item.catalogue?.original_filename}
         />
 
-        {/* Delete Confirmation Dialog */}
         <ConfirmDialog
           open={!!deletingItem}
           onOpenChange={(open) => !open && setDeletingItem(null)}

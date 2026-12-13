@@ -1,17 +1,10 @@
 import { ColumnDef } from '@tanstack/react-table';
 import { CategoryDto } from '@/types/api/product.types';
 import { formatDate } from '@/lib/utils';
-import { MoreHorizontal, Edit, Trash2, Eye, Layers } from 'lucide-react';
+import { Layers } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuGroup,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DataTableColumnHeader } from '@/components/data-table/DataTableColumnHeader';
+import { DataTableRowActions } from '@/components/data-table/DataTableRowActions';
 
 type CategoryRowData = CategoryDto & {
   parent?: { name: string };
@@ -22,23 +15,37 @@ interface CategoryColumnsProps {
   onEdit: (category: CategoryDto) => void;
   onDelete: (category: CategoryDto) => void;
   canManage?: boolean;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  onSort?: (field: string) => void;
 }
 
 export const getCategoryColumns = ({
   onViewDetails,
   onEdit,
   onDelete,
-  canManage = true,
+  canManage = false,
+  sortBy,
+  sortOrder,
+  onSort,
 }: CategoryColumnsProps): ColumnDef<CategoryDto>[] => [
   {
     accessorKey: 'name',
-    header: 'Category Name',
+    header: () => (
+      <DataTableColumnHeader
+        title="Category Name"
+        field="name"
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        onSort={onSort}
+      />
+    ),
     cell: ({ row }) => (
       <div className="flex items-center gap-2">
-        <div className="p-1.5 bg-slate-100 rounded-md text-slate-600">
+        <div className="p-1.5 bg-muted rounded-md text-muted-foreground">
           <Layers className="h-4 w-4" />
         </div>
-        <span className="font-medium text-slate-900">{row.original.name}</span>
+        <span className="font-medium text-foreground">{row.original.name}</span>
       </div>
     ),
   },
@@ -52,68 +59,57 @@ export const getCategoryColumns = ({
           {data.parent.name}
         </Badge>
       ) : (
-        <span className="text-muted-foreground text-sm">— None (Top Level) —</span>
+        <span className="text-muted-foreground text-sm">—</span>
       );
     },
   },
   {
     accessorKey: 'created_at',
-    header: 'Created Date',
+    header: () => (
+      <DataTableColumnHeader
+        title="Created Date"
+        field="created_at"
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        onSort={onSort}
+      />
+    ),
     cell: ({ row }) => (
-      <span className="text-sm text-slate-600 whitespace-nowrap">
+      <span className="text-sm text-muted-foreground whitespace-nowrap">
         {formatDate(row.getValue('created_at'))}
       </span>
     ),
   },
   {
     accessorKey: 'updated_at',
-    header: 'Updated Date',
+    header: () => (
+      <DataTableColumnHeader
+        title="Updated Date"
+        field="updated_at"
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        onSort={onSort}
+      />
+    ),
     cell: ({ row }) => (
-      <span className="text-sm text-slate-600 whitespace-nowrap">
+      <span className="text-sm text-muted-foreground whitespace-nowrap">
         {formatDate(row.getValue('updated_at'))}
       </span>
     ),
   },
   {
     id: 'actions',
-    header: () => <div className="text-right">Actions</div>,
-    cell: ({ row }) => {
-      return (
-        <div className="flex justify-end">
-          <DropdownMenu>
-            <DropdownMenuTrigger className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-8 w-8 p-0">
-              <span className="sr-only">Open menu</span>
-              <MoreHorizontal className="h-4 w-4" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => onViewDetails(row.original)} className="cursor-pointer">
-                  <Eye className="mr-2 h-4 w-4" />
-                  View Details
-                </DropdownMenuItem>
-                {canManage && (
-                  <>
-                    <DropdownMenuItem onClick={() => onEdit(row.original)} className="cursor-pointer">
-                      <Edit className="mr-2 h-4 w-4" />
-                      Edit Category
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      className="text-red-600 focus:text-red-600 cursor-pointer"
-                      onClick={() => onDelete(row.original)}
-                    >
-                      <Trash2 className="mr-2 h-4 w-4" />
-                      Delete Category
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      );
-    },
+    enableHiding: false,
+    header: () => <div className="text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">Actions</div>,
+    cell: ({ row }) => (
+      <DataTableRowActions
+        onView={() => onViewDetails(row.original)}
+        viewLabel="View category details"
+        onEdit={canManage ? () => onEdit(row.original) : undefined}
+        editLabel="Edit category"
+        onDelete={canManage ? () => onDelete(row.original) : undefined}
+        deleteLabel="Delete category"
+      />
+    ),
   },
 ];

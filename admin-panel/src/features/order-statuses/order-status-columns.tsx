@@ -1,17 +1,10 @@
 import { ColumnDef } from '@tanstack/react-table';
 import { OrderStatusDto } from '@/types/api/order-status.types';
 import { formatDate } from '@/lib/utils';
-import { MoreHorizontal, Edit, Eye, ListOrdered, Power } from 'lucide-react';
+import { ListOrdered, Power } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuGroup,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DataTableColumnHeader } from '@/components/data-table/DataTableColumnHeader';
+import { DataTableRowActions } from '@/components/data-table/DataTableRowActions';
 
 interface OrderStatusColumnsProps {
   onViewDetails: (status: OrderStatusDto) => void;
@@ -28,7 +21,7 @@ export const getOrderStatusColumns = ({
 }: OrderStatusColumnsProps): ColumnDef<OrderStatusDto>[] => [
   {
     accessorKey: 'sequence',
-    header: 'Sequence',
+    header: ({ column }) => <DataTableColumnHeader title="Sequence" column={column} />,
     cell: ({ row }) => (
       <Badge variant="outline" className="font-mono font-medium">
         #{row.original.sequence}
@@ -37,27 +30,27 @@ export const getOrderStatusColumns = ({
   },
   {
     accessorKey: 'name',
-    header: 'Status Name',
+    header: ({ column }) => <DataTableColumnHeader title="Status Name" column={column} />,
     cell: ({ row }) => (
       <div className="flex items-center gap-2">
-        <div className="p-1.5 bg-slate-100 rounded-md text-slate-600">
+        <div className="p-1.5 bg-muted rounded-md text-muted-foreground">
           <ListOrdered className="h-4 w-4" />
         </div>
-        <span className="font-semibold text-slate-900">{row.original.name}</span>
+        <span className="font-semibold text-foreground">{row.original.name}</span>
       </div>
     ),
   },
   {
     accessorKey: 'isactive',
-    header: 'Status',
+    header: ({ column }) => <DataTableColumnHeader title="Status" column={column} />,
     cell: ({ row }) => {
       const isActive = row.original.isactive;
       return isActive ? (
-        <Badge className="bg-emerald-500 hover:bg-emerald-600 text-white font-medium">
+        <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200">
           Active
         </Badge>
       ) : (
-        <Badge variant="secondary" className="text-slate-600 font-medium">
+        <Badge variant="secondary" className="text-muted-foreground font-medium">
           Inactive
         </Badge>
       );
@@ -65,7 +58,7 @@ export const getOrderStatusColumns = ({
   },
   {
     accessorKey: 'can_cancel_order',
-    header: 'Can Cancel',
+    header: ({ column }) => <DataTableColumnHeader title="Can Cancel" column={column} />,
     cell: ({ row }) => {
       return row.original.can_cancel_order ? (
         <Badge variant="outline" className="text-sky-700 border-sky-300 bg-sky-50 font-normal">
@@ -78,7 +71,8 @@ export const getOrderStatusColumns = ({
   },
   {
     id: 'special_type',
-    header: 'Special Type',
+    accessorFn: (row) => (row.is_cancel_status ? 'Cancellation' : row.is_dispatch_status ? 'Dispatch' : ''),
+    header: ({ column }) => <DataTableColumnHeader title="Special Type" column={column} />,
     cell: ({ row }) => {
       if (row.original.is_cancel_status) {
         return (
@@ -89,7 +83,7 @@ export const getOrderStatusColumns = ({
       }
       if (row.original.is_dispatch_status) {
         return (
-          <Badge className="bg-amber-600 hover:bg-amber-700 text-white font-normal">
+          <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 font-normal">
             Dispatch
           </Badge>
         );
@@ -99,62 +93,44 @@ export const getOrderStatusColumns = ({
   },
   {
     accessorKey: 'created_at',
-    header: 'Created Date',
+    header: ({ column }) => <DataTableColumnHeader title="Created Date" column={column} />,
     cell: ({ row }) => (
-      <span className="text-sm text-slate-600 whitespace-nowrap">
+      <span className="text-sm text-muted-foreground whitespace-nowrap">
         {formatDate(row.getValue('created_at'))}
       </span>
     ),
   },
   {
     accessorKey: 'updated_at',
-    header: 'Updated Date',
+    header: ({ column }) => <DataTableColumnHeader title="Updated Date" column={column} />,
     cell: ({ row }) => (
-      <span className="text-sm text-slate-600 whitespace-nowrap">
+      <span className="text-sm text-muted-foreground whitespace-nowrap">
         {formatDate(row.getValue('updated_at'))}
       </span>
     ),
   },
   {
     id: 'actions',
-    header: () => <div className="text-right">Actions</div>,
-    cell: ({ row }) => {
-      return (
-        <div className="flex justify-end">
-          <DropdownMenu>
-            <DropdownMenuTrigger className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-8 w-8 p-0">
-              <span className="sr-only">Open menu</span>
-              <MoreHorizontal className="h-4 w-4" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => onViewDetails(row.original)} className="cursor-pointer">
-                  <Eye className="mr-2 h-4 w-4" />
-                  View Details
-                </DropdownMenuItem>
-                {canManage && (
-                  <>
-                    <DropdownMenuItem onClick={() => onEdit(row.original)} className="cursor-pointer">
-                      <Edit className="mr-2 h-4 w-4" />
-                      Edit Status
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      onClick={() => onToggleActive(row.original)}
-                      className="cursor-pointer"
-                    >
-                      <Power className="mr-2 h-4 w-4 text-slate-500" />
-                      {row.original.isactive ? 'Mark as Inactive' : 'Mark as Active'}
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      );
-    },
+    enableHiding: false,
+    header: () => <div className="text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">Actions</div>,
+    cell: ({ row }) => (
+      <DataTableRowActions
+        onView={() => onViewDetails(row.original)}
+        viewLabel="View status details"
+        onEdit={canManage ? () => onEdit(row.original) : undefined}
+        editLabel="Edit status"
+        extraActions={
+          canManage
+            ? [
+                {
+                  label: row.original.isactive ? 'Mark as Inactive' : 'Mark as Active',
+                  icon: <Power className="h-4 w-4 text-muted-foreground" />,
+                  onClick: () => onToggleActive(row.original),
+                },
+              ]
+            : []
+        }
+      />
+    ),
   },
 ];

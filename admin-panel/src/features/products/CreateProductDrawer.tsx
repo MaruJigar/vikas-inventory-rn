@@ -29,19 +29,29 @@ interface CreateProductDrawerProps {
 export function CreateProductDrawer({ open, onOpenChange }: CreateProductDrawerProps) {
   const user = useAuthStore((s) => s.user);
   const createMutation = useCreateProductMutation();
-  const { data: categoriesResponse, isLoading: isCategoriesLoading } = useGetCategories({ limit: 1000 });
-  const categories = categoriesResponse?.data ?? [];
-
   const isSuperAdmin = user?.role === 'SUPER_ADMIN';
   const isDistributorAdmin = user?.role === 'DISTRIBUTOR_ADMIN';
-  
-  const { data: mfrResponse } = useManufacturersQuery({ limit: 100 });
-  const { data: distResponse } = useDistributorsQuery({ limit: 100 });
-  const { data: distProfile } = useDistributorProfileQuery(isDistributorAdmin);
-  
+
+  const { data: categoriesResponse, isLoading: isCategoriesLoading } = useGetCategories(
+    { limit: 1000 },
+    { enabled: open }
+  );
+  const categories = categoriesResponse?.data ?? [];
+
+  const { data: distProfile } = useDistributorProfileQuery(open && isDistributorAdmin);
+  const isInternalDistributor = isDistributorAdmin && distProfile?.is_internal_distributor;
+
+  const { data: mfrResponse } = useManufacturersQuery(
+    { limit: 100 },
+    { enabled: open && (isSuperAdmin || Boolean(isInternalDistributor)) }
+  );
+  const { data: distResponse } = useDistributorsQuery(
+    { limit: 100 },
+    { enabled: open && isSuperAdmin }
+  );
+
   const manufacturers = mfrResponse?.data ?? [];
   const distributors = distResponse?.data ?? [];
-  const isInternalDistributor = isDistributorAdmin && distProfile?.is_internal_distributor;
 
   const uploadMutation = useUploadProductImageMutation();
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);

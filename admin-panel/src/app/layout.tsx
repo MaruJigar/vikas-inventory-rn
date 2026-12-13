@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import QueryProvider from "@/lib/query/QueryProvider";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { Agentation } from "agentation";
 import { Toaster } from 'react-hot-toast';
 
@@ -20,9 +21,8 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={inter.className} suppressHydrationWarning>
-
         <QueryProvider>
-          {children}
+          <TooltipProvider>{children}</TooltipProvider>
         </QueryProvider>
         <Toaster />
         {process.env.NODE_ENV === "development" && <Agentation />}

@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, UseQueryOptions } from '@tanstack/react-query';
 import { api } from '@/lib/api/axios';
 import {
   CategoryDto,
@@ -14,7 +14,10 @@ export const CATEGORY_KEYS = {
   list: (filters: QueryParams) => [...CATEGORY_KEYS.all, filters] as const,
 };
 
-export const useGetCategories = (filters: QueryParams = {}) => {
+export const useGetCategories = (
+  filters: QueryParams = {},
+  options?: Omit<UseQueryOptions<PaginatedResponse<CategoryDto>, Error>, 'queryKey' | 'queryFn'>
+) => {
   return useQuery({
     queryKey: CATEGORY_KEYS.list(filters),
     queryFn: async () => {
@@ -23,6 +26,9 @@ export const useGetCategories = (filters: QueryParams = {}) => {
       });
       return response.data;
     },
+    placeholderData: (previousData) => previousData,
+    staleTime: 2 * 60 * 1000,
+    ...options,
   });
 };
 

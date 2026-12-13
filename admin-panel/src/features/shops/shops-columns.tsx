@@ -1,45 +1,53 @@
 import { ColumnDef } from '@tanstack/react-table';
 import { ShopDto, ManufacturerShopDto } from '@/types/api/shop.types';
 import { formatDate } from '@/lib/utils';
-
-import { Eye, MoreHorizontal, Edit, Image as ImageIcon, Trash } from 'lucide-react';
-import { 
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { Image as ImageIcon, MapPin } from 'lucide-react';
 import { ShopStatusBadge } from './components/shop-status-badge';
+import { ActiveBadge } from '@/components/shared/StatusBadge';
 import Image from 'next/image';
 import { getImageUrl } from '@/lib/utils/image';
+import { DataTableColumnHeader } from '@/components/data-table/DataTableColumnHeader';
+import { DataTableRowActions } from '@/components/data-table/DataTableRowActions';
 
 interface ShopsColumnsProps {
   onViewDetails: (shop: ShopDto) => void;
   onEdit: (shop: ShopDto) => void;
   onUploadImage: (shop: ShopDto) => void;
   onDelete: (shop: ShopDto) => void;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  onSort?: (field: string) => void;
 }
 
-export const getShopsColumns = ({ 
+export const getShopsColumns = ({
   onViewDetails,
   onEdit,
   onUploadImage,
-  onDelete
+  onDelete,
+  sortBy,
+  sortOrder,
+  onSort,
 }: ShopsColumnsProps): ColumnDef<ShopDto>[] => [
   {
     accessorKey: 'verification_photo_url',
     header: 'Image',
+    enableSorting: false,
     cell: ({ row }) => {
       const url = row.original.verification_photo_url;
-      if (!url) return <div className="h-10 w-10 bg-slate-100 rounded-md flex items-center justify-center text-xs text-slate-400">N/A</div>;
-      
+      if (!url) {
+        return (
+          <div className="h-10 w-10 bg-muted rounded-md flex items-center justify-center text-xs text-muted-foreground">
+            —
+          </div>
+        );
+      }
       return (
-        <div className="relative h-10 w-10 overflow-hidden rounded-md border">
+        <div className="relative h-10 w-10 overflow-hidden rounded-md border bg-muted">
           <Image
-            src={getImageUrl(url)}
+            src={getImageUrl(url, row.original.updated_at)}
             alt={row.original.name}
             fill
+            sizes="40px"
             className="object-cover"
           />
         </div>
@@ -48,42 +56,59 @@ export const getShopsColumns = ({
   },
   {
     accessorKey: 'name',
-    header: 'Shop Name',
+    header: () => (
+      <DataTableColumnHeader
+        title="Shop Name"
+        field="name"
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        onSort={onSort}
+      />
+    ),
     cell: ({ row }) => (
-      <div className="font-medium text-slate-900">{row.original.name}</div>
+      <div className="font-medium text-foreground">{row.original.name}</div>
     ),
   },
   {
     accessorKey: 'owner_name',
     header: 'Owner Name',
     cell: ({ row }) => (
-      <div className="text-slate-600">{row.original.owner_name || '-'}</div>
+      <div className="text-muted-foreground">{row.original.owner_name || '—'}</div>
     ),
   },
   {
     accessorKey: 'phone',
     header: 'Mobile',
     cell: ({ row }) => (
-      <div className="text-slate-600">{row.original.phone}</div>
+      <div className="text-muted-foreground font-mono text-xs">{row.original.phone || '—'}</div>
     ),
   },
   {
     accessorKey: 'city',
     header: 'City',
     cell: ({ row }) => {
-      const city = row.original.city;
+      const shop = row.original as ShopDto & { city_name?: string };
+      const city = shop.city;
       const cityName = city && typeof city === 'object' ? (city as Record<string, string>).name : city;
-      return <div className="text-slate-600">{cityName || '-'}</div>;
+      return <div className="text-muted-foreground">{cityName || shop.city_name || '—'}</div>;
     },
   },
   {
     accessorKey: 'state',
     header: 'State',
     cell: ({ row }) => {
-      const state = row.original.state;
+      const shop = row.original as ShopDto & { state_name?: string };
+      const state = shop.state;
       const stateName = state && typeof state === 'object' ? (state as Record<string, string>).name : state;
-      return <div className="text-slate-600">{stateName || '-'}</div>;
+      return <div className="text-muted-foreground">{stateName || shop.state_name || '—'}</div>;
     },
+  },
+  {
+    accessorKey: 'gst_number',
+    header: 'GST Number',
+    cell: ({ row }) => (
+      <div className="text-muted-foreground font-mono text-xs">{row.original.gst_number || '—'}</div>
+    ),
   },
   {
     accessorKey: 'maps_link',
@@ -91,18 +116,19 @@ export const getShopsColumns = ({
     cell: ({ row }) => {
       const mapsLink = row.original.maps_link;
       return mapsLink ? (
-        <a 
-          href={mapsLink} 
-          target="_blank" 
+        <a
+          href={mapsLink}
+          target="_blank"
           rel="noopener noreferrer"
-          className="text-blue-600 hover:underline"
+          className="inline-flex items-center text-xs font-medium text-blue-600 hover:underline"
         >
+          <MapPin className="h-3.5 w-3.5 mr-1" />
           View Map
         </a>
       ) : (
-        <span className="text-slate-600">-</span>
+        <span className="text-muted-foreground">—</span>
       );
-    }
+    },
   },
   {
     accessorKey: 'verification_status',
@@ -112,94 +138,133 @@ export const getShopsColumns = ({
   {
     accessorKey: 'is_active',
     header: 'Active',
-    cell: ({ row }) => (
-      <div className="text-slate-600">
-        <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${row.original.is_active ? 'bg-green-100 text-green-800' : 'bg-slate-100 text-slate-800'}`}>
-          {row.original.is_active ? 'ACTIVE' : 'INACTIVE'}
-        </span>
-      </div>
-    ),
+    cell: ({ row }) => <ActiveBadge isActive={Boolean(row.original.is_active)} />,
   },
   {
     accessorKey: 'created_at',
-    header: 'Created Date',
+    header: () => (
+      <DataTableColumnHeader
+        title="Created Date"
+        field="created_at"
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        onSort={onSort}
+      />
+    ),
     cell: ({ row }) => (
-      <div className="text-slate-600 whitespace-nowrap">
+      <div className="text-muted-foreground whitespace-nowrap text-sm">
         {formatDate(row.original.created_at)}
       </div>
     ),
   },
   {
     id: 'actions',
+    enableHiding: false,
+    header: () => <div className="text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">Actions</div>,
     cell: ({ row }) => (
-      <div className="flex justify-end">
-        <DropdownMenu>
-          <DropdownMenuTrigger className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-8 w-8 p-0">
-            <span className="sr-only">Open menu</span>
-            <MoreHorizontal className="h-4 w-4" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => onViewDetails(row.original)}>
-              <Eye className="mr-2 h-4 w-4" />
-              View Details
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onEdit(row.original)}>
-              <Edit className="mr-2 h-4 w-4" />
-              Edit Shop
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onUploadImage(row.original)}>
-              <ImageIcon className="mr-2 h-4 w-4" />
-              Upload Image
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem 
-              onClick={() => onDelete(row.original)}
-              className="text-red-600 focus:text-red-600"
-            >
-              <Trash className="mr-2 h-4 w-4" />
-              Delete Shop
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+      <DataTableRowActions
+        onView={() => onViewDetails(row.original)}
+        viewLabel="View shop details"
+        onEdit={() => onEdit(row.original)}
+        editLabel="Edit shop"
+        onDelete={() => onDelete(row.original)}
+        deleteLabel="Delete shop"
+        extraActions={[
+          {
+            label: 'Upload Image',
+            icon: <ImageIcon className="h-4 w-4" />,
+            onClick: () => onUploadImage(row.original),
+          },
+        ]}
+      />
     ),
   },
 ];
 
-export const getManufacturerShopsColumns = (): ColumnDef<ManufacturerShopDto>[] => [
+interface ManufacturerShopsColumnsProps {
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  onSort?: (field: string) => void;
+}
+
+export const getManufacturerShopsColumns = ({
+  sortBy,
+  sortOrder,
+  onSort,
+}: ManufacturerShopsColumnsProps = {}): ColumnDef<ManufacturerShopDto>[] => [
   {
     accessorKey: 'name',
-    header: 'Shop Name',
+    header: () => (
+      <DataTableColumnHeader
+        title="Shop Name"
+        field="name"
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        onSort={onSort}
+      />
+    ),
     cell: ({ row }) => (
-      <div className="font-medium text-slate-900">{row.original.name}</div>
+      <div className="font-medium text-foreground">{row.original.name}</div>
     ),
   },
   {
     accessorKey: 'owner_name',
-    header: 'Owner Name',
+    header: () => (
+      <DataTableColumnHeader
+        title="Owner Name"
+        field="owner_name"
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        onSort={onSort}
+      />
+    ),
     cell: ({ row }) => (
-      <div className="text-slate-600">{row.original.owner_name || '-'}</div>
+      <div className="text-muted-foreground">{row.original.owner_name || '—'}</div>
     ),
   },
   {
     accessorKey: 'phone',
-    header: 'Mobile',
+    header: () => (
+      <DataTableColumnHeader
+        title="Mobile"
+        field="phone"
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        onSort={onSort}
+      />
+    ),
     cell: ({ row }) => (
-      <div className="text-slate-600">{row.original.phone || '-'}</div>
+      <div className="text-muted-foreground font-mono text-xs">{row.original.phone || '—'}</div>
     ),
   },
   {
     accessorKey: 'city',
-    header: 'City',
+    header: () => (
+      <DataTableColumnHeader
+        title="City"
+        field="city"
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        onSort={onSort}
+      />
+    ),
     cell: ({ row }) => (
-      <div className="text-slate-600">{row.original.city || '-'}</div>
+      <div className="text-muted-foreground">{row.original.city || '—'}</div>
     ),
   },
   {
     accessorKey: 'state',
-    header: 'State',
+    header: () => (
+      <DataTableColumnHeader
+        title="State"
+        field="state"
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        onSort={onSort}
+      />
+    ),
     cell: ({ row }) => (
-      <div className="text-slate-600">{row.original.state || '-'}</div>
+      <div className="text-muted-foreground">{row.original.state || '—'}</div>
     ),
   },
 ];

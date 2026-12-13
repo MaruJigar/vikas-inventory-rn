@@ -1,14 +1,15 @@
 'use client';
 
-import { Suspense } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { RoleGuard } from '@/components/auth/RoleGuard';
+import { PERMISSIONS } from '@/config/permissions';
 import { DataTable } from '@/components/data-table/DataTable';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Input } from '@/components/ui/input';
 import { useDataTable } from '@/hooks/table/useDataTable';
 import { useOrdersQuery } from '@/hooks/orders/useOrdersQuery';
 import { getOrdersColumns } from '@/features/orders/orders-columns';
-import { OrderFilters } from '@/features/orders/OrderFilters';
 import { useAuthStore } from '@/store/useAuthStore';
 import { OrderDetailsDrawer } from '@/features/orders/components/order-details-drawer';
 import { EditOrderDrawer } from '@/features/orders/components/edit-order-drawer';
@@ -16,12 +17,10 @@ import { CancelOrderDialog } from '@/features/orders/components/cancel-order-dia
 import { UpdateOrderStatusDialog } from '@/features/orders/components/update-order-status-dialog';
 import { OrderHistoryDrawer } from '@/features/orders/components/order-history-drawer';
 import { OrderFulfillmentLogsDrawer } from '@/features/orders/components/order-fulfillment-logs-drawer';
-
 import { CreatePurchaseOrderDrawer } from '@/features/orders/components/create-purchase-order-drawer';
-import { useState, useEffect } from 'react';
 import { OrderDto } from '@/types/api/order.types';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Loader2 } from 'lucide-react';
+import { PlusCircle } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   AlertDialog,
@@ -36,19 +35,24 @@ import {
 import { useGetActiveOrderStatusesQuery } from '@/hooks/orders/useGetActiveOrderStatusesQuery';
 
 function OrdersPageContent() {
-  const user = useAuthStore(state => state.user);
+  const user = useAuthStore((state) => state.user);
   const [selectedOrder, setSelectedOrder] = useState<OrderDto | null>(null);
   const [editingOrder, setEditingOrder] = useState<OrderDto | null>(null);
   const [cancellingOrder, setCancellingOrder] = useState<OrderDto | null>(null);
-  const [statusUpdatingOrder, setStatusUpdatingOrder] = useState<{order: OrderDto; preSelectedStatus?: string} | null>(null);
-  const [discountPromptOrder, setDiscountPromptOrder] = useState<{order: OrderDto; preSelectedStatus?: string} | null>(null);
+  const [statusUpdatingOrder, setStatusUpdatingOrder] = useState<{
+    order: OrderDto;
+    preSelectedStatus?: string;
+  } | null>(null);
+  const [discountPromptOrder, setDiscountPromptOrder] = useState<{
+    order: OrderDto;
+    preSelectedStatus?: string;
+  } | null>(null);
   const [historyOrder, setHistoryOrder] = useState<OrderDto | null>(null);
   const [fulfillmentOrder, setFulfillmentOrder] = useState<OrderDto | null>(null);
   const [isCreatePOOpen, setIsCreatePOOpen] = useState(false);
 
   const { data: activeStatuses, isLoading: isLoadingStatuses } = useGetActiveOrderStatusesQuery();
 
-  // ── URL-driven table state (canonical hook) ────────────────────────
   const {
     queryState,
     isPending,
@@ -56,67 +60,93 @@ function OrdersPageContent() {
     setLimit,
     setSearch,
     setFilter,
+    toggleSort,
+    resetFilters,
   } = useDataTable();
 
-  // ── API query ──────────────────────────────────────────────────────
-  const { data, isLoading, isError, error } = useOrdersQuery(queryState);
+  const effectiveStatus = (queryState.status as string) || activeStatuses?.[0]?.id;
 
-  useEffect(() => {
-    if (activeStatuses?.length && !queryState.status) {
-      setFilter('status', activeStatuses[0].id);
+  const apiQueryParams = useMemo(() => {
+    const raw = queryState as Record<string, unknown>;
+    const params: Record<string, string | number | boolean | undefined> = {
+      ...queryState,
+      status: effectiveStatus,
+    };
+    if (typeof raw.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.startDate)) {
+      params.startDate = new Date(`${raw.startDate}T00:00:00.000+05:30`).toISOString();
     }
-  }, [activeStatuses, queryState.status, setFilter]);
+    if (typeof raw.endDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.endDate)) {
+      params.endDate = new Date(`${raw.endDate}T23:59:59.999+05:30`).toISOString();
+    }
+    return params;
+  }, [queryState, effectiveStatus]);
 
-
-  const columns = getOrdersColumns({
-    userRole: user?.role,
-    activeStatuses: activeStatuses || [],
-    onViewDetails: (order) => setSelectedOrder(order),
-    onEdit: (order) => setEditingOrder(order),
-    onCancel: (order) => setCancellingOrder(order),
-    onUpdateStatus: (order, preSelectedStatus) => {
-      const statusStr = typeof order.status === 'object' ? (order.status as any)?.name : order.status;
-      const currentStatusIndex = activeStatuses?.findIndex(s => s.name === statusStr);
-      
-      if (user?.role === 'MANUFACTURER_ADMIN' && currentStatusIndex === 0) {
-        setDiscountPromptOrder({ order, preSelectedStatus });
-      } else {
-        setStatusUpdatingOrder({ order, preSelectedStatus });
-      }
-    },
-    onViewHistory: (order) => setHistoryOrder(order),
-    onViewFulfillmentLogs: (order) => setFulfillmentOrder(order),
+  // Wait for active statuses before querying orders so we avoid a duplicate initial request
+  const { data, isLoading, isFetching, isError, error, refetch } = useOrdersQuery(apiQueryParams, {
+    enabled: Boolean(effectiveStatus) || !isLoadingStatuses,
   });
+
+  const columns = useMemo(
+    () =>
+      getOrdersColumns({
+        userRole: user?.role,
+        activeStatuses: activeStatuses || [],
+        onViewDetails: (order) => setSelectedOrder(order),
+        onEdit: (order) => setEditingOrder(order),
+        onCancel: (order) => setCancellingOrder(order),
+        onUpdateStatus: (order, preSelectedStatus) => {
+          const statusStr = typeof order.status === 'object' ? (order.status as any)?.name : order.status;
+          const currentStatusIndex = activeStatuses?.findIndex((s) => s.name === statusStr);
+
+          if (user?.role === 'MANUFACTURER_ADMIN' && currentStatusIndex === 0) {
+            setDiscountPromptOrder({ order, preSelectedStatus });
+          } else {
+            setStatusUpdatingOrder({ order, preSelectedStatus });
+          }
+        },
+        onViewHistory: (order) => setHistoryOrder(order),
+        onViewFulfillmentLogs: (order) => setFulfillmentOrder(order),
+        sortBy: queryState.sortBy || 'created_at',
+        sortOrder: queryState.sortOrder || 'desc',
+        onSort: (field) =>
+          toggleSort(field, field === 'order_number' ? 'asc' : 'desc'),
+      }),
+    [user?.role, activeStatuses, queryState.sortBy, queryState.sortOrder, toggleSort]
+  );
+
+  const hasActiveFilters = Boolean(
+    queryState.search ||
+      queryState.startDate ||
+      queryState.endDate ||
+      queryState.sortBy ||
+      queryState.sortOrder
+  );
 
   return (
     <AppLayout>
       <div className="space-y-6">
-        {/* Page Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Orders</h1>
             <p className="text-sm text-muted-foreground mt-1">
               Manage and view your B2B orders.
             </p>
           </div>
-          
+
           {user?.role === 'DISTRIBUTOR_ADMIN' && (
-            <Button 
-              onClick={() => setIsCreatePOOpen(true)}
-            >
-              <PlusCircle className="mr-2 h-4 w-4" />
+            <Button size="sm" onClick={() => setIsCreatePOOpen(true)}>
+              <PlusCircle className="mr-1.5 h-4 w-4" />
               Create Purchase Order
             </Button>
           )}
         </div>
 
-        {/* Status Tabs */}
         {isLoadingStatuses ? (
           <Skeleton className="h-10 w-full" />
         ) : (
-          <Tabs 
-            value={(queryState.status as string) || (activeStatuses?.[0]?.id ?? '')}
-            onValueChange={(val) => setFilter('status', val)}
+          <Tabs
+            value={effectiveStatus || ''}
+            onValueChange={(val) => setFilter('status', val || undefined)}
             className="w-full"
           >
             <TabsList className="w-full justify-start h-auto flex-wrap">
@@ -129,28 +159,52 @@ function OrdersPageContent() {
           </Tabs>
         )}
 
-        {/* Toolbar: Search Filter */}
-        <OrderFilters
-          searchQuery={queryState.search || ''}
-          startDate={queryState.startDate as string | undefined}
-          endDate={queryState.endDate as string | undefined}
-          onSearchChange={setSearch}
-          onStartDateChange={(val) => setFilter('startDate', val)}
-          onEndDateChange={(val) => setFilter('endDate', val)}
-        />
-
-        {/* DataTable */}
         <DataTable
-          columns={columns ?? []}
-          data={data ?? undefined}
-          isLoading={isLoading || isPending}
+          columns={columns}
+          data={data}
+          isLoading={isLoading || isLoadingStatuses || isPending}
+          isFetching={isFetching}
           isError={isError}
           error={error as Error | null}
+          onRetry={refetch}
+          onRefresh={refetch}
+          initialColumnVisibility={{
+            gross_order_amount: false,
+            total_gst_amount: false,
+          }}
+          searchQuery={queryState.search || ''}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search order, shop, salesman, distributor..."
+          filters={
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs text-muted-foreground">From:</span>
+              <Input
+                type="date"
+                aria-label="Order from date"
+                className="h-9 w-auto bg-background"
+                value={(queryState.startDate as string) || ''}
+                onChange={(e) => setFilter('startDate', e.target.value || undefined)}
+              />
+              <span className="text-xs text-muted-foreground">To:</span>
+              <Input
+                type="date"
+                aria-label="Order to date"
+                className="h-9 w-auto bg-background"
+                value={(queryState.endDate as string) || ''}
+                onChange={(e) => setFilter('endDate', e.target.value || undefined)}
+              />
+            </div>
+          }
+          hasActiveFilters={hasActiveFilters}
+          onResetFilters={() => resetFilters(['limit', 'status'])}
           onPageChange={setPage}
           onLimitChange={setLimit}
         />
 
-        <AlertDialog open={!!discountPromptOrder} onOpenChange={(open) => !open && setDiscountPromptOrder(null)}>
+        <AlertDialog
+          open={!!discountPromptOrder}
+          onOpenChange={(open) => !open && setDiscountPromptOrder(null)}
+        >
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Add Discounts?</AlertDialogTitle>
@@ -159,46 +213,46 @@ function OrdersPageContent() {
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel onClick={() => {
-                const payload = discountPromptOrder;
-                setDiscountPromptOrder(null);
-                if (payload) setStatusUpdatingOrder(payload);
-              }}>
+              <AlertDialogCancel
+                onClick={() => {
+                  const payload = discountPromptOrder;
+                  setDiscountPromptOrder(null);
+                  if (payload) setStatusUpdatingOrder(payload);
+                }}
+              >
                 No, just update status
               </AlertDialogCancel>
-              <AlertDialogAction onClick={() => {
-                const payload = discountPromptOrder;
-                setDiscountPromptOrder(null);
-                if (payload) setEditingOrder(payload.order);
-              }}>
+              <AlertDialogAction
+                onClick={() => {
+                  const payload = discountPromptOrder;
+                  setDiscountPromptOrder(null);
+                  if (payload) setEditingOrder(payload.order);
+                }}
+              >
                 Yes, add discounts
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
 
-        {/* Order Details Drawer */}
         <OrderDetailsDrawer
           orderId={selectedOrder?.id || null}
           isOpen={!!selectedOrder}
           onClose={() => setSelectedOrder(null)}
         />
 
-        {/* Edit Order Drawer */}
         <EditOrderDrawer
           orderId={editingOrder?.id || null}
           isOpen={!!editingOrder}
           onClose={() => setEditingOrder(null)}
         />
 
-        {/* Cancel Order Dialog */}
         <CancelOrderDialog
           order={cancellingOrder}
           isOpen={!!cancellingOrder}
           onClose={() => setCancellingOrder(null)}
         />
 
-        {/* Update Status Dialog */}
         <UpdateOrderStatusDialog
           order={statusUpdatingOrder?.order || null}
           preSelectedStatus={statusUpdatingOrder?.preSelectedStatus}
@@ -206,26 +260,25 @@ function OrdersPageContent() {
           onClose={() => setStatusUpdatingOrder(null)}
         />
 
-        {/* Order History Drawer */}
         <OrderHistoryDrawer
           order={historyOrder}
           isOpen={!!historyOrder}
           onClose={() => setHistoryOrder(null)}
         />
 
-        {/* Fulfillment Logs Drawer */}
         <OrderFulfillmentLogsDrawer
           order={fulfillmentOrder}
           isOpen={!!fulfillmentOrder}
           onClose={() => setFulfillmentOrder(null)}
         />
 
-        {/* Create Purchase Request Cart Drawer */}
-        <CreatePurchaseOrderDrawer
-          isOpen={isCreatePOOpen}
-          initialItems={[]}
-          onClose={() => setIsCreatePOOpen(false)}
-        />
+        {user?.role === 'DISTRIBUTOR_ADMIN' && isCreatePOOpen && (
+          <CreatePurchaseOrderDrawer
+            isOpen={isCreatePOOpen}
+            initialItems={[]}
+            onClose={() => setIsCreatePOOpen(false)}
+          />
+        )}
       </div>
     </AppLayout>
   );
@@ -233,16 +286,18 @@ function OrdersPageContent() {
 
 export default function OrdersPage() {
   return (
-    <RoleGuard>
-      <Suspense fallback={
-        <AppLayout>
-          <div className="space-y-4 p-6">
-            <Skeleton className="h-8 w-48" />
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-64 w-full rounded-lg" />
-          </div>
-        </AppLayout>
-      }>
+    <RoleGuard allowedRoles={PERMISSIONS.ORDERS_VIEW}>
+      <Suspense
+        fallback={
+          <AppLayout>
+            <div className="space-y-4 p-6">
+              <Skeleton className="h-8 w-48" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-64 w-full rounded-lg" />
+            </div>
+          </AppLayout>
+        }
+      >
         <OrdersPageContent />
       </Suspense>
     </RoleGuard>

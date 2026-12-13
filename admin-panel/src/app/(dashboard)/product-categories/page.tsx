@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { RoleGuard } from '@/components/auth/RoleGuard';
 import { PERMISSIONS } from '@/config/permissions';
@@ -11,7 +11,6 @@ import { Plus } from 'lucide-react';
 import { useDataTable } from '@/hooks/table/useDataTable';
 import { useGetCategories, useDeleteCategoryMutation } from '@/hooks/categories/useCategories';
 import { getCategoryColumns } from '@/features/categories/categories-columns';
-import { CategoryFilters } from '@/features/categories/CategoryFilters';
 import { CreateCategoryDrawer } from '@/features/categories/CreateCategoryDrawer';
 import { EditCategoryDrawer } from '@/features/categories/EditCategoryDrawer';
 import { CategoryDetailsDrawer } from '@/features/categories/components/CategoryDetailsDrawer';
@@ -32,17 +31,17 @@ function ProductCategoriesContent() {
   const [viewingCategory, setViewingCategory] = useState<CategoryDto | null>(null);
   const [deletingCategory, setDeletingCategory] = useState<CategoryDto | null>(null);
 
-  // ── URL-driven table state (canonical hook) ────────────────────────
   const {
     queryState,
     isPending,
     setPage,
     setLimit,
     setSearch,
+    toggleSort,
+    resetFilters,
   } = useDataTable();
 
-  // ── API queries & mutations ────────────────────────────────────────
-  const { data, isLoading, isError, error } = useGetCategories(queryState);
+  const { data, isLoading, isFetching, isError, error, refetch } = useGetCategories(queryState);
   const deleteMutation = useDeleteCategoryMutation();
 
   const handleDelete = () => {
@@ -52,18 +51,26 @@ function ProductCategoriesContent() {
     });
   };
 
-  const columns = getCategoryColumns({
-    onViewDetails: (cat) => setViewingCategory(cat),
-    onEdit: (cat) => setEditingCategory(cat),
-    onDelete: (cat) => setDeletingCategory(cat),
-    canManage,
-  });
+  const columns = useMemo(
+    () =>
+      getCategoryColumns({
+        onViewDetails: (cat) => setViewingCategory(cat),
+        onEdit: (cat) => setEditingCategory(cat),
+        onDelete: (cat) => setDeletingCategory(cat),
+        canManage,
+        sortBy: queryState.sortBy || 'created_at',
+        sortOrder: queryState.sortOrder || 'desc',
+        onSort: (field) => toggleSort(field, field === 'name' ? 'asc' : 'desc'),
+      }),
+    [canManage, queryState.sortBy, queryState.sortOrder, toggleSort]
+  );
+
+  const hasActiveFilters = Boolean(queryState.search || queryState.sortBy || queryState.sortOrder);
 
   return (
     <AppLayout>
       <div className="space-y-6">
-        {/* Page Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Product Categories</h1>
             <p className="text-sm text-muted-foreground mt-1">
@@ -71,51 +78,48 @@ function ProductCategoriesContent() {
             </p>
           </div>
           {canCreate && (
-            <Button onClick={() => setIsCreateOpen(true)} id="categories-create-btn">
-              <Plus className="mr-2 h-4 w-4" />
+            <Button size="sm" onClick={() => setIsCreateOpen(true)} id="categories-create-btn">
+              <Plus className="mr-1.5 h-4 w-4" />
               Add Category
             </Button>
           )}
         </div>
 
-        {/* Toolbar: Search Filter */}
-        <CategoryFilters
-          searchQuery={queryState.search || ''}
-          onSearchChange={setSearch}
-        />
-
-        {/* DataTable */}
         <DataTable
           columns={columns}
           data={data}
           isLoading={isLoading || isPending}
+          isFetching={isFetching}
           isError={isError}
           error={error as Error | null}
+          onRetry={refetch}
+          onRefresh={refetch}
+          searchQuery={queryState.search || ''}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search categories..."
+          hasActiveFilters={hasActiveFilters}
+          onResetFilters={() => resetFilters()}
           onPageChange={setPage}
           onLimitChange={setLimit}
         />
 
-        {/* Details Drawer */}
         <CategoryDetailsDrawer
           category={viewingCategory}
           isOpen={!!viewingCategory}
           onClose={() => setViewingCategory(null)}
         />
 
-        {/* Create Drawer */}
         <CreateCategoryDrawer
           open={isCreateOpen}
           onOpenChange={setIsCreateOpen}
         />
 
-        {/* Edit Drawer */}
         <EditCategoryDrawer
           category={editingCategory}
           open={!!editingCategory}
           onOpenChange={(open) => !open && setEditingCategory(null)}
         />
 
-        {/* Delete Confirmation */}
         <ConfirmDialog
           open={!!deletingCategory}
           onOpenChange={(open) => !open && setDeletingCategory(null)}

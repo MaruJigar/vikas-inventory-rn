@@ -4,6 +4,7 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Download } from 'lucide-react';
 import { generateCsv, downloadCsv, CsvColumn } from '@/lib/export/csv-export.util';
+import toast from 'react-hot-toast';
 
 interface ReportExportButtonProps<T> {
   data: T[] | (() => Promise<T[]> | T[]);
@@ -27,14 +28,15 @@ export function ReportExportButton<T>({
       setLoading(true);
       const rows = typeof data === 'function' ? await data() : data;
       if (!rows || rows.length === 0) {
-        alert('No data available to export.');
+        toast.error('No data available to export.');
         return;
       }
       const csv = generateCsv(rows, columns);
       downloadCsv(csv, filename);
+      toast.success('CSV exported successfully.');
     } catch (err) {
       console.error('Failed to export CSV:', err);
-      alert('Failed to generate export. Please try again.');
+      toast.error('Failed to generate export. Please try again.');
     } finally {
       setLoading(false);
     }

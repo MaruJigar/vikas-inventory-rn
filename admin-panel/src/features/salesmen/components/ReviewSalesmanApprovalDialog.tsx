@@ -40,7 +40,9 @@ export function ReviewSalesmanApprovalDialog({
 }: ReviewSalesmanApprovalDialogProps) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   
-  const { data: pendingResponse, isLoading: isLoadingApprovals } = usePendingApprovalsQuery();
+  const { data: pendingResponse, isLoading: isLoadingApprovals } = usePendingApprovalsQuery({
+    enabled: isOpen && Boolean(salesman),
+  });
   const reviewMutation = useReviewApprovalMutation();
 
   const {

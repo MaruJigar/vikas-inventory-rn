@@ -1,13 +1,14 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { RoleGuard } from '@/components/auth/RoleGuard';
+import { PERMISSIONS } from '@/config/permissions';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DataTable } from '@/components/data-table/DataTable';
 import { useDataTable } from '@/hooks/table/useDataTable';
 import { useDistributorsQuery } from '@/hooks/distributors/useDistributorsQuery';
 import { getDistributorsColumns } from '@/features/distributors/distributors-columns';
-import { DistributorFilters } from '@/features/distributors/DistributorFilters';
 import { DistributorDetailsDrawer } from '@/features/distributors/components/DistributorDetailsDrawer';
 import { CreateDistributorDrawer } from '@/features/distributors/components/CreateDistributorDrawer';
 import { EditDistributorDrawer } from '@/features/distributors/components/EditDistributorDrawer';
@@ -16,89 +17,133 @@ import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { useDeleteDistributorMutation } from '@/hooks/distributors/useDeleteDistributorMutation';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 function DistributorsPageContent() {
-  const { queryState, setPage, setLimit, setSearch } = useDataTable();
-  
+  const {
+    queryState,
+    isPending,
+    setPage,
+    setLimit,
+    setSearch,
+    setFilter,
+    toggleSort,
+    resetFilters,
+  } = useDataTable();
+
   const [selectedDistributor, setSelectedDistributor] = useState<DistributorDto | null>(null);
   const [editingDistributorId, setEditingDistributorId] = useState<string | null>(null);
   const [deletingDistributor, setDeletingDistributor] = useState<DistributorDto | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
-  const [status, setStatus] = useState<string>('all');
+  const statusFilter = (queryState.status as string) || 'all';
 
-  // ── Queries ──────────────────────────────────────────────────
-  const { data: response, isLoading } = useDistributorsQuery({
-    ...queryState,
-    status: status !== 'all' ? status : undefined,
-  });
-  
+  const { data: response, isLoading, isFetching, isError, error, refetch } = useDistributorsQuery(
+    queryState
+  );
   const { mutate: deleteDistributor, isPending: isDeleting } = useDeleteDistributorMutation();
 
-  // ── Columns ──────────────────────────────────────────────────
-  const columns = getDistributorsColumns({
-    onViewDetails: (distributor) => setSelectedDistributor(distributor),
-    onEdit: (distributor) => setEditingDistributorId(distributor.id),
-    onDelete: (distributor) => setDeletingDistributor(distributor),
-  });
+  const columns = useMemo(
+    () =>
+      getDistributorsColumns({
+        onViewDetails: (distributor) => setSelectedDistributor(distributor),
+        onEdit: (distributor) => setEditingDistributorId(distributor.id),
+        onDelete: (distributor) => setDeletingDistributor(distributor),
+        sortBy: queryState.sortBy || 'created_at',
+        sortOrder: queryState.sortOrder || 'desc',
+        onSort: (field) => toggleSort(field, field === 'business_name' ? 'asc' : 'desc'),
+      }),
+    [queryState.sortBy, queryState.sortOrder, toggleSort]
+  );
+
+  const hasActiveFilters = Boolean(
+    queryState.search || queryState.status || queryState.sortBy || queryState.sortOrder
+  );
+
+  const statusLabel =
+    statusFilter === 'active'
+      ? 'Active'
+      : statusFilter === 'inactive'
+        ? 'Inactive'
+        : 'All Status';
 
   return (
     <AppLayout>
-      <div className="p-6">
-        <div className="flex justify-between items-center mb-6">
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold text-slate-900">Distributors</h1>
-            <p className="text-sm text-slate-500 mt-1">Manage your distributor network</p>
+            <h1 className="text-2xl font-bold tracking-tight">Distributors</h1>
+            <p className="text-sm text-muted-foreground mt-1">Manage your distributor network</p>
           </div>
-          <Button onClick={() => setIsCreateOpen(true)} className="gap-2">
+          <Button size="sm" onClick={() => setIsCreateOpen(true)} className="gap-1.5">
             <Plus className="w-4 h-4" />
             Add Distributor
           </Button>
         </div>
 
-        <DistributorFilters
-          search={queryState.search || ''}
+        <DataTable
+          columns={columns}
+          data={response}
+          isLoading={isLoading || isPending}
+          isFetching={isFetching}
+          isError={isError}
+          error={error as Error | null}
+          onRetry={refetch}
+          onRefresh={refetch}
+          searchQuery={queryState.search || ''}
           onSearchChange={setSearch}
-          status={status}
-          onStatusChange={setStatus}
+          searchPlaceholder="Search business, owner, email, phone..."
+          filters={
+            <Select
+              value={statusFilter}
+              onValueChange={(val) =>
+                setFilter('status', !val || val === 'all' ? undefined : val)
+              }
+            >
+              <SelectTrigger className="h-9 w-[160px] bg-background">
+                <SelectValue placeholder="All Status">{statusLabel}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="inactive">Inactive</SelectItem>
+              </SelectContent>
+            </Select>
+          }
+          hasActiveFilters={hasActiveFilters}
+          onResetFilters={() => resetFilters()}
+          onPageChange={setPage}
+          onLimitChange={setLimit}
         />
 
-        <div className="bg-white rounded-lg shadow-sm border">
-          <DataTable
-            columns={columns}
-            data={response}
-            isLoading={isLoading}
-            onPageChange={setPage}
-            onLimitChange={setLimit}
-          />
-        </div>
-
-        {/* View Details Drawer */}
         <DistributorDetailsDrawer
           distributor={selectedDistributor}
           isOpen={!!selectedDistributor}
           onClose={() => setSelectedDistributor(null)}
         />
 
-        {/* Create Drawer */}
         <CreateDistributorDrawer
           isOpen={isCreateOpen}
           onClose={() => setIsCreateOpen(false)}
         />
 
-        {/* Edit Drawer */}
         <EditDistributorDrawer
           distributorId={editingDistributorId}
           isOpen={!!editingDistributorId}
           onClose={() => setEditingDistributorId(null)}
         />
 
-        {/* Delete Confirmation */}
         <ConfirmDialog
           open={!!deletingDistributor}
           onOpenChange={(open) => !open && setDeletingDistributor(null)}
           title="Delete Distributor"
-          description="Are you sure you want to delete this distributor? This action will remove the distributor and associated user account from active records."
+          description={`Are you sure you want to delete "${deletingDistributor?.business_name}"? This action will remove the distributor and associated user account from active records.`}
           confirmLabel="Delete"
           intent="destructive"
           isLoading={isDeleting}
@@ -116,16 +161,20 @@ function DistributorsPageContent() {
 
 export default function DistributorsPage() {
   return (
-    <Suspense fallback={
-      <AppLayout>
-        <div className="space-y-4 p-6">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-64 w-full rounded-lg" />
-        </div>
-      </AppLayout>
-    }>
-      <DistributorsPageContent />
-    </Suspense>
+    <RoleGuard allowedRoles={PERMISSIONS.DISTRIBUTORS_VIEW}>
+      <Suspense
+        fallback={
+          <AppLayout>
+            <div className="space-y-4 p-6">
+              <Skeleton className="h-8 w-48" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-64 w-full rounded-lg" />
+            </div>
+          </AppLayout>
+        }
+      >
+        <DistributorsPageContent />
+      </Suspense>
+    </RoleGuard>
   );
 }
