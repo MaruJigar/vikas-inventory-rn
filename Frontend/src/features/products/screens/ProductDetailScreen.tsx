@@ -157,38 +157,13 @@ export function ProductDetailScreen({
   const headerAndPriceBlock = (
     <View style={isWide ? styles.wideInfoCol : undefined}>
       {/* Badges row */}
-      <View style={styles.badgesRow}>
-        {product.category?.name ? (
+      {product.category?.name ? (
+        <View style={styles.badgesRow}>
           <View style={styles.categoryBadge}>
             <Text style={styles.categoryBadgeText}>{product.category.name}</Text>
           </View>
-        ) : null}
-        {stock != null ? (
-          <View
-            style={[
-              styles.stockBadge,
-              outOfStock ? styles.stockBadgeOut : styles.stockBadgeIn,
-            ]}
-          >
-            <View
-              style={[
-                styles.stockDot,
-                { backgroundColor: outOfStock ? colors.danger : colors.success },
-              ]}
-            />
-            <Text
-              style={[
-                styles.stockBadgeText,
-                { color: outOfStock ? colors.danger : colors.success },
-              ]}
-            >
-              {outOfStock
-                ? t('products.outOfStock')
-                : t('products.inStock', { count: stock })}
-            </Text>
-          </View>
-        ) : null}
-      </View>
+        </View>
+      ) : null}
 
       <Text style={[typography.h1, styles.name]}>{product.name}</Text>
 
@@ -310,15 +285,6 @@ export function ProductDetailScreen({
             icon="receipt-outline"
             label={t('products.details.hsn')}
             value={product.hsn_code}
-          />
-          <DetailRow
-            icon="layers-outline"
-            label={t('products.details.stock')}
-            value={
-              stock != null
-                ? t('products.inStock', { count: stock })
-                : product.unit
-            }
           />
           <DetailRow
             icon="person-outline"
