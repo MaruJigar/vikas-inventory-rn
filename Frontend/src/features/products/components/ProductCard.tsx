@@ -114,7 +114,7 @@ export function ProductCard({
     <View style={styles.detailsRow}>
       <View style={styles.imageWrap}>
         {imageUrls.length > 0 ? (
-          <ImageCarousel urls={imageUrls} size={IMAGE_SIZE} />
+          <ImageCarousel urls={imageUrls} size={IMAGE_SIZE} expandable />
         ) : (
           <View style={styles.imagePlaceholder}>
             <Ionicons name="cube-outline" size={28} color={colors.textMuted} />
