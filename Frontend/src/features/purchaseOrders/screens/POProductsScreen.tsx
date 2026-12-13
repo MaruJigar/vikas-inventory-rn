@@ -15,6 +15,10 @@ import { colors, radius, spacing, typography } from '@/theme';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import { useProducts } from '@/features/products/hooks';
+import {
+  ProductSortFilterBar,
+  useProductSortFilterState,
+} from '@/features/products/components/ProductSortFilterBar';
 import { POProductCard } from '@/features/purchaseOrders/components/POProductCard';
 import { usePOCartStore } from '@/store/usePOCartStore';
 import { computeCartTotals, formatINR } from '@/features/products/pricing';
@@ -26,6 +30,15 @@ export function POProductsScreen({
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const search = useDebouncedValue(query.trim(), 350);
+  const sortFilter = useProductSortFilterState();
+
+  const queryFilters = useMemo(
+    () => ({
+      search: search || undefined,
+      ...sortFilter.queryFilters,
+    }),
+    [search, sortFilter.queryFilters],
+  );
 
   const {
     data,
@@ -35,7 +48,7 @@ export function POProductsScreen({
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useProducts(search);
+  } = useProducts(queryFilters);
   const { refreshing, onRefresh } = usePullToRefresh(refetch);
 
   // POs go to manufacturers — only products that belong to a manufacturer are
@@ -69,6 +82,8 @@ export function POProductsScreen({
         returnKeyType="search"
       />
 
+      <ProductSortFilterBar state={sortFilter} onResetAll={() => setQuery('')} />
+
       {isLoading ? (
         <Spinner />
       ) : isError ? (
@@ -81,7 +96,14 @@ export function POProductsScreen({
         <FlatList
           data={products}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => <POProductCard product={item} />}
+          renderItem={({ item }) => (
+            <POProductCard
+              product={item}
+              onOpenDetails={() =>
+                navigation.navigate('ProductDetail', { product: item })
+              }
+            />
+          )}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           onRefresh={() => void onRefresh()}
@@ -96,7 +118,7 @@ export function POProductsScreen({
             ) : (
               <EmptyState
                 title={
-                  search
+                  search || sortFilter.activeFilterCount > 0
                     ? t('products.noResults')
                     : t('purchaseOrders.noProducts')
                 }

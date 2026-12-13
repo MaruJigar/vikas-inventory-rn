@@ -13,6 +13,9 @@ export type AuthStackParamList = {
   Login: undefined;
   RegisterDistributor: undefined;
   ForgotPassword: undefined;
+  ResetPassword: { token?: string } | undefined;
+  ResetPasswordExpired: undefined;
+  ResetPasswordSuccess: undefined;
   Catalogues: undefined;
 };
 

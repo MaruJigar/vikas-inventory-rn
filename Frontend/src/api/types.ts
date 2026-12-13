@@ -30,3 +30,12 @@ export interface ListQuery {
   sortBy?: string;
   sortOrder?: 'ASC' | 'DESC';
 }
+
+/** Query params accepted by GET /products. */
+export interface ProductListQuery extends ListQuery {
+  category_id?: string;
+  minMrp?: number;
+  maxMrp?: number;
+  startDate?: string;
+  endDate?: string;
+}

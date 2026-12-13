@@ -18,7 +18,14 @@ import { getApiErrorMessage } from '@/lib/apiError';
 import { confirmAction, notify } from '@/lib/dialog';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useVisitStore } from '@/store/useVisitStore';
-import { useProducts, useDeleteProduct } from '@/features/products/hooks';
+import {
+  useProducts,
+  useDeleteProduct,
+} from '@/features/products/hooks';
+import {
+  ProductSortFilterBar,
+  useProductSortFilterState,
+} from '@/features/products/components/ProductSortFilterBar';
 import { ProductCard } from '@/features/products/components/ProductCard';
 import { useCartStore } from '@/store/useCartStore';
 import { computeCartTotals, formatINR } from '@/features/products/pricing';
@@ -37,13 +44,27 @@ export function ProductsScreen({
   const [ownOnly, setOwnOnly] = useState(false);
   const search = useDebouncedValue(query.trim(), 350);
 
-  const categoryId = route.params?.categoryId;
-  const categoryName = route.params?.categoryName;
+  const routeCategoryId = route.params?.categoryId;
+  const routeCategoryName = route.params?.categoryName;
+  const sortFilter = useProductSortFilterState(routeCategoryId);
+  const { setSelectedCategoryId, activeFilterCount } = sortFilter;
 
-  // Show the category name in the header when scoped to one.
   React.useEffect(() => {
-    if (categoryName) navigation.setOptions({ title: categoryName });
-  }, [categoryName, navigation]);
+    setSelectedCategoryId(routeCategoryId);
+  }, [routeCategoryId, setSelectedCategoryId]);
+
+  React.useEffect(() => {
+    if (routeCategoryName) navigation.setOptions({ title: routeCategoryName });
+  }, [routeCategoryName, navigation]);
+
+  const queryFilters = useMemo(
+    () => ({
+      search: search || undefined,
+      ownOnly: isDistributor && ownOnly,
+      ...sortFilter.queryFilters,
+    }),
+    [search, isDistributor, ownOnly, sortFilter.queryFilters],
+  );
 
   const {
     data,
@@ -53,20 +74,13 @@ export function ProductsScreen({
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useProducts(search, isDistributor && ownOnly);
+  } = useProducts(queryFilters);
   const { refreshing, onRefresh } = usePullToRefresh(refetch);
 
-  // The backend has no category filter param, so we filter client-side. To make
-  // that reliable across pagination, eagerly load all pages while a category is
-  // active (distributor catalogs are modest), then filter by category id.
-  React.useEffect(() => {
-    if (categoryId && hasNextPage && !isFetchingNextPage) void fetchNextPage();
-  }, [categoryId, hasNextPage, isFetchingNextPage, fetchNextPage]);
-
-  const products = useMemo(() => {
-    const all = data?.pages.flatMap((p) => p.data) ?? [];
-    return categoryId ? all.filter((p) => p.category?.id === categoryId) : all;
-  }, [data, categoryId]);
+  const products = useMemo(
+    () => data?.pages.flatMap((p) => p.data) ?? [],
+    [data],
+  );
 
   const deleteProduct = useDeleteProduct();
 
@@ -123,6 +137,14 @@ export function ProductsScreen({
         placeholder={t('products.searchPlaceholder')}
         autoCapitalize="none"
         returnKeyType="search"
+      />
+
+      <ProductSortFilterBar
+        state={sortFilter}
+        onResetAll={() => {
+          setQuery('');
+          setOwnOnly(false);
+        }}
       />
 
       {isDistributor ? (
@@ -182,7 +204,11 @@ export function ProductsScreen({
               <ActivityIndicator style={styles.footer} color={colors.primary} />
             ) : (
               <EmptyState
-                title={search ? t('products.noResults') : t('products.empty')}
+                title={
+                  search || activeFilterCount > 0
+                    ? t('products.noResults')
+                    : t('products.empty')
+                }
               />
             )
           }
@@ -217,7 +243,10 @@ export function ProductsScreen({
           style={[styles.fab, totals.itemCount > 0 && styles.fabRaised]}
           // Scoped to a category → the new product goes into that category.
           onPress={() =>
-            navigation.navigate('AddProduct', { categoryId, categoryName })
+            navigation.navigate('AddProduct', {
+              categoryId: routeCategoryId,
+              categoryName: routeCategoryName,
+            })
           }
           accessibilityRole="button"
           accessibilityLabel={t('products.form.title')}

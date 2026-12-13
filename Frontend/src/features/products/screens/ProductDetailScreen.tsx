@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTranslation } from 'react-i18next';
@@ -20,12 +20,13 @@ import {
 } from '@/features/products/pricing';
 import type { HomeScreenProps } from '@/navigation/types';
 
-/** A label/value row; skipped entirely when there's nothing to show. */
 function DetailRow({
+  icon,
   label,
   value,
   divider = true,
 }: {
+  icon: keyof typeof Ionicons.glyphMap;
   label: string;
   value?: string | null;
   divider?: boolean;
@@ -33,19 +34,15 @@ function DetailRow({
   if (!value) return null;
   return (
     <View style={[styles.row, divider && styles.rowDivider]}>
-      <Text style={styles.rowLabel}>{label}</Text>
+      <View style={styles.rowLeft}>
+        <Ionicons name={icon} size={16} color={colors.textMuted} />
+        <Text style={styles.rowLabel}>{label}</Text>
+      </View>
       <Text style={styles.rowValue}>{value}</Text>
     </View>
   );
 }
 
-/**
- * Every field the list carries for a product, plus add-to-cart while a shop
- * visit is running. The list endpoint already returns the full record and there
- * is no `GET /products/:id`, so the product travels as a route param instead of
- * being re-fetched — which also means the cart is the single source of truth
- * for quantity here, not the route param.
- */
 export function ProductDetailScreen({
   route,
   navigation,
@@ -54,9 +51,6 @@ export function ProductDetailScreen({
   const { product } = route.params;
   const isWide = useIsWide();
 
-  // Add-to-cart mirrors ProductCard exactly: only during an active shop visit,
-  // and only the distributor's view caps quantity at on-hand stock (a salesman
-  // may order beyond it — the backend raises a backorder).
   const isDistributor = useAuthStore((s) => s.user?.role) === 'DISTRIBUTOR_ADMIN';
   const activeVisit = useVisitStore((s) => s.activeVisit);
   const canAdd = !!activeVisit;
@@ -66,23 +60,20 @@ export function ProductDetailScreen({
 
   const mrp = toNum(product.mrp);
   const price = distributorUnitPrice(product);
-  const discounted = price < mrp;
+  const discounted = price < mrp && mrp > 0;
+  const savingsPct = discounted ? Math.round(((mrp - price) / mrp) * 100) : 0;
   const distributorPct = toNum(product.distributor_discount_percent);
   const specialPct = toNum(product.special_discount_percent);
   const gstPct = toNum(product.gst_percent);
   const stock = availableUnits(product);
-  const imageUrls = resolveMediaUrls(product.product_image_url);
+  const imageUrls = resolveMediaUrls(product.product_image_url, product.updated_at);
   const manufacturer = manufacturerName(product);
-  const imageSize = isWide ? 320 : 220;
+  const [galleryWidth, setGalleryWidth] = useState(isWide ? 420 : 320);
+  const galleryHeight = isWide ? 360 : Math.min(galleryWidth, 320);
 
-  // null = don't cap (salesman flow). `stock` above stays unconditional — the
-  // info row shows what's on hand either way.
   const stockCap = isDistributor ? stock : null;
   const outOfStock = stockCap != null && stockCap < 1;
 
-  // Without a visit there's nothing to add to, so the controls can't show. Say
-  // so rather than rendering an empty strip — the list screen carries the same
-  // hint, and silently omitting it here reads as a broken screen.
   const addBar = !canAdd ? (
     <View style={[styles.actionBar, styles.hintBar]}>
       <Ionicons
@@ -95,12 +86,21 @@ export function ProductDetailScreen({
   ) : (
     <View style={styles.actionBar}>
       {cartQty === 0 ? (
-        <Button
-          label={outOfStock ? t('products.outOfStock') : t('products.addToCart')}
-          icon="add"
-          disabled={outOfStock}
-          onPress={() => addToCart(product)}
-        />
+        <View style={styles.actionBarRow}>
+          <View style={styles.barPriceWrap}>
+            <Text style={styles.barPrice}>{formatINR(price)}</Text>
+            {product.unit ? (
+              <Text style={styles.barUnit}>/ {product.unit}</Text>
+            ) : null}
+          </View>
+          <Button
+            label={outOfStock ? t('products.outOfStock') : t('products.addToCart')}
+            icon="add"
+            disabled={outOfStock}
+            style={styles.flex1}
+            onPress={() => addToCart(product)}
+          />
+        </View>
       ) : (
         <View style={styles.actionBarRow}>
           <QuantityStepper
@@ -120,72 +120,199 @@ export function ProductDetailScreen({
     </View>
   );
 
-  return (
-    <Screen edges={[]} floatingAction={addBar}>
-      <View style={styles.imageWrap}>
-        {imageUrls.length > 0 ? (
-          <ImageCarousel urls={imageUrls} size={imageSize} />
-        ) : (
+  const galleryBlock = (
+    <View
+      style={isWide ? styles.galleryWrapWide : styles.galleryWrap}
+      onLayout={(e) => {
+        const w = Math.floor(e.nativeEvent.layout.width);
+        if (w > 0 && w !== galleryWidth) setGalleryWidth(w);
+      }}
+    >
+      {imageUrls.length > 0 ? (
+        <>
+          <ImageCarousel
+            urls={imageUrls}
+            size={galleryWidth}
+            height={galleryHeight}
+            expandable
+          />
+          <View style={styles.zoomHint}>
+            <Ionicons name="expand-outline" size={13} color={colors.textMuted} />
+            <Text style={styles.zoomHintText}>Tap image to zoom</Text>
+          </View>
+        </>
+      ) : (
+        <View
+          style={[
+            styles.imagePlaceholder,
+            { width: galleryWidth, height: galleryHeight },
+          ]}
+        >
+          <Ionicons name="cube-outline" size={48} color={colors.textMuted} />
+        </View>
+      )}
+    </View>
+  );
+
+  const headerAndPriceBlock = (
+    <View style={isWide ? styles.wideInfoCol : undefined}>
+      {/* Badges row */}
+      <View style={styles.badgesRow}>
+        {product.category?.name ? (
+          <View style={styles.categoryBadge}>
+            <Text style={styles.categoryBadgeText}>{product.category.name}</Text>
+          </View>
+        ) : null}
+        {stock != null ? (
           <View
             style={[
-              styles.imagePlaceholder,
-              { width: imageSize, height: imageSize },
+              styles.stockBadge,
+              outOfStock ? styles.stockBadgeOut : styles.stockBadgeIn,
             ]}
           >
-            <Ionicons name="cube-outline" size={48} color={colors.textMuted} />
+            <View
+              style={[
+                styles.stockDot,
+                { backgroundColor: outOfStock ? colors.danger : colors.success },
+              ]}
+            />
+            <Text
+              style={[
+                styles.stockBadgeText,
+                { color: outOfStock ? colors.danger : colors.success },
+              ]}
+            >
+              {outOfStock
+                ? t('products.outOfStock')
+                : t('products.inStock', { count: stock })}
+            </Text>
           </View>
-        )}
+        ) : null}
       </View>
 
       <Text style={[typography.h1, styles.name]}>{product.name}</Text>
+
       {manufacturer ? (
-        <Text style={styles.muted}>{manufacturer}</Text>
+        <View style={styles.manufacturerRow}>
+          <Ionicons name="business-outline" size={14} color={colors.textMuted} />
+          <Text style={styles.manufacturerText}>{manufacturer}</Text>
+        </View>
+      ) : null}
+
+      {/* Pricing Card */}
+      <Card style={styles.priceCard}>
+        <View style={styles.priceTopRow}>
+          <View style={styles.priceGroup}>
+            <Text style={styles.price}>{formatINR(price)}</Text>
+            {product.unit ? (
+              <Text style={styles.unit}>/ {product.unit}</Text>
+            ) : null}
+          </View>
+          {discounted && savingsPct > 0 ? (
+            <View style={styles.savingsPill}>
+              <Text style={styles.savingsText}>{savingsPct}% OFF</Text>
+            </View>
+          ) : null}
+        </View>
+
+        {discounted ? (
+          <View style={styles.mrpRow}>
+            <Text style={styles.mrpLabel}>{t('products.details.mrp')}:</Text>
+            <Text style={styles.mrp}>{formatINR(mrp)}</Text>
+          </View>
+        ) : null}
+
+        <Text style={styles.priceNote}>{t('products.details.priceNote')}</Text>
+
+        <View style={styles.metricsRow}>
+          <View style={styles.metricBox}>
+            <Text style={styles.metricLabel}>{t('products.details.mrp')}</Text>
+            <Text style={styles.metricVal}>{formatINR(mrp)}</Text>
+          </View>
+          {distributorPct > 0 ? (
+            <View style={styles.metricBox}>
+              <Text style={styles.metricLabel}>
+                {t('products.details.distributorDiscount')}
+              </Text>
+              <Text style={styles.metricVal}>{distributorPct}%</Text>
+            </View>
+          ) : null}
+          {specialPct > 0 ? (
+            <View style={styles.metricBox}>
+              <Text style={styles.metricLabel}>
+                {t('products.details.specialDiscount')}
+              </Text>
+              <Text style={styles.metricVal}>{specialPct}%</Text>
+            </View>
+          ) : null}
+          <View style={styles.metricBox}>
+            <Text style={styles.metricLabel}>{t('products.details.gst')}</Text>
+            <Text style={styles.metricVal}>{gstPct}%</Text>
+          </View>
+        </View>
+      </Card>
+    </View>
+  );
+
+  return (
+    <Screen edges={[]} floatingAction={addBar}>
+      {isWide ? (
+        <View style={styles.wideTopGrid}>
+          {galleryBlock}
+          {headerAndPriceBlock}
+        </View>
+      ) : (
+        <>
+          {galleryBlock}
+          {headerAndPriceBlock}
+        </>
+      )}
+
+      {product.description ? (
+        <Card style={styles.card}>
+          <View style={styles.sectionHeader}>
+            <Ionicons
+              name="document-text-outline"
+              size={18}
+              color={colors.primary}
+            />
+            <Text style={styles.sectionTitle}>
+              {t('products.details.description')}
+            </Text>
+          </View>
+          <Text style={styles.description}>{product.description}</Text>
+        </Card>
       ) : null}
 
       <Card style={styles.card}>
-        <View style={styles.priceGroup}>
-          <Text style={styles.price}>{formatINR(price)}</Text>
-          {discounted ? <Text style={styles.mrp}>{formatINR(mrp)}</Text> : null}
-        </View>
-        <Text style={styles.muted}>{t('products.details.priceNote')}</Text>
-
-        <View style={styles.rows}>
-          <DetailRow label={t('products.details.mrp')} value={formatINR(mrp)} />
-          {distributorPct > 0 ? (
-            <DetailRow
-              label={t('products.details.distributorDiscount')}
-              value={`${distributorPct}%`}
-            />
-          ) : null}
-          {specialPct > 0 ? (
-            <DetailRow
-              label={t('products.details.specialDiscount')}
-              value={`${specialPct}%`}
-            />
-          ) : null}
-          <DetailRow
-            label={t('products.details.gst')}
-            value={`${gstPct}%`}
-            divider={false}
+        <View style={styles.sectionHeader}>
+          <Ionicons
+            name="information-circle-outline"
+            size={18}
+            color={colors.primary}
           />
+          <Text style={styles.sectionTitle}>
+            {t('products.details.sectionInfo')}
+          </Text>
         </View>
-      </Card>
-
-      <Card style={styles.card}>
-        <Text style={styles.sectionTitle}>
-          {t('products.details.sectionInfo')}
-        </Text>
         <View style={styles.rows}>
           <DetailRow
+            icon="pricetag-outline"
             label={t('products.details.category')}
             value={product.category?.name}
           />
-          <DetailRow label={t('products.details.sku')} value={product.sku} />
           <DetailRow
+            icon="barcode-outline"
+            label={t('products.details.sku')}
+            value={product.sku}
+          />
+          <DetailRow
+            icon="receipt-outline"
             label={t('products.details.hsn')}
             value={product.hsn_code}
           />
           <DetailRow
+            icon="layers-outline"
             label={t('products.details.stock')}
             value={
               stock != null
@@ -193,9 +320,8 @@ export function ProductDetailScreen({
                 : product.unit
             }
           />
-          {/* No active/inactive row: the lists only ever show active products
-           * (see `useProducts`), so the status would always read "Active". */}
           <DetailRow
+            icon="person-outline"
             label={t('products.details.source')}
             value={
               product.product_source === 'DISTRIBUTOR_CREATED'
@@ -206,55 +332,235 @@ export function ProductDetailScreen({
           />
         </View>
       </Card>
-
-      {product.description ? (
-        <Card style={styles.card}>
-          <Text style={styles.sectionTitle}>
-            {t('products.details.description')}
-          </Text>
-          <Text style={styles.description}>{product.description}</Text>
-        </Card>
-      ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  imageWrap: { alignItems: 'center', marginTop: spacing.md },
+  wideTopGrid: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.lg,
+    marginTop: spacing.sm,
+  },
+  wideInfoCol: {
+    flex: 1,
+  },
+  galleryWrap: {
+    width: '100%',
+    marginTop: spacing.xs,
+    alignItems: 'center',
+  },
+  galleryWrapWide: {
+    width: '44%',
+    maxWidth: 460,
+    alignItems: 'center',
+  },
+  zoomHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: spacing.xs,
+  },
+  zoomHintText: {
+    ...typography.caption,
+    color: colors.textMuted,
+  },
   imagePlaceholder: {
     borderRadius: radius.md,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  name: { marginTop: spacing.lg },
-  muted: { ...typography.caption, color: colors.textMuted },
-  card: { marginTop: spacing.lg, gap: spacing.xs },
-  sectionTitle: { ...typography.title, marginBottom: spacing.xs },
-  priceGroup: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
-  price: { ...typography.h1, color: colors.text },
-  mrp: {
+  badgesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    marginTop: spacing.md,
+  },
+  categoryBadge: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+  },
+  categoryBadgeText: {
+    ...typography.caption,
+    fontWeight: '600',
+    color: colors.text,
+  },
+  stockBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+  },
+  stockBadgeIn: {
+    backgroundColor: '#ECFDF5',
+    borderColor: '#A7F3D0',
+  },
+  stockBadgeOut: {
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
+  },
+  stockDot: {
+    width: 6,
+    height: 6,
+    borderRadius: radius.pill,
+  },
+  stockBadgeText: {
+    ...typography.caption,
+    fontWeight: '600',
+  },
+  name: {
+    marginTop: spacing.sm,
+  },
+  manufacturerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: spacing.xs,
+  },
+  manufacturerText: {
     ...typography.body,
+    color: colors.textMuted,
+  },
+  priceCard: {
+    marginTop: spacing.md,
+    gap: spacing.xs,
+  },
+  priceTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  priceGroup: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 4,
+  },
+  price: {
+    fontSize: 26,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  unit: {
+    ...typography.body,
+    color: colors.textMuted,
+  },
+  savingsPill: {
+    backgroundColor: '#ECFDF5',
+    borderColor: '#A7F3D0',
+    borderWidth: 1,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+  },
+  savingsText: {
+    ...typography.caption,
+    fontWeight: '700',
+    color: colors.success,
+  },
+  mrpRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  mrpLabel: {
+    ...typography.caption,
+    color: colors.textMuted,
+  },
+  mrp: {
+    ...typography.caption,
     color: colors.textMuted,
     textDecorationLine: 'line-through',
   },
-  rows: { marginTop: spacing.sm },
+  priceNote: {
+    ...typography.caption,
+    color: colors.textMuted,
+  },
+  metricsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  metricBox: {
+    minWidth: 92,
+    flex: 1,
+    backgroundColor: colors.background,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  metricLabel: {
+    ...typography.caption,
+    color: colors.textMuted,
+  },
+  metricVal: {
+    ...typography.title,
+    color: colors.text,
+    marginTop: 2,
+  },
+  card: {
+    marginTop: spacing.md,
+    gap: spacing.xs,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginBottom: spacing.xs,
+  },
+  sectionTitle: {
+    ...typography.title,
+  },
+  rows: {
+    marginTop: 2,
+  },
   row: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.md,
     paddingVertical: spacing.sm,
+  },
+  rowLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    flexShrink: 1,
   },
   rowDivider: {
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
-  rowLabel: { ...typography.body, color: colors.textMuted, flexShrink: 1 },
-  rowValue: { ...typography.body, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
-  description: { ...typography.body, color: colors.text },
-  // Pinned over the content, so the add control stays reachable however far
-  // down the page you've scrolled.
+  rowLabel: {
+    ...typography.body,
+    color: colors.textMuted,
+  },
+  rowValue: {
+    ...typography.body,
+    fontWeight: '600',
+    flexShrink: 1,
+    textAlign: 'right',
+  },
+  description: {
+    ...typography.body,
+    color: colors.text,
+    lineHeight: 22,
+  },
   actionBar: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
@@ -263,8 +569,35 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
     backgroundColor: colors.background,
   },
-  actionBarRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  hintBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  hintText: { ...typography.caption, color: colors.textMuted, flex: 1 },
-  flex1: { flex: 1 },
+  actionBarRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  barPriceWrap: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 2,
+  },
+  barPrice: {
+    ...typography.h2,
+    color: colors.text,
+  },
+  barUnit: {
+    ...typography.caption,
+    color: colors.textMuted,
+  },
+  hintBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  hintText: {
+    ...typography.caption,
+    color: colors.textMuted,
+    flex: 1,
+  },
+  flex1: {
+    flex: 1,
+  },
 });

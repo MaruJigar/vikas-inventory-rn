@@ -25,6 +25,24 @@ export const authApi = {
   // backend always returns the same generic message to prevent enumeration.
   forgotPassword: (email: string) =>
     apiClient
-      .post<{ message: string }>('/auth/forgot-password', { email })
+      .post<{ message: string }>('/auth/forgot-password', {
+        email: email.trim().toLowerCase(),
+      })
+      .then((r) => r.data),
+
+  validateResetToken: (token: string) =>
+    apiClient
+      .get<{ valid: boolean }>(
+        `/auth/reset-password/validate?token=${encodeURIComponent(token)}`,
+      )
+      .then((r) => r.data),
+
+  resetPassword: (payload: {
+    token: string;
+    password: string;
+    confirmPassword: string;
+  }) =>
+    apiClient
+      .post<{ message: string }>('/auth/reset-password', payload)
       .then((r) => r.data),
 };

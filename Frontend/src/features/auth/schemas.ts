@@ -41,3 +41,20 @@ export const forgotSchema = z.object({
   email: z.string().trim().toLowerCase().min(1, 'validation.required').email('validation.email'),
 });
 export type ForgotForm = z.infer<typeof forgotSchema>;
+
+export const resetPasswordSchema = z
+  .object({
+    password: z
+      .string()
+      .min(8, 'validation.passwordResetMin')
+      .max(128, 'validation.passwordResetMin')
+      .refine((v) => v.trim().length >= 8, {
+        message: 'validation.passwordWhitespace',
+      }),
+    confirmPassword: z.string().min(1, 'validation.required'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'validation.passwordMismatch',
+    path: ['confirmPassword'],
+  });
+export type ResetPasswordForm = z.infer<typeof resetPasswordSchema>;

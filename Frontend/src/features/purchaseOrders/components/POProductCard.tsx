@@ -16,7 +16,13 @@ const IMAGE_SIZE = 96;
 
 /** Product row for the purchase-order catalog. Bound to the PO cart store and
  * priced at MRP (the backend computes the order gross from MRP × qty). */
-export function POProductCard({ product }: { product: Product }) {
+export function POProductCard({
+  product,
+  onOpenDetails,
+}: {
+  product: Product;
+  onOpenDetails?: () => void;
+}) {
   const { t } = useTranslation();
   const isWide = useIsWide();
   const qty = usePOCartStore((s) => s.items[product.id]?.qty ?? 0);
@@ -24,7 +30,7 @@ export function POProductCard({ product }: { product: Product }) {
   const setQty = usePOCartStore((s) => s.setQty);
 
   const mrp = toNum(product.mrp);
-  const imageUrls = resolveMediaUrls(product.product_image_url);
+  const imageUrls = resolveMediaUrls(product.product_image_url, product.updated_at);
   const manufacturer = manufacturerName(product);
 
   // Phone: the control gets its own row under the body, right-aligned — "Add"
@@ -65,14 +71,33 @@ export function POProductCard({ product }: { product: Product }) {
       </View>
 
       <View style={styles.body}>
-        <Text style={[typography.title, styles.titleText]} numberOfLines={2}>
-          {product.name}
-        </Text>
-        {manufacturer ? (
-          <Text style={styles.muted} numberOfLines={1}>
-            {manufacturer}
-          </Text>
-        ) : null}
+        {onOpenDetails ? (
+          <Pressable
+            onPress={onOpenDetails}
+            accessibilityRole="button"
+            accessibilityLabel={t('products.details.view')}
+          >
+            <Text style={[typography.title, styles.titleText]} numberOfLines={2}>
+              {product.name}
+            </Text>
+            {manufacturer ? (
+              <Text style={styles.muted} numberOfLines={1}>
+                {manufacturer}
+              </Text>
+            ) : null}
+          </Pressable>
+        ) : (
+          <>
+            <Text style={[typography.title, styles.titleText]} numberOfLines={2}>
+              {product.name}
+            </Text>
+            {manufacturer ? (
+              <Text style={styles.muted} numberOfLines={1}>
+                {manufacturer}
+              </Text>
+            ) : null}
+          </>
+        )}
 
         {/* Price and the add control share one row: price left, action right. */}
         <View style={styles.priceRow}>

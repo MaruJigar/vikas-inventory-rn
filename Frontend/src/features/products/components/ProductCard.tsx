@@ -67,7 +67,7 @@ export function ProductCard({
   const mrp = toNum(product.mrp);
   const price = distributorUnitPrice(product);
   const discounted = price < mrp;
-  const imageUrls = resolveMediaUrls(product.product_image_url);
+  const imageUrls = resolveMediaUrls(product.product_image_url, product.updated_at);
   const manufacturer = manufacturerName(product);
 
   // On a phone the control gets its own row under the details, right-aligned —

@@ -68,4 +68,5 @@ export interface Product {
   is_active: boolean;
   category: Category | null;
   manufacturer: Manufacturer | null;
+  updated_at?: string;
 }

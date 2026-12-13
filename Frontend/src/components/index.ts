@@ -13,3 +13,4 @@ export { ImageCarousel } from '@/components/ImageCarousel';
 export { QuantityStepper } from '@/components/QuantityStepper';
 export { LanguageToggle } from '@/components/LanguageToggle';
 export { ControlledInput } from '@/components/ControlledInput';
+export { DatePickerField } from '@/components/DatePickerField';

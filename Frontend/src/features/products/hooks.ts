@@ -15,52 +15,60 @@ import { joinMediaUrls } from '@/lib/media';
 
 const PAGE_SIZE = 20;
 
+export type ProductSortField = 'name' | 'category' | 'mrp' | 'created_at';
+
+export interface ProductQueryFilters {
+  search?: string;
+  ownOnly?: boolean;
+  sortBy?: ProductSortField | null;
+  sortOrder?: 'ASC' | 'DESC';
+  category_id?: string;
+  minMrp?: number;
+  maxMrp?: number;
+  startDate?: string;
+  endDate?: string;
+}
+
 export const productKeys = {
   all: ['products'] as const,
-  list: (search: string, ownOnly = false) =>
-    ['products', 'list', search, ownOnly ? 'own' : 'all'] as const,
+  list: (filters: ProductQueryFilters | string, ownOnly = false) =>
+    typeof filters === 'string'
+      ? (['products', 'list', filters, ownOnly ? 'own' : 'all'] as const)
+      : (['products', 'list', filters] as const),
   categories: ['products', 'categories'] as const,
   categoryList: (search: string) =>
     ['products', 'categories', 'list', search] as const,
 };
 
 /**
- * Paginated, searchable product list (infinite scroll), **active products
- * only**. `ownOnly` restricts to the caller's own products via the backend
- * `own_products_only` filter.
- *
- * The active filter is applied CLIENT-side because the API has no parameter for
- * it: `ProductListQueryDto` accepts only `own_products_only`, and while the
- * shared `ListQueryDto` carries a `status` field, `getProducts` never reads it.
- * The global ValidationPipe uses `whitelist: true`, so an `is_active`/`status`
- * query key would be stripped silently — it would look accepted and do nothing.
- *
- * The backend already hides everyone else's inactive products; what it lets
- * through is `product.is_active = true OR created_by_user_id = <caller>`, i.e.
- * the caller's OWN deactivated products. Those are what this drops.
- *
- * `includeInactive` keeps them, for screens that manage a product rather than
- * sell it — stock adjustment still applies to a deactivated product, and the
- * app can't reactivate one (deactivation is admin-panel only), so hiding it
- * there would strand its stock.
- *
- * Note `includeInactive` is deliberately NOT part of the query key: it only
- * changes this observer's `select`, not what gets fetched or cached, so two
- * screens with different values still share one cache entry.
+ * Paginated, searchable, sortable, filterable product list (infinite scroll),
+ * **active products only** unless `includeInactive` is true.
  */
 export function useProducts(
-  search: string,
+  filtersOrSearch: ProductQueryFilters | string,
   ownOnly = false,
   includeInactive = false,
 ) {
+  const filters: ProductQueryFilters =
+    typeof filtersOrSearch === 'string'
+      ? { search: filtersOrSearch, ownOnly }
+      : filtersOrSearch;
+
   return useInfiniteQuery({
-    queryKey: productKeys.list(search, ownOnly),
+    queryKey: productKeys.list(filters),
     queryFn: ({ pageParam }) =>
       productsApi.list({
         page: pageParam,
         limit: PAGE_SIZE,
-        search: search || undefined,
-        ...(ownOnly ? { own_products_only: true } : {}),
+        search: filters.search || undefined,
+        sortBy: filters.sortBy || undefined,
+        sortOrder: filters.sortBy ? filters.sortOrder : undefined,
+        category_id: filters.category_id || undefined,
+        minMrp: filters.minMrp,
+        maxMrp: filters.maxMrp,
+        startDate: filters.startDate || undefined,
+        endDate: filters.endDate || undefined,
+        ...(filters.ownOnly ? { own_products_only: true } : {}),
       }),
     initialPageParam: 1,
     // Runs on the RAW page, so paging still follows the server's meta.

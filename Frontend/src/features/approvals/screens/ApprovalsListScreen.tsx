@@ -33,6 +33,33 @@ export function ApprovalsListScreen({
   const { t } = useTranslation();
   const [status, setStatus] = useState<ApprovalStatus>('PENDING_APPROVAL');
 
+  React.useLayoutEffect(() => {
+    navigation.setOptions({
+      headerLeft: () => (
+        <Pressable
+          onPress={() => {
+            if (navigation.canGoBack()) {
+              navigation.goBack();
+            } else {
+              const parent = navigation.getParent();
+              if (parent?.canGoBack()) {
+                parent.goBack();
+              } else {
+                parent?.navigate('Home' as never);
+              }
+            }
+          }}
+          hitSlop={8}
+          style={styles.backBtn}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.back')}
+        >
+          <Ionicons name="arrow-back" size={22} color={colors.primary} />
+        </Pressable>
+      ),
+    });
+  }, [navigation, t]);
+
   const {
     data,
     isLoading,
@@ -178,7 +205,8 @@ function Chip({
 }
 
 const styles = StyleSheet.create({
-  filterRow: { marginTop: spacing.sm, marginBottom: spacing.sm },
+  backBtn: { paddingLeft: spacing.md, paddingRight: spacing.sm, paddingVertical: 4 },
+  filterRow: { marginTop: spacing.sm, marginBottom: spacing.xs },
   chips: { gap: spacing.sm, paddingVertical: spacing.xs },
   chip: {
     paddingHorizontal: spacing.md,
@@ -206,6 +234,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   badgeText: { ...typography.caption, color: '#FFFFFF' },
-  listContent: { paddingBottom: spacing.xxl, flexGrow: 1 },
+  listContent: { paddingTop: spacing.sm, paddingBottom: spacing.xxl, flexGrow: 1 },
   footer: { paddingVertical: spacing.lg },
 });

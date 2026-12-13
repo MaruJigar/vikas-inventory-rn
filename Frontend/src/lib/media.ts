@@ -9,10 +9,20 @@ const ORIGIN = API_BASE_URL.replace(/\/v\d+\/?$/, '').replace(/\/+$/, '');
 
 export function resolveMediaUrl(
   url: string | null | undefined,
+  version?: string | Date | null,
 ): string | undefined {
   if (!url) return undefined;
-  if (/^https?:\/\//i.test(url)) return url; // already absolute
-  return `${ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`;
+  const resolved = /^https?:\/\//i.test(url)
+    ? url
+    : `${ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`;
+
+  if (version) {
+    const ts = new Date(version).getTime();
+    const token = !Number.isNaN(ts) ? String(ts) : encodeURIComponent(String(version));
+    const sep = resolved.includes('?') ? '&' : '?';
+    return `${resolved}${sep}v=${token}`;
+  }
+  return resolved;
 }
 
 /**
@@ -22,13 +32,16 @@ export function resolveMediaUrl(
  * `resolveMediaUrl` yields one nonsense URL that never loads, so always split
  * it first.
  */
-export function resolveMediaUrls(value: string | null | undefined): string[] {
+export function resolveMediaUrls(
+  value: string | string[] | null | undefined,
+  version?: string | Date | null,
+): string[] {
   if (!value) return [];
-  return value
-    .split(',')
+  const raw = Array.isArray(value) ? value : value.split(',');
+  return raw
     .map((part) => part.trim())
     .filter(Boolean)
-    .map((part) => resolveMediaUrl(part))
+    .map((part) => resolveMediaUrl(part, version))
     .filter((u): u is string => !!u);
 }
 
@@ -46,9 +59,10 @@ export function splitMediaPaths(value: string | null | undefined): string[] {
 
 /** First image of a possibly multi-image field — for thumbnails. */
 export function resolveFirstMediaUrl(
-  value: string | null | undefined,
+  value: string | string[] | null | undefined,
+  version?: string | Date | null,
 ): string | undefined {
-  return resolveMediaUrls(value)[0];
+  return resolveMediaUrls(value, version)[0];
 }
 
 /** Join picked/kept image paths back into the column's comma-separated form. */
