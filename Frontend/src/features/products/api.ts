@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 
 import { apiClient, API_BASE_URL } from '@/api/client';
 import { useAuthStore } from '@/store/useAuthStore';
-import type { ListQuery, Paginated } from '@/api/types';
+import type { ListQuery, Paginated, ProductListQuery } from '@/api/types';
 import type {
   Category,
   CreateProductPayload,
@@ -12,7 +12,7 @@ import type {
 import type { PickedImage } from '@/types/shop';
 
 export const productsApi = {
-  list: (query: ListQuery) =>
+  list: (query: ProductListQuery) =>
     apiClient
       .get<Paginated<Product>>('/products', { params: query })
       .then((r) => r.data),

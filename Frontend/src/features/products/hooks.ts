@@ -14,23 +14,43 @@ import type { PickedImage } from '@/types/shop';
 
 const PAGE_SIZE = 20;
 
+export type ProductSortField = 'name' | 'category' | 'mrp' | 'created_at';
+
+export interface ProductQueryFilters {
+  search?: string;
+  sortBy?: ProductSortField | null;
+  sortOrder?: 'ASC' | 'DESC';
+  category_id?: string;
+  minMrp?: number;
+  maxMrp?: number;
+  startDate?: string;
+  endDate?: string;
+}
+
 export const productKeys = {
   all: ['products'] as const,
-  list: (search: string) => ['products', 'list', search] as const,
+  list: (filters: ProductQueryFilters) => ['products', 'list', filters] as const,
   categories: ['products', 'categories'] as const,
   categoryList: (search: string) =>
     ['products', 'categories', 'list', search] as const,
 };
 
-/** Paginated, searchable product list (infinite scroll). */
-export function useProducts(search: string) {
+/** Paginated, searchable, sortable, filterable product list (infinite scroll). */
+export function useProducts(filters: ProductQueryFilters) {
   return useInfiniteQuery({
-    queryKey: productKeys.list(search),
+    queryKey: productKeys.list(filters),
     queryFn: ({ pageParam }) =>
       productsApi.list({
         page: pageParam,
         limit: PAGE_SIZE,
-        search: search || undefined,
+        search: filters.search || undefined,
+        sortBy: filters.sortBy || undefined,
+        sortOrder: filters.sortBy ? filters.sortOrder : undefined,
+        category_id: filters.category_id || undefined,
+        minMrp: filters.minMrp,
+        maxMrp: filters.maxMrp,
+        startDate: filters.startDate || undefined,
+        endDate: filters.endDate || undefined,
       }),
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>

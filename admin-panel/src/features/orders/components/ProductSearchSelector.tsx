@@ -24,7 +24,13 @@ export function ProductSearchSelector({ onSelect, selectedIds }: ProductSearchSe
     return () => clearTimeout(handler);
   }, [search]);
 
-  const { data, isLoading } = useProductsQuery({ limit: 20, search: debouncedSearch.trim() || undefined, is_active: true });
+  const { data, isLoading } = useProductsQuery({
+    limit: 20,
+    search: debouncedSearch.trim() || undefined,
+    is_active: true,
+    sortBy: 'name',
+    sortOrder: 'asc',
+  });
   const products = data?.data || [];
 
   useEffect(() => {
