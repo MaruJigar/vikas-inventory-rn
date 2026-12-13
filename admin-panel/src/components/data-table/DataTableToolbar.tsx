@@ -39,51 +39,51 @@ export function DataTableToolbar({
   return (
     <div
       className={cn(
-        'flex flex-col gap-3 rounded-lg border bg-card p-3 sm:p-4 shadow-xs lg:flex-row lg:items-center lg:justify-between',
+        'flex flex-wrap items-center gap-2.5 rounded-lg border bg-card p-3 sm:p-4 shadow-xs',
         className
       )}
     >
-      <div className="flex flex-wrap items-center gap-2.5 flex-1">
-        {onSearchChange && (
-          <DataTableSearch
-            initialValue={searchQuery}
-            onSearch={onSearchChange}
-            placeholder={searchPlaceholder}
-            delay={searchDelay}
-          />
-        )}
-        <DataTableFilters>{filters}</DataTableFilters>
-        {hasActiveFilters && onResetFilters && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onResetFilters}
-            className="h-9 px-2.5 text-muted-foreground hover:text-foreground"
-          >
-            <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
-            Clear filters
-          </Button>
-        )}
-      </div>
+      {onSearchChange && (
+        <DataTableSearch
+          initialValue={searchQuery}
+          onSearch={onSearchChange}
+          placeholder={searchPlaceholder}
+          delay={searchDelay}
+        />
+      )}
+      <DataTableFilters>{filters}</DataTableFilters>
+      {hasActiveFilters && onResetFilters && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={onResetFilters}
+          className="h-9 px-2.5 text-muted-foreground hover:text-foreground"
+        >
+          <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
+          Clear filters
+        </Button>
+      )}
 
-      <div className="flex flex-wrap items-center gap-2 shrink-0">
-        {columnVisibilityMenu}
-        {onRefresh && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onRefresh}
-            disabled={isRefreshing}
-            className="h-9"
-          >
-            <RefreshCw className={cn('h-3.5 w-3.5 mr-1.5', isRefreshing && 'animate-spin')} />
-            Refresh
-          </Button>
-        )}
-        {actions}
-      </div>
+      {(columnVisibilityMenu || onRefresh || actions) && (
+        <div className="flex flex-wrap items-center gap-2 ml-auto shrink-0">
+          {columnVisibilityMenu}
+          {onRefresh && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onRefresh}
+              disabled={isRefreshing}
+              className="h-9"
+            >
+              <RefreshCw className={cn('h-3.5 w-3.5 mr-1.5', isRefreshing && 'animate-spin')} />
+              Refresh
+            </Button>
+          )}
+          {actions}
+        </div>
+      )}
     </div>
   );
 }

@@ -12,7 +12,7 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { useGetCategories } from '@/hooks/categories/useCategories';
-import { ArrowDown, ArrowUp, RotateCcw, Search, X } from 'lucide-react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useDebounce } from '@/hooks/useDebounce';
 
@@ -25,7 +25,6 @@ const SORT_OPTIONS = [
 ] as const;
 
 interface ProductFiltersProps {
-  searchQuery: string;
   categoryId?: string;
   minMrp?: string;
   maxMrp?: string;
@@ -34,7 +33,6 @@ interface ProductFiltersProps {
   ownProductsOnly?: boolean;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
-  onSearchChange: (value: string) => void;
   onCategoryChange: (value: string | undefined) => void;
   onMinMrpChange: (value: string | undefined) => void;
   onMaxMrpChange: (value: string | undefined) => void;
@@ -42,11 +40,9 @@ interface ProductFiltersProps {
   onEndDateChange: (value: string | undefined) => void;
   onOwnProductsOnlyChange?: (checked: boolean) => void;
   onSortChange: (sortBy: string, sortOrder: 'asc' | 'desc') => void;
-  onClearFilters: () => void;
 }
 
 export function ProductFilters({
-  searchQuery,
   categoryId,
   minMrp = '',
   maxMrp = '',
@@ -55,7 +51,6 @@ export function ProductFilters({
   ownProductsOnly = false,
   sortBy = 'created_at',
   sortOrder = 'desc',
-  onSearchChange,
   onCategoryChange,
   onMinMrpChange,
   onMaxMrpChange,
@@ -63,22 +58,15 @@ export function ProductFilters({
   onEndDateChange,
   onOwnProductsOnlyChange,
   onSortChange,
-  onClearFilters,
 }: ProductFiltersProps) {
-  const [localSearch, setLocalSearch] = useState(searchQuery);
   const [localMinMrp, setLocalMinMrp] = useState(minMrp);
   const [localMaxMrp, setLocalMaxMrp] = useState(maxMrp);
 
-  const debouncedSearch = useDebounce(localSearch, 350);
   const debouncedMinMrp = useDebounce(localMinMrp, 350);
   const debouncedMaxMrp = useDebounce(localMaxMrp, 350);
 
   const { data: categoriesResponse } = useGetCategories({ limit: 1000 });
   const categories = categoriesResponse?.data ?? [];
-
-  useEffect(() => {
-    setLocalSearch(searchQuery);
-  }, [searchQuery]);
 
   useEffect(() => {
     setLocalMinMrp(minMrp);
@@ -87,12 +75,6 @@ export function ProductFilters({
   useEffect(() => {
     setLocalMaxMrp(maxMrp);
   }, [maxMrp]);
-
-  useEffect(() => {
-    if (debouncedSearch.trim() !== searchQuery.trim()) {
-      onSearchChange(debouncedSearch.trim());
-    }
-  }, [debouncedSearch, onSearchChange, searchQuery]);
 
   useEffect(() => {
     const nextVal = debouncedMinMrp.trim() || undefined;
@@ -120,47 +102,8 @@ export function ProductFilters({
   const activeSortLabel =
     SORT_OPTIONS.find((opt) => opt.value === sortBy)?.label || 'Created At';
 
-  const hasActiveFilters = Boolean(
-    searchQuery ||
-      categoryId ||
-      minMrp ||
-      maxMrp ||
-      startDate ||
-      endDate ||
-      ownProductsOnly ||
-      sortBy !== 'created_at' ||
-      sortOrder !== 'desc'
-  );
-
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-3 sm:p-4 shadow-xs">
-      {/* Search by Name / SKU / HSN */}
-      <div className="relative w-full sm:w-64 flex-shrink-0">
-        <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input
-          type="text"
-          value={localSearch}
-          onChange={(e) => setLocalSearch(e.target.value)}
-          placeholder="Search name, SKU, HSN..."
-          className="pl-8 pr-8 h-9"
-        />
-        {localSearch && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            onClick={() => {
-              setLocalSearch('');
-              if (searchQuery) onSearchChange('');
-            }}
-            className="absolute right-1.5 top-1/2 -translate-y-1/2"
-            aria-label="Clear search"
-          >
-            <X className="h-3.5 w-3.5" />
-          </Button>
-        )}
-      </div>
-
+    <>
       {/* Category Filter */}
       <div className="w-full sm:w-48">
         <Select
@@ -287,19 +230,6 @@ export function ProductFilters({
           )}
         </Button>
       </div>
-
-      {hasActiveFilters && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-9"
-          onClick={onClearFilters}
-        >
-          <RotateCcw className="h-3.5 w-3.5 mr-1" />
-          Clear filters
-        </Button>
-      )}
-    </div>
+    </>
   );
 }

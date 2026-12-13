@@ -74,20 +74,3 @@ export function useVerificationAuditQuery(options?: { enabled?: boolean }) {
     staleTime: 2 * 60 * 1000,
   });
 }
-
-export function usePlatformGrowthQuery(params: ReportDateQueryParams) {
-  const cleanParams = {
-    period: params.period,
-    ...(params.startDate ? { startDate: params.startDate } : {}),
-    ...(params.endDate ? { endDate: params.endDate } : {}),
-  };
-  return useQuery({
-    queryKey: ['analytics', 'platform-growth', cleanParams],
-    queryFn: async () => {
-      const res = await analyticsService.getPlatformGrowth(cleanParams);
-      return res?.data || res;
-    },
-    staleTime: 2 * 60 * 1000,
-    placeholderData: (previousData) => previousData,
-  });
-}

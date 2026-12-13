@@ -129,31 +129,7 @@ function ProductsPageContent() {
           )}
         </div>
 
-        {/* Toolbar: Search, Filters & Sort */}
-        <ProductFilters
-          searchQuery={queryState.search || ''}
-          categoryId={queryState.category_id as string | undefined}
-          minMrp={queryState.minMrp as string | undefined}
-          maxMrp={queryState.maxMrp as string | undefined}
-          startDate={queryState.startDate as string | undefined}
-          endDate={queryState.endDate as string | undefined}
-          ownProductsOnly={String(queryState.own_products_only) === 'true'}
-          sortBy={queryState.sortBy || 'created_at'}
-          sortOrder={queryState.sortOrder || 'desc'}
-          onSearchChange={setSearch}
-          onCategoryChange={(val) => setFilter('category_id', val)}
-          onMinMrpChange={(val) => setFilter('minMrp', val)}
-          onMaxMrpChange={(val) => setFilter('maxMrp', val)}
-          onStartDateChange={(val) => setFilter('startDate', val)}
-          onEndDateChange={(val) => setFilter('endDate', val)}
-          onOwnProductsOnlyChange={(checked) =>
-            setFilter('own_products_only', checked ? 'true' : undefined)
-          }
-          onSortChange={setSort}
-          onClearFilters={handleClearFilters}
-        />
-
-        {/* DataTable */}
+        {/* DataTable with integrated Toolbar (Search, Filters, Sort, Columns, Refresh) */}
         <DataTable
           columns={columns}
           data={data}
@@ -163,6 +139,30 @@ function ProductsPageContent() {
           error={error as Error | null}
           onRetry={refetch}
           onRefresh={refetch}
+          searchQuery={queryState.search || ''}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search name, SKU, HSN..."
+          filters={
+            <ProductFilters
+              categoryId={queryState.category_id as string | undefined}
+              minMrp={queryState.minMrp as string | undefined}
+              maxMrp={queryState.maxMrp as string | undefined}
+              startDate={queryState.startDate as string | undefined}
+              endDate={queryState.endDate as string | undefined}
+              ownProductsOnly={String(queryState.own_products_only) === 'true'}
+              sortBy={queryState.sortBy || 'created_at'}
+              sortOrder={queryState.sortOrder || 'desc'}
+              onCategoryChange={(val) => setFilter('category_id', val)}
+              onMinMrpChange={(val) => setFilter('minMrp', val)}
+              onMaxMrpChange={(val) => setFilter('maxMrp', val)}
+              onStartDateChange={(val) => setFilter('startDate', val)}
+              onEndDateChange={(val) => setFilter('endDate', val)}
+              onOwnProductsOnlyChange={(checked) =>
+                setFilter('own_products_only', checked ? 'true' : undefined)
+              }
+              onSortChange={setSort}
+            />
+          }
           hasActiveFilters={hasActiveFilters}
           onResetFilters={handleClearFilters}
           onPageChange={setPage}
