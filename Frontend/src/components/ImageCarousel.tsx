@@ -13,9 +13,11 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { scheduleOnRN } from 'react-native-worklets';
 import {
   ResumableZoom,
   type ResumableZoomRefType,
+  type SwipeDirection,
 } from 'react-native-zoom-toolkit';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
@@ -71,6 +73,18 @@ export function ImageCarousel({
     [urls.length],
   );
 
+  const handleSwipe = useCallback(
+    (direction: SwipeDirection) => {
+      if (urls.length <= 1) return;
+      if (direction === 'left' && lightboxIndex < urls.length - 1) {
+        goToLightbox(lightboxIndex + 1);
+      } else if (direction === 'right' && lightboxIndex > 0) {
+        goToLightbox(lightboxIndex - 1);
+      }
+    },
+    [urls.length, lightboxIndex, goToLightbox],
+  );
+
   // `onScroll` — NOT `onMomentumScrollEnd`, which never fires on react-native-web
   // because web scrolling has no momentum phase.
   const onScroll = useCallback(
@@ -121,12 +135,8 @@ export function ImageCarousel({
             panEnabled
             pinchEnabled
             onSwipe={(direction) => {
-              if (urls.length <= 1) return;
-              if (direction === 'left' && lightboxIndex < urls.length - 1) {
-                goToLightbox(lightboxIndex + 1);
-              } else if (direction === 'right' && lightboxIndex > 0) {
-                goToLightbox(lightboxIndex - 1);
-              }
+              'worklet';
+              scheduleOnRN(handleSwipe, direction);
             }}
           >
             <Image
