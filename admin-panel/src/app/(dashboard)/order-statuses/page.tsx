@@ -74,11 +74,11 @@ function OrderStatusesContent() {
 
   return (
     <AppLayout>
-      <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 min-h-[44px]">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Order Statuses</h1>
-            <p className="text-sm text-muted-foreground mt-1">
+            <h1 className="text-lg font-semibold tracking-tight">Order Statuses</h1>
+            <p className="text-xs text-muted-foreground">
               Configure order lifecycle progression, sequence order, and flow attributes.
             </p>
           </div>
@@ -179,7 +179,7 @@ function OrderStatusesContent() {
 function OrderStatusesLoading() {
   return (
     <AppLayout>
-      <div className="space-y-6">
+      <div className="space-y-3">
         <div className="flex justify-between items-center">
           <div className="space-y-2">
             <Skeleton className="h-8 w-48" />

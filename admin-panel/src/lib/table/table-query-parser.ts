@@ -22,6 +22,8 @@ export function parseTableQueryParams(searchParams: ReadonlyURLSearchParams | UR
     if (!isNaN(parsedLimit) && parsedLimit > 0) {
       params.limit = parsedLimit;
     }
+  } else {
+    params.limit = 25;
   }
 
   const search = searchParams.get('search');

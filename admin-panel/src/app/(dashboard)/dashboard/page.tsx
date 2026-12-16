@@ -13,7 +13,7 @@ export default function DashboardPage() {
   return (
     <RoleGuard>
       <AppLayout>
-        <div className="space-y-6">
+        <div className="space-y-3">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-gray-900">Dashboard</h1>
             <p className="text-sm text-gray-500 mt-1">

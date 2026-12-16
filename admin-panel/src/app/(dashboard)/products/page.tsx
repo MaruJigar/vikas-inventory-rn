@@ -112,18 +112,18 @@ function ProductsPageContent() {
 
   return (
     <AppLayout>
-      <div className="space-y-6">
-        {/* Page Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">Products</h1>
-            <p className="text-sm text-muted-foreground mt-1">
+      <div className="space-y-3">
+        {/* Compact Page Header */}
+        <div className="flex flex-wrap items-center justify-between gap-2 min-h-[44px]">
+          <div className="flex items-baseline gap-2.5">
+            <h1 className="text-lg font-semibold tracking-tight">Products</h1>
+            <p className="text-xs text-muted-foreground hidden sm:inline">
               Manage the product catalog.
             </p>
           </div>
           {canWrite && (
-            <Button size="sm" onClick={() => setCreateOpen(true)} id="products-create-btn">
-              <Plus className="h-4 w-4 mr-1.5" />
+            <Button size="sm" className="h-8 text-xs" onClick={() => setCreateOpen(true)} id="products-create-btn">
+              <Plus className="h-3.5 w-3.5 mr-1" />
               Add Product
             </Button>
           )}

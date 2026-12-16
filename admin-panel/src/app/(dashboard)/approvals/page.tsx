@@ -88,10 +88,10 @@ function ApprovalsPageContent() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Approvals</h1>
-        <p className="text-sm text-muted-foreground mt-1">
+        <h1 className="text-lg font-semibold tracking-tight">Approvals</h1>
+        <p className="text-xs text-muted-foreground">
           Manage and review system approval requests.
         </p>
       </div>

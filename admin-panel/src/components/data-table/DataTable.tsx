@@ -75,6 +75,8 @@ interface DataTableProps<TData, TValue> {
   onSearchChange?: (value: string) => void;
   searchPlaceholder?: string;
   filters?: React.ReactNode;
+  moreFilters?: React.ReactNode;
+  moreFiltersCount?: number;
   hasActiveFilters?: boolean;
   onResetFilters?: () => void;
   onRefresh?: () => void;
@@ -101,11 +103,13 @@ export function DataTable<TData, TValue>({
   onPageChange,
   onLimitChange,
   clientSide,
-  initialPageSize = 10,
+  initialPageSize = 25,
   searchQuery,
   onSearchChange,
   searchPlaceholder,
   filters,
+  moreFilters,
+  moreFiltersCount = 0,
   hasActiveFilters = false,
   onResetFilters,
   onRefresh,
@@ -275,13 +279,15 @@ export function DataTable<TData, TValue>({
   const visibleRowCount = table.getRowModel().rows.length;
 
   return (
-    <div className={cn('space-y-4', className)}>
+    <div className={cn('space-y-3', className)}>
       {hasIntegratedToolbar ? (
         <DataTableToolbar
           searchQuery={toolbarSearchValue}
           onSearchChange={toolbarSearchHandler}
           searchPlaceholder={searchPlaceholder}
           filters={filters}
+          moreFilters={moreFilters}
+          moreFiltersCount={moreFiltersCount}
           hasActiveFilters={hasActiveFilters || (isClientMode && Boolean(clientGlobalFilter))}
           onResetFilters={
             onResetFilters ??
@@ -331,7 +337,10 @@ export function DataTable<TData, TValue>({
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow key={headerGroup.id} className="hover:bg-transparent">
                   {headerGroup.headers.map((header) => (
-                    <TableHead key={header.id} className="h-10 px-3">
+                    <TableHead
+                      key={header.id}
+                      className="h-[34px] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+                    >
                       {header.isPlaceholder
                         ? null
                         : flexRender(header.column.columnDef.header, header.getContext())}
@@ -359,7 +368,7 @@ export function DataTable<TData, TValue>({
                     )}
                   >
                     {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id} className="px-3 py-2.5">
+                      <TableCell key={cell.id} className="px-3 py-1.5 text-sm">
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </TableCell>
                     ))}
