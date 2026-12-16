@@ -45,7 +45,7 @@ export function DataTableSearch({
       <Input
         type="text"
         placeholder={placeholder}
-        className="pl-8 pr-8 h-9 bg-background"
+        className="pl-8 pr-8 h-8 text-xs bg-background"
         value={value}
         onChange={(e) => setValue(e.target.value)}
         aria-label={placeholder}

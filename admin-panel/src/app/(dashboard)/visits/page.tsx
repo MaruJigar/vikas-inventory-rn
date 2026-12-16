@@ -20,10 +20,10 @@ export default function VisitsPage() {
         }
       >
         <AppLayout>
-          <div className="space-y-6">
+          <div className="space-y-3">
             <div>
-              <h1 className="text-2xl font-bold tracking-tight">Shop Visits</h1>
-              <p className="text-sm text-muted-foreground mt-1">
+              <h1 className="text-lg font-semibold tracking-tight">Shop Visits</h1>
+              <p className="text-xs text-muted-foreground">
                 Monitor salesman visits, locations, and order status.
               </p>
             </div>

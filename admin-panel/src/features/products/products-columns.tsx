@@ -46,20 +46,20 @@ export function getProductColumns({
         const url = data.product_image_url;
         if (!url) {
           return (
-            <div className="h-10 w-10 bg-muted rounded-md flex items-center justify-center text-xs text-muted-foreground">
+            <div className="h-7 w-7 bg-muted rounded-[6px] flex items-center justify-center text-[11px] text-muted-foreground">
               —
             </div>
           );
         }
         const imageSrc = getImageUrl(url, data.updated_at);
         return (
-          <div className="relative h-10 w-10 overflow-hidden rounded-md border bg-muted">
+          <div className="relative h-7 w-7 overflow-hidden rounded-[6px] border bg-muted">
             <Image
               key={imageSrc}
               src={imageSrc}
               alt={data.name}
               fill
-              sizes="40px"
+              sizes="28px"
               className="object-cover"
             />
           </div>

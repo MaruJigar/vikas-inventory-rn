@@ -93,8 +93,8 @@ export default function GlobalSalesPage() {
   return (
     <RoleGuard allowedRoles={PERMISSIONS.MANUFACTURERS_VIEW}>
       <AppLayout>
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 min-h-[44px]">
             <div className="flex items-center space-x-4">
               <Link href="/analytics" className="text-muted-foreground hover:text-foreground transition-colors">
                 <ArrowLeft className="w-5 h-5" />
@@ -102,11 +102,11 @@ export default function GlobalSalesPage() {
               <div>
                 <div className="flex items-center gap-2">
                   <TrendingUp className="w-6 h-6 text-emerald-600" />
-                  <h1 className="text-2xl font-bold tracking-tight">
+                  <h1 className="text-lg font-semibold tracking-tight">
                     Global Sales &amp; GMV Summary
                   </h1>
                 </div>
-                <p className="text-sm text-muted-foreground mt-1">
+                <p className="text-xs text-muted-foreground">
                   Report 1.2: Platform-wide gross merchandise value, net sales, tax liability, and discounts.
                 </p>
               </div>

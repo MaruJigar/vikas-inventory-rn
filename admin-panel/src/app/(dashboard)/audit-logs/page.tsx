@@ -142,16 +142,16 @@ function AuditLogsContent() {
 
   return (
     <AppLayout>
-      <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 min-h-[44px]">
           <div>
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-6 h-6 text-indigo-600" />
-              <h1 className="text-2xl font-bold tracking-tight">
+              <h1 className="text-lg font-semibold tracking-tight">
                 System Audit &amp; Security Logs
               </h1>
             </div>
-            <p className="text-sm text-muted-foreground mt-1">
+            <p className="text-xs text-muted-foreground">
               Report 1.1: Complete tamper-evident log of platform operations and security events.
             </p>
           </div>

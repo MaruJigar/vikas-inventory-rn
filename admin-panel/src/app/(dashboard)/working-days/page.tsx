@@ -110,10 +110,10 @@ function AttendancePageContent() {
 
   return (
     <AppLayout>
-      <div className="space-y-6">
+      <div className="space-y-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Attendance & Field Activity</h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <h1 className="text-lg font-semibold tracking-tight">Attendance & Field Activity</h1>
+          <p className="text-xs text-muted-foreground">
             Monitor salesman check-ins, field activities, and coverage.
           </p>
         </div>

@@ -22,9 +22,18 @@ import {
   ListOrdered,
   Footprints,
   BookOpen,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { hasRole } from '@/lib/auth/guards';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+
+const SIDEBAR_STORAGE_KEY = 'admin_sidebar_collapsed';
 
 type NavItem = {
   title: string;
@@ -57,10 +66,29 @@ export function Sidebar() {
   const pathname = usePathname();
   const { user } = useAuthStore();
   const [mounted, setMounted] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
     setMounted(true);
+    try {
+      const saved = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+      if (saved === 'true') setCollapsed(true);
+    } catch {
+      // Ignore storage access errors
+    }
   }, []);
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+      } catch {
+        // Ignore storage access errors
+      }
+      return next;
+    });
+  };
 
   // Do not default to SUPER_ADMIN to avoid leakage. If no user/role, show no items.
   const role = user?.role;
@@ -68,34 +96,83 @@ export function Sidebar() {
   const filteredItems = (mounted && role) ? navItems.filter(item => hasRole(role, item.roles)) : [];
 
   return (
-    <div className="w-64 bg-slate-900 text-white h-full flex flex-col">
-      <div className="p-6 font-bold text-xl border-b border-slate-800">
-        Vikas Admin
+    <aside
+      className={cn(
+        'bg-slate-900 text-white h-full flex flex-col border-r border-slate-800 transition-[width] duration-150 shrink-0',
+        collapsed ? 'w-[60px]' : 'w-[220px]'
+      )}
+    >
+      <div
+        className={cn(
+          'h-12 flex items-center border-b border-slate-800 px-3 shrink-0',
+          collapsed ? 'justify-center' : 'justify-between'
+        )}
+      >
+        {!collapsed && (
+          <span className="font-semibold text-sm tracking-tight text-white truncate">
+            Vikas Admin
+          </span>
+        )}
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <button
+                type="button"
+                onClick={toggleCollapsed}
+                title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              >
+                {collapsed ? (
+                  <PanelLeftOpen className="w-4 h-4" />
+                ) : (
+                  <PanelLeftClose className="w-4 h-4" />
+                )}
+              </button>
+            }
+          />
+          <TooltipContent side="right">
+            {collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          </TooltipContent>
+        </Tooltip>
       </div>
-      <nav className="flex-1 overflow-y-auto py-4">
-        <ul className="space-y-1 px-3">
+      <nav className="flex-1 overflow-y-auto py-2.5">
+        <ul className="space-y-0.5 px-2">
           {filteredItems.map((item) => {
             const isActive = pathname.startsWith(item.href);
             const Icon = item.icon;
+            const linkEl = (
+              <Link
+                href={item.href}
+                title={item.title}
+                className={cn(
+                  'flex items-center rounded-md text-xs font-medium transition-colors h-8',
+                  collapsed ? 'justify-center px-0' : 'px-2.5 gap-2.5',
+                  isActive
+                    ? 'bg-slate-800 text-white'
+                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                )}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                {!collapsed && <span className="truncate">{item.title}</span>}
+              </Link>
+            );
+
             return (
               <li key={item.href}>
-                <Link
-                  href={item.href}
-                  className={cn(
-                    "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                    isActive 
-                      ? "bg-slate-800 text-white" 
-                      : "text-slate-300 hover:bg-slate-800 hover:text-white"
-                  )}
-                >
-                  <Icon className="w-5 h-5 mr-3 flex-shrink-0" />
-                  {item.title}
-                </Link>
+                {collapsed ? (
+                  <Tooltip>
+                    <TooltipTrigger render={linkEl} />
+                    <TooltipContent side="right">{item.title}</TooltipContent>
+                  </Tooltip>
+                ) : (
+                  linkEl
+                )}
               </li>
             );
           })}
         </ul>
       </nav>
-    </div>
+    </aside>
   );
 }

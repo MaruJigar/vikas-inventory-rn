@@ -75,11 +75,11 @@ function DistributorsPageContent() {
 
   return (
     <AppLayout>
-      <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 min-h-[44px]">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Distributors</h1>
-            <p className="text-sm text-muted-foreground mt-1">Manage your distributor network</p>
+            <h1 className="text-lg font-semibold tracking-tight">Distributors</h1>
+            <p className="text-xs text-muted-foreground">Manage your distributor network</p>
           </div>
           <Button size="sm" onClick={() => setIsCreateOpen(true)} className="gap-1.5">
             <Plus className="w-4 h-4" />

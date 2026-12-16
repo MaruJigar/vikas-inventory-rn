@@ -10,7 +10,7 @@ export default function SalesHubPage() {
   return (
     <RoleGuard roles={['MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN']}>
       <AppLayout>
-        <div className="space-y-6">
+        <div className="space-y-3">
           <div className="flex items-center space-x-4">
             <Link href="/analytics" className="text-gray-500 hover:text-gray-900 transition-colors">
               <ArrowLeft className="w-5 h-5" />
