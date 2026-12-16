@@ -38,7 +38,10 @@ export function CreateShopDrawer({ isOpen, onClose }: CreateShopDrawerProps) {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const user = useAuthStore((state) => state.user);
-  const { data: distributorsRes, isLoading: isLoadingDistributors } = useDistributorsQuery({ limit: 100 });
+  const { data: distributorsRes, isLoading: isLoadingDistributors } = useDistributorsQuery(
+    { limit: 100 },
+    { enabled: isOpen && user?.role === 'SUPER_ADMIN' }
+  );
   const distributors = distributorsRes?.data || [];
 
   const createShopMutation = useCreateShopMutation();

@@ -31,5 +31,6 @@ export function useGetVisitsQuery(options: UseGetVisitsQueryOptions = {}) {
       const { data } = await api.get<VisitsResponse>(`/visits?${queryParams.toString()}`);
       return data;
     },
+    placeholderData: (previousData) => previousData,
   });
 }

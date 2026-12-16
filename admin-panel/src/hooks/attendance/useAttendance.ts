@@ -7,6 +7,7 @@ export function useAttendanceSummary(params?: AttendanceQueryParams) {
   return useQuery({
     queryKey: analyticsKeys.attendance.summary(params),
     queryFn: () => analyticsService.getAttendanceSummary(params),
+    enabled: Boolean(params),
   });
 }
 
@@ -14,6 +15,8 @@ export function useDailyAttendance(params?: AttendanceQueryParams) {
   return useQuery({
     queryKey: analyticsKeys.attendance.daily(params),
     queryFn: () => analyticsService.getDailyAttendance(params),
+    enabled: Boolean(params),
+    placeholderData: (previousData) => previousData,
   });
 }
 
@@ -21,6 +24,8 @@ export function useMonthlyAttendance(params?: AttendanceQueryParams) {
   return useQuery({
     queryKey: analyticsKeys.attendance.monthly(params),
     queryFn: () => analyticsService.getMonthlyAttendance(params),
+    enabled: Boolean(params),
+    placeholderData: (previousData) => previousData,
   });
 }
 

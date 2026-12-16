@@ -39,7 +39,10 @@ export function CreateCategoryDrawer({ open, isOpen, onOpenChange, onClose }: Pr
   };
 
   const mutation = useCreateCategoryMutation();
-  const { data: categoriesResponse, isLoading: isCategoriesLoading } = useGetCategories({ limit: 1000 });
+  const { data: categoriesResponse, isLoading: isCategoriesLoading } = useGetCategories(
+    { limit: 1000 },
+    { enabled: isDrawerOpen }
+  );
   const categories = categoriesResponse?.data ?? [];
 
   const {

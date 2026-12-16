@@ -115,7 +115,7 @@ function RevisionHistoryTab({ orderId }: { orderId: string }) {
                 <span className="font-medium text-slate-700 text-xs uppercase tracking-wider block mb-1">Changes</span>
                 <ul className="list-disc pl-4 space-y-1 text-slate-600 text-xs">
                   {Object.entries(rev.changed_fields).map(([field, new_val]) => {
-                    const old_val = rev.old_data[field];
+                    const old_val = rev.old_data?.[field];
                     return (
                       <li key={field}>
                         <span className="capitalize">{field.replace(/_/g, ' ')}</span> changed from <span className="font-mono bg-slate-100 px-1 rounded">{String(old_val)}</span> to <span className="font-mono bg-slate-100 px-1 rounded">{String(new_val)}</span>

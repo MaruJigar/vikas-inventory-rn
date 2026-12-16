@@ -21,8 +21,10 @@ interface PricingHistoryModalProps {
 }
 
 export function PricingHistoryModal({ open, onOpenChange, product }: PricingHistoryModalProps) {
-  const { data, isLoading, isError } = usePricingHistoryQuery(product?.id ?? '');
-  const history = (Array.isArray(data) ? data : (data as any)?.data ?? []) as import('@/types/api/product.types').PricingHistoryDto[];
+  const { data, isLoading, isError } = usePricingHistoryQuery(open && product?.id ? product.id : '');
+  const history: import('@/types/api/product.types').PricingHistoryDto[] = Array.isArray(data)
+    ? data
+    : (data as { data?: import('@/types/api/product.types').PricingHistoryDto[] } | undefined)?.data ?? [];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

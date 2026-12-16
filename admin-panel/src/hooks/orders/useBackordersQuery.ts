@@ -7,5 +7,6 @@ export function useBackordersQuery(params: QueryParams) {
   return useQuery({
     queryKey: ordersKeys.backorders.list(params),
     queryFn: () => orderService.getBackorders(params),
+    placeholderData: (previousData) => previousData,
   });
 }

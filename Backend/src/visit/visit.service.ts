@@ -315,8 +315,11 @@ export class VisitService {
       throw new ForbiddenException('Unauthorized role');
     }
 
-    if (search) {
-      // no sensible text search for visit except maybe idempotency_key or notes
+    if (search && search.trim()) {
+      qb.andWhere(
+        '(shop.name ILIKE :search OR salesman.full_name ILIKE :search OR visit.no_order_reason ILIKE :search)',
+        { search: `%${search.trim()}%` },
+      );
     }
 
     if (status) {

@@ -154,11 +154,11 @@ export function ApprovalDetailsDrawer({ approvalId, isOpen, onClose }: ApprovalD
                       <TableRow key={log.id}>
                         <TableCell className="whitespace-nowrap">{formatDate(log.created_at)}</TableCell>
                         <TableCell>
-                          <Badge variant="outline">{log.action_type}</Badge>
+                          <Badge variant="outline">{log.action || log.action_type || 'UPDATED'}</Badge>
                         </TableCell>
-                        <TableCell>{log.acted_by_user_name}</TableCell>
-                        <TableCell className="max-w-[200px] truncate" title={log.metadata?.reason}>
-                          {log.metadata?.reason || '-'}
+                        <TableCell>{log.acted_by_user_name || '—'}</TableCell>
+                        <TableCell className="max-w-[200px] truncate" title={log.reason || log.metadata?.reason}>
+                          {log.reason || log.metadata?.reason || '—'}
                         </TableCell>
                       </TableRow>
                     ))}

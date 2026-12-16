@@ -12,7 +12,6 @@ import {
   TrendingUp,
   ShieldAlert,
   Server,
-  UserCheck,
   RotateCcw,
   Store,
   CalendarDays,
@@ -69,23 +68,6 @@ export default function AnalyticsHubPage() {
                       Cross-platform revenue, gross vs net GMV, tax & discount breakdowns by period.
                     </p>
                     <div className="mt-3 flex items-center text-xs font-semibold text-emerald-600">
-                      Open Report <ArrowRight className="w-3.5 h-3.5 ml-1" />
-                    </div>
-                  </div>
-                </Link>
-
-                <Link href="/analytics/platform-growth" className="group">
-                  <div className="p-5 bg-white border rounded-lg shadow-sm hover:shadow-md transition-shadow h-full flex flex-col">
-                    <div className="flex items-center space-x-3 mb-3">
-                      <div className="p-2.5 bg-blue-50 text-blue-600 rounded-lg group-hover:bg-blue-600 group-hover:text-white transition-colors">
-                        <UserCheck className="w-5 h-5" />
-                      </div>
-                      <h3 className="font-semibold text-gray-900">1.3 Platform Growth & Onboarding</h3>
-                    </div>
-                    <p className="text-sm text-gray-500 flex-1">
-                      Growth metrics for manufacturers, distributors (internal/external), and salesmen.
-                    </p>
-                    <div className="mt-3 flex items-center text-xs font-semibold text-blue-600">
                       Open Report <ArrowRight className="w-3.5 h-3.5 ml-1" />
                     </div>
                   </div>

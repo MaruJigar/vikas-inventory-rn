@@ -1,14 +1,13 @@
 import { ColumnDef } from '@tanstack/react-table';
 import { BackorderDto } from '@/types/api/order.types';
 import { formatDate } from '@/lib/utils';
-import { Eye, MoreHorizontal, ArrowRightLeft } from 'lucide-react';
-import { 
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { ArrowRightLeft } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { UserRole } from '@/store/useAuthStore';
+import { DataTableColumnHeader } from '@/components/data-table/DataTableColumnHeader';
+import { DataTableRowActions } from '@/components/data-table/DataTableRowActions';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface BackordersColumnsProps {
   userRole: UserRole | undefined;
@@ -16,111 +15,127 @@ interface BackordersColumnsProps {
   onResolve: (backorder: BackorderDto) => void;
 }
 
-export const getBackordersColumns = ({ 
+export const getBackordersColumns = ({
   userRole,
   onViewDetails,
-  onResolve
+  onResolve,
 }: BackordersColumnsProps): ColumnDef<BackorderDto>[] => [
   {
-    accessorKey: 'product',
-    header: 'Product',
+    id: 'product',
+    accessorFn: (row) => row.product?.name ?? '',
+    header: ({ column }) => <DataTableColumnHeader title="Product" column={column} />,
     cell: ({ row }) => (
       <div>
-        <div className="font-medium text-slate-900">{row.original.product?.name || 'N/A'}</div>
-        <div className="text-xs text-slate-500">SKU: {row.original.product?.sku || 'N/A'}</div>
+        <div className="font-medium text-foreground">{row.original.product?.name || '—'}</div>
+        <div className="text-xs font-mono text-muted-foreground">
+          SKU: {row.original.product?.sku || '—'}
+        </div>
       </div>
     ),
   },
   {
-    accessorKey: 'quantities',
-    header: 'Allocation',
+    id: 'remaining',
+    accessorFn: (row) => Number(row.quantity) - Number(row.resolved_quantity),
+    header: ({ column }) => <DataTableColumnHeader title="Allocation" column={column} />,
     cell: ({ row }) => {
       const remaining = Number(row.original.quantity) - Number(row.original.resolved_quantity);
       return (
-        <div className="space-y-1 text-sm">
+        <div className="space-y-0.5 text-xs">
           <div className="flex justify-between w-24">
-            <span className="text-slate-500">Req:</span>
+            <span className="text-muted-foreground">Req:</span>
             <span className="font-medium">{row.original.quantity}</span>
           </div>
           <div className="flex justify-between w-24">
-            <span className="text-slate-500">Alloc:</span>
+            <span className="text-muted-foreground">Alloc:</span>
             <span className="font-medium text-blue-600">{row.original.resolved_quantity}</span>
           </div>
-          <div className="flex justify-between w-24 border-t pt-1">
-            <span className="text-slate-500">Rem:</span>
-            <span className="font-semibold text-slate-900">{remaining}</span>
+          <div className="flex justify-between w-24 border-t pt-0.5">
+            <span className="text-muted-foreground">Rem:</span>
+            <span className="font-semibold text-foreground">{remaining}</span>
           </div>
         </div>
       );
     },
   },
   {
-    accessorKey: 'context',
-    header: 'Context',
+    id: 'distributor',
+    accessorFn: (row) => row.distributor?.business_name ?? '',
+    header: ({ column }) => <DataTableColumnHeader title="Context" column={column} />,
     cell: ({ row }) => (
       <div className="text-sm">
-        <div className="font-medium text-slate-900">{row.original.distributor?.business_name || 'N/A'}</div>
-        <div className="text-slate-500 text-xs mt-0.5">SM: {row.original.order?.salesman?.full_name || 'N/A'}</div>
-        <div className="text-slate-500 text-xs mt-0.5">Ord: {row.original.order?.order_number || 'N/A'}</div>
+        <div className="font-medium text-foreground">{row.original.distributor?.business_name || '—'}</div>
+        <div className="text-muted-foreground text-xs mt-0.5">
+          SM: {row.original.order?.salesman?.full_name || '—'}
+        </div>
+        <div className="text-muted-foreground text-xs font-mono mt-0.5">
+          Ord: {row.original.order?.order_number || '—'}
+        </div>
       </div>
     ),
   },
   {
     accessorKey: 'status',
-    header: 'Status',
+    header: ({ column }) => <DataTableColumnHeader title="Status" column={column} />,
     cell: ({ row }) => {
       const status = row.original.status;
-      let colorClass = 'bg-slate-100 text-slate-800';
-      
-      if (status === 'RESOLVED') colorClass = 'bg-green-100 text-green-800 border-green-200';
-      if (status === 'PARTIALLY_ALLOCATED') colorClass = 'bg-blue-100 text-blue-800 border-blue-200';
-      if (status === 'OPEN') colorClass = 'bg-yellow-100 text-yellow-800 border-yellow-200';
-      if (status === 'CANCELLED') colorClass = 'bg-red-100 text-red-800 border-red-200';
+      let colorClass = 'bg-muted text-muted-foreground';
+
+      if (status === 'RESOLVED') colorClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      if (status === 'PARTIALLY_ALLOCATED') colorClass = 'bg-blue-50 text-blue-700 border-blue-200';
+      if (status === 'OPEN') colorClass = 'bg-amber-50 text-amber-700 border-amber-200';
+      if (status === 'CANCELLED') colorClass = 'bg-red-50 text-red-700 border-red-200';
 
       return (
-        <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${colorClass}`}>
-          {status}
-        </span>
+        <Badge variant="outline" className={colorClass}>
+          {status.replace(/_/g, ' ')}
+        </Badge>
       );
     },
   },
   {
     accessorKey: 'created_at',
-    header: 'Created Date',
+    header: ({ column }) => <DataTableColumnHeader title="Created Date" column={column} />,
     cell: ({ row }) => (
-      <div className="text-sm text-slate-600">
+      <div className="text-sm text-muted-foreground whitespace-nowrap">
         {formatDate(row.original.created_at)}
       </div>
     ),
   },
   {
     id: 'actions',
+    enableHiding: false,
+    header: () => <div className="text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">Actions</div>,
     cell: ({ row }) => {
-      const showResolve = ['SUPER_ADMIN', 'DISTRIBUTOR_ADMIN'].includes(userRole || '') && 
-                          !['RESOLVED', 'CANCELLED'].includes(row.original.status);
+      const showResolve =
+        ['SUPER_ADMIN', 'DISTRIBUTOR_ADMIN'].includes(userRole || '') &&
+        !['RESOLVED', 'CANCELLED'].includes(row.original.status);
 
       return (
-        <div className="flex justify-end">
-          <DropdownMenu>
-            <DropdownMenuTrigger className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring hover:bg-slate-100 h-8 w-8 p-0">
-              <span className="sr-only">Open menu</span>
-              <MoreHorizontal className="h-4 w-4" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => onViewDetails(row.original)}>
-                <Eye className="mr-2 h-4 w-4" />
-                View Details
-              </DropdownMenuItem>
-
-              {showResolve && (
-                <DropdownMenuItem onClick={() => onResolve(row.original)}>
-                  <ArrowRightLeft className="mr-2 h-4 w-4" />
-                  Resolve Allocation
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        <DataTableRowActions
+          inlineActions={
+            showResolve ? (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                      onClick={() => onResolve(row.original)}
+                      aria-label="Resolve allocation"
+                    />
+                  }
+                >
+                  <ArrowRightLeft className="h-4 w-4" />
+                </TooltipTrigger>
+                <TooltipContent>Resolve allocation</TooltipContent>
+              </Tooltip>
+            ) : undefined
+          }
+          onView={() => onViewDetails(row.original)}
+          viewLabel="View backorder details"
+        />
       );
     },
   },

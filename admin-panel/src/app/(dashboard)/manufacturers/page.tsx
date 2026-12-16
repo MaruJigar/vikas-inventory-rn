@@ -1,13 +1,14 @@
 'use client';
 
-import { useState, Suspense } from 'react';
+import { useState, Suspense, useMemo } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { RoleGuard } from '@/components/auth/RoleGuard';
+import { PERMISSIONS } from '@/config/permissions';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DataTable } from '@/components/data-table/DataTable';
 import { useDataTable } from '@/hooks/table/useDataTable';
 import { useManufacturersQuery } from '@/hooks/manufacturers/useManufacturersQuery';
 import { getManufacturersColumns } from '@/features/manufacturers/manufacturers-columns';
-import { ManufacturerFilters } from '@/features/manufacturers/ManufacturerFilters';
 import { ManufacturerDetailsDrawer } from '@/features/manufacturers/components/ManufacturerDetailsDrawer';
 import { CreateManufacturerDrawer } from '@/features/manufacturers/components/CreateManufacturerDrawer';
 import { EditManufacturerDrawer } from '@/features/manufacturers/components/EditManufacturerDrawer';
@@ -16,94 +17,135 @@ import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { useDeleteManufacturerMutation } from '@/hooks/manufacturers/useDeleteManufacturerMutation';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 function ManufacturersPageContent() {
-  const { queryState, setPage, setLimit, setSearch } = useDataTable();
-  
+  const {
+    queryState,
+    isPending,
+    setPage,
+    setLimit,
+    setSearch,
+    setFilter,
+    toggleSort,
+    resetFilters,
+  } = useDataTable();
+
   const [selectedManufacturer, setSelectedManufacturer] = useState<ManufacturerDto | null>(null);
   const [editingManufacturerId, setEditingManufacturerId] = useState<string | null>(null);
   const [deletingManufacturer, setDeletingManufacturer] = useState<ManufacturerDto | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
-  const [status, setStatus] = useState<string>('all');
+  const statusFilter = (queryState.status as string) || 'all';
 
-  // ── Queries ──────────────────────────────────────────────────
-  const { data: response, isLoading, isError, error } = useManufacturersQuery({
-    ...queryState,
-    status: status !== 'all' ? status : undefined,
-  });
-  
+  const { data: response, isLoading, isFetching, isError, error, refetch } = useManufacturersQuery(
+    queryState
+  );
   const { mutate: deleteManufacturer, isPending: isDeleting } = useDeleteManufacturerMutation();
 
-  // ── Columns ──────────────────────────────────────────────────
-  const columns = getManufacturersColumns({
-    onViewDetails: (manufacturer) => setSelectedManufacturer(manufacturer),
-    onEdit: (manufacturer) => setEditingManufacturerId(manufacturer.id),
-    onDelete: (manufacturer) => setDeletingManufacturer(manufacturer),
-  });
+  const columns = useMemo(
+    () =>
+      getManufacturersColumns({
+        onViewDetails: (manufacturer) => setSelectedManufacturer(manufacturer),
+        onEdit: (manufacturer) => setEditingManufacturerId(manufacturer.id),
+        onDelete: (manufacturer) => setDeletingManufacturer(manufacturer),
+        sortBy: queryState.sortBy || 'created_at',
+        sortOrder: queryState.sortOrder || 'desc',
+        onSort: (field) => toggleSort(field, field === 'company_name' ? 'asc' : 'desc'),
+      }),
+    [queryState.sortBy, queryState.sortOrder, toggleSort]
+  );
+
+  const hasActiveFilters = Boolean(
+    queryState.search || queryState.status || queryState.sortBy || queryState.sortOrder
+  );
+
+  const statusLabel =
+    statusFilter === 'active'
+      ? 'Active'
+      : statusFilter === 'inactive'
+        ? 'Inactive'
+        : 'All Status';
 
   return (
     <AppLayout>
       <div className="space-y-6">
-        {/* Page Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Manufacturers</h1>
             <p className="text-sm text-muted-foreground mt-1">
               Manage and view registered manufacturers.
             </p>
           </div>
-          <Button onClick={() => setIsCreateOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
+          <Button size="sm" onClick={() => setIsCreateOpen(true)}>
+            <Plus className="mr-1.5 h-4 w-4" />
             Create Manufacturer
           </Button>
         </div>
 
-        {/* Toolbar: Search & Filter */}
-        <ManufacturerFilters
-          searchQuery={queryState.search || ''}
-          onSearchChange={setSearch}
-          statusFilter={status}
-          onStatusChange={setStatus}
-        />
-
-        {/* DataTable */}
         <DataTable
-          columns={columns ?? []}
+          columns={columns}
           data={response}
-          isLoading={isLoading}
+          isLoading={isLoading || isPending}
+          isFetching={isFetching}
           isError={isError}
           error={error as Error | null}
+          onRetry={refetch}
+          onRefresh={refetch}
+          searchQuery={queryState.search || ''}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search company, contact, phone, email..."
+          filters={
+            <Select
+              value={statusFilter}
+              onValueChange={(val) =>
+                setFilter('status', !val || val === 'all' ? undefined : val)
+              }
+            >
+              <SelectTrigger className="h-9 w-[160px] bg-background">
+                <SelectValue placeholder="All Status">{statusLabel}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="inactive">Inactive</SelectItem>
+              </SelectContent>
+            </Select>
+          }
+          hasActiveFilters={hasActiveFilters}
+          onResetFilters={() => resetFilters()}
           onPageChange={setPage}
           onLimitChange={setLimit}
         />
 
-        {/* Details Drawer */}
         <ManufacturerDetailsDrawer
           manufacturerId={selectedManufacturer?.id}
           isOpen={!!selectedManufacturer}
           onClose={() => setSelectedManufacturer(null)}
         />
 
-        {/* Create Drawer */}
         <CreateManufacturerDrawer
           isOpen={isCreateOpen}
           onClose={() => setIsCreateOpen(false)}
         />
 
-        {/* Edit Drawer */}
         <EditManufacturerDrawer
           manufacturerId={editingManufacturerId}
           isOpen={!!editingManufacturerId}
           onClose={() => setEditingManufacturerId(null)}
         />
 
-        {/* Delete Confirmation */}
         <ConfirmDialog
           open={!!deletingManufacturer}
           onOpenChange={(open) => !open && setDeletingManufacturer(null)}
           title="Delete Manufacturer"
-          description="Are you sure you want to delete this manufacturer? This action will remove the manufacturer and associated user account from active records."
+          description={`Are you sure you want to delete "${deletingManufacturer?.company_name}"? This action will remove the manufacturer and associated user account from active records.`}
           confirmLabel="Delete"
           intent="destructive"
           isLoading={isDeleting}
@@ -121,16 +163,20 @@ function ManufacturersPageContent() {
 
 export default function ManufacturersPage() {
   return (
-    <Suspense fallback={
-      <AppLayout>
-        <div className="space-y-4 p-6">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-64 w-full rounded-lg" />
-        </div>
-      </AppLayout>
-    }>
-      <ManufacturersPageContent />
-    </Suspense>
+    <RoleGuard allowedRoles={PERMISSIONS.MANUFACTURERS_VIEW}>
+      <Suspense
+        fallback={
+          <AppLayout>
+            <div className="space-y-4 p-6">
+              <Skeleton className="h-8 w-48" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-64 w-full rounded-lg" />
+            </div>
+          </AppLayout>
+        }
+      >
+        <ManufacturersPageContent />
+      </Suspense>
+    </RoleGuard>
   );
 }

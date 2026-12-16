@@ -27,7 +27,10 @@ interface EditProductDrawerProps {
 
 export function EditProductDrawer({ open, onOpenChange, product }: EditProductDrawerProps) {
   const updateMutation = useUpdateProductMutation();
-  const { data: categoriesResponse, isLoading: isCategoriesLoading } = useGetCategories({ limit: 1000 });
+  const { data: categoriesResponse, isLoading: isCategoriesLoading } = useGetCategories(
+    { limit: 1000 },
+    { enabled: open }
+  );
   const categories = categoriesResponse?.data ?? [];
 
   const uploadMutation = useUploadProductImageMutation();

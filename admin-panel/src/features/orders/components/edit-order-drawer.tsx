@@ -52,7 +52,7 @@ export function EditOrderDrawer({ orderId, isOpen, onClose }: EditOrderDrawerPro
   const isManufacturerAdmin = user?.role === 'MANUFACTURER_ADMIN';
   const isDistributorAdmin = user?.role === 'DISTRIBUTOR_ADMIN';
 
-  const { data: distProfileResp } = useDistributorProfileQuery(isDistributorAdmin);
+  const { data: distProfileResp } = useDistributorProfileQuery(isOpen && isDistributorAdmin);
   const distProfile = distProfileResp && typeof distProfileResp === 'object' && 'data' in distProfileResp ? (distProfileResp as any).data : distProfileResp;
   const isInternalDistributor = isDistributorAdmin && distProfile?.is_internal_distributor;
 
@@ -60,8 +60,14 @@ export function EditOrderDrawer({ orderId, isOpen, onClose }: EditOrderDrawerPro
   const canEditStandardDiscount = isPurchaseOrder ? isManufacturerAdmin : true;
   const canEditSpecialDiscount = isPurchaseOrder ? isManufacturerAdmin : (isManufacturerAdmin || isInternalDistributor);
 
-  const { data: mfrResponse, isLoading: mfrLoading } = useManufacturersQuery({ limit: 100 });
-  const { data: prodResponse, isLoading: prodLoading } = useProductsQuery({ limit: 100 });
+  const { data: mfrResponse, isLoading: mfrLoading } = useManufacturersQuery(
+    { limit: 100 },
+    { enabled: isOpen && user?.role === 'SUPER_ADMIN' }
+  );
+  const { data: prodResponse, isLoading: prodLoading } = useProductsQuery(
+    { limit: 100 },
+    { enabled: isOpen }
+  );
   const manufacturers = mfrResponse?.data || [];
   const allProducts = prodResponse?.data || [];
 

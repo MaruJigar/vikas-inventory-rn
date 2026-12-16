@@ -1,232 +1,301 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { RoleGuard } from '@/components/auth/RoleGuard';
 import { PERMISSIONS } from '@/config/permissions';
+import { DataTable } from '@/components/data-table/DataTable';
+import { useDataTable } from '@/hooks/table/useDataTable';
+import { useDebounce } from '@/hooks/useDebounce';
 import { useAuditLogsQuery } from '@/features/audit-logs/hooks';
 import { auditLogsService } from '@/features/audit-logs/services';
+import { getAuditLogsColumns } from '@/features/audit-logs/audit-logs-columns';
+import { AuditLogDto } from '@/features/audit-logs/types';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { formatDate } from '@/lib/utils';
-import { Download, RefreshCw, Search, ShieldCheck } from 'lucide-react';
+import { Download, ShieldCheck } from 'lucide-react';
+import toast from 'react-hot-toast';
 
-export default function AuditLogsPage() {
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState('');
-  const [action, setAction] = useState('');
-  const [entityType, setEntityType] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+function AuditLogsContent() {
+  const {
+    queryState,
+    isPending,
+    setPage,
+    setLimit,
+    setSearch,
+    setFilter,
+    toggleSort,
+    resetFilters,
+  } = useDataTable();
 
-  const queryParams = {
-    page,
-    limit: 20,
-    ...(search ? { search } : {}),
-    ...(action ? { action } : {}),
-    ...(entityType ? { entity_type: entityType } : {}),
-    ...(startDate ? { startDate } : {}),
-    ...(endDate ? { endDate } : {}),
-  };
+  const [localAction, setLocalAction] = useState((queryState.action as string) || '');
+  const [localEntityType, setLocalEntityType] = useState((queryState.entity_type as string) || '');
+  const [localIp, setLocalIp] = useState((queryState.ip_address as string) || '');
+  const [selectedLog, setSelectedLog] = useState<AuditLogDto | null>(null);
+  const [exporting, setExporting] = useState(false);
 
-  const { data, isLoading, isError, refetch } = useAuditLogsQuery(queryParams);
+  const debouncedAction = useDebounce(localAction, 350);
+  const debouncedEntityType = useDebounce(localEntityType, 350);
+  const debouncedIp = useDebounce(localIp, 350);
+
+  useEffect(() => {
+    setLocalAction((queryState.action as string) || '');
+  }, [queryState.action]);
+
+  useEffect(() => {
+    setLocalEntityType((queryState.entity_type as string) || '');
+  }, [queryState.entity_type]);
+
+  useEffect(() => {
+    setLocalIp((queryState.ip_address as string) || '');
+  }, [queryState.ip_address]);
+
+  useEffect(() => {
+    const next = debouncedAction.trim() || undefined;
+    if (next !== (queryState.action as string | undefined)) {
+      setFilter('action', next);
+    }
+  }, [debouncedAction, queryState.action, setFilter]);
+
+  useEffect(() => {
+    const next = debouncedEntityType.trim() || undefined;
+    if (next !== (queryState.entity_type as string | undefined)) {
+      setFilter('entity_type', next);
+    }
+  }, [debouncedEntityType, queryState.entity_type, setFilter]);
+
+  useEffect(() => {
+    const next = debouncedIp.trim() || undefined;
+    if (next !== (queryState.ip_address as string | undefined)) {
+      setFilter('ip_address', next);
+    }
+  }, [debouncedIp, queryState.ip_address, setFilter]);
+
+  const apiParams = useMemo(() => {
+    const startDate =
+      typeof queryState.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(queryState.startDate)
+        ? new Date(`${queryState.startDate}T00:00:00.000+05:30`).toISOString()
+        : undefined;
+    const endDate =
+      typeof queryState.endDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(queryState.endDate)
+        ? new Date(`${queryState.endDate}T23:59:59.999+05:30`).toISOString()
+        : undefined;
+
+    return {
+      page: queryState.page || 1,
+      limit: queryState.limit || 20,
+      ...(queryState.search ? { search: queryState.search } : {}),
+      ...(queryState.action ? { action: String(queryState.action) } : {}),
+      ...(queryState.entity_type ? { entity_type: String(queryState.entity_type) } : {}),
+      ...(queryState.ip_address ? { ip_address: String(queryState.ip_address) } : {}),
+      ...(queryState.sortBy ? { sortBy: queryState.sortBy } : {}),
+      ...(queryState.sortOrder ? { sortOrder: queryState.sortOrder.toUpperCase() as 'ASC' | 'DESC' } : {}),
+      ...(startDate ? { startDate } : {}),
+      ...(endDate ? { endDate } : {}),
+    };
+  }, [queryState]);
+
+  const { data, isLoading, isFetching, isError, error, refetch } = useAuditLogsQuery(apiParams);
 
   const handleExport = async () => {
     try {
-      await auditLogsService.exportCsv(queryParams);
-    } catch (e) {
-      console.error('Export failed:', e);
+      setExporting(true);
+      await auditLogsService.exportCsv(apiParams);
+      toast.success('Audit logs exported successfully.');
+    } catch {
+      toast.error('Failed to export audit logs. Please try again.');
+    } finally {
+      setExporting(false);
     }
   };
 
-  return (
-    <RoleGuard allowedRoles={PERMISSIONS.AUDIT_LOGS_VIEW}>
-      <AppLayout>
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="w-6 h-6 text-indigo-600" />
-                <h1 className="text-2xl font-bold tracking-tight text-gray-900">
-                  System Audit & Security Logs
-                </h1>
-              </div>
-              <p className="text-sm text-gray-500 mt-1">
-                Report 1.1: Complete tamper-evident log of platform operations and security events.
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => refetch()}>
-                <RefreshCw className="w-4 h-4 mr-2" /> Refresh
-              </Button>
-              <Button variant="default" size="sm" onClick={handleExport} className="bg-slate-900 text-white">
-                <Download className="w-4 h-4 mr-2" /> Export CSV
-              </Button>
-            </div>
-          </div>
+  const columns = useMemo(
+    () =>
+      getAuditLogsColumns({
+        onViewDetails: (log) => setSelectedLog(log),
+        sortBy: queryState.sortBy || 'created_at',
+        sortOrder: queryState.sortOrder || 'desc',
+        onSort: (field) => toggleSort(field, field === 'created_at' ? 'desc' : 'asc'),
+      }),
+    [queryState.sortBy, queryState.sortOrder, toggleSort]
+  );
 
-          {/* Filter Bar */}
-          <div className="p-4 bg-white border rounded-lg shadow-sm grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
-            <div>
-              <label className="text-xs font-medium text-gray-500">Search</label>
-              <div className="relative mt-1">
-                <Search className="w-4 h-4 absolute left-2.5 top-2.5 text-gray-400" />
+  const hasActiveFilters = Boolean(
+    queryState.search ||
+      queryState.action ||
+      queryState.entity_type ||
+      queryState.ip_address ||
+      queryState.startDate ||
+      queryState.endDate ||
+      queryState.sortBy ||
+      queryState.sortOrder
+  );
+
+  return (
+    <AppLayout>
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-6 h-6 text-indigo-600" />
+              <h1 className="text-2xl font-bold tracking-tight">
+                System Audit &amp; Security Logs
+              </h1>
+            </div>
+            <p className="text-sm text-muted-foreground mt-1">
+              Report 1.1: Complete tamper-evident log of platform operations and security events.
+            </p>
+          </div>
+          <Button size="sm" onClick={handleExport} disabled={exporting || isLoading}>
+            <Download className="w-4 h-4 mr-1.5" />
+            {exporting ? 'Exporting...' : 'Export CSV'}
+          </Button>
+        </div>
+
+        <DataTable
+          columns={columns}
+          data={data as any}
+          isLoading={isLoading || isPending}
+          isFetching={isFetching}
+          isError={isError}
+          error={error as Error | null}
+          onRetry={refetch}
+          onRefresh={refetch}
+          searchQuery={queryState.search || ''}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search action, entity, IP..."
+          filters={
+            <>
+              <Input
+                placeholder="Action (e.g. CREATE, LOGIN)"
+                value={localAction}
+                onChange={(e) => setLocalAction(e.target.value)}
+                className="h-9 w-[170px] bg-background"
+                aria-label="Filter by action"
+              />
+              <Input
+                placeholder="Entity type (e.g. Order)"
+                value={localEntityType}
+                onChange={(e) => setLocalEntityType(e.target.value)}
+                className="h-9 w-[170px] bg-background"
+                aria-label="Filter by entity type"
+              />
+              <Input
+                placeholder="IP address"
+                value={localIp}
+                onChange={(e) => setLocalIp(e.target.value)}
+                className="h-9 w-[140px] bg-background font-mono text-xs"
+                aria-label="Filter by IP address"
+              />
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-muted-foreground">From:</span>
                 <Input
-                  placeholder="Keyword..."
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setPage(1);
-                  }}
-                  className="pl-8 text-sm"
+                  type="date"
+                  aria-label="Start Date"
+                  value={(queryState.startDate as string) || ''}
+                  onChange={(e) => setFilter('startDate', e.target.value || undefined)}
+                  className="h-9 w-auto bg-background"
+                />
+                <span className="text-xs text-muted-foreground">To:</span>
+                <Input
+                  type="date"
+                  aria-label="End Date"
+                  value={(queryState.endDate as string) || ''}
+                  onChange={(e) => setFilter('endDate', e.target.value || undefined)}
+                  className="h-9 w-auto bg-background"
                 />
               </div>
-            </div>
-            <div>
-              <label className="text-xs font-medium text-gray-500">Action</label>
-              <Input
-                placeholder="e.g. CREATE, LOGIN"
-                value={action}
-                onChange={(e) => {
-                  setAction(e.target.value);
-                  setPage(1);
-                }}
-                className="mt-1 text-sm"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-gray-500">Entity Type</label>
-              <Input
-                placeholder="e.g. Order, Shop"
-                value={entityType}
-                onChange={(e) => {
-                  setEntityType(e.target.value);
-                  setPage(1);
-                }}
-                className="mt-1 text-sm"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-gray-500">Start Date</label>
-              <Input
-                type="date"
-                value={startDate}
-                onChange={(e) => {
-                  setStartDate(e.target.value);
-                  setPage(1);
-                }}
-                className="mt-1 text-sm"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-gray-500">End Date</label>
-              <Input
-                type="date"
-                value={endDate}
-                onChange={(e) => {
-                  setEndDate(e.target.value);
-                  setPage(1);
-                }}
-                className="mt-1 text-sm"
-              />
-            </div>
-          </div>
+            </>
+          }
+          hasActiveFilters={hasActiveFilters}
+          onResetFilters={() => {
+            setLocalAction('');
+            setLocalEntityType('');
+            setLocalIp('');
+            resetFilters();
+          }}
+          onPageChange={setPage}
+          onLimitChange={setLimit}
+        />
 
-          {/* Log Table */}
-          <div className="bg-white border rounded-lg shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-gray-50 border-b text-gray-700 font-medium">
-                  <tr>
-                    <th className="p-3">Timestamp (IST)</th>
-                    <th className="p-3">Action</th>
-                    <th className="p-3">Entity Type</th>
-                    <th className="p-3">Entity ID</th>
-                    <th className="p-3">Actor User ID</th>
-                    <th className="p-3">Actor Role</th>
-                    <th className="p-3">IP Address</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {isLoading ? (
-                    <tr>
-                      <td colSpan={7} className="p-8 text-center text-gray-500">
-                        Loading audit logs...
-                      </td>
-                    </tr>
-                  ) : isError ? (
-                    <tr>
-                      <td colSpan={7} className="p-8 text-center text-red-500">
-                        Failed to load audit logs. Please try again.
-                      </td>
-                    </tr>
-                  ) : !data?.data || data.data.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="p-8 text-center text-gray-400">
-                        No audit logs found matching criteria.
-                      </td>
-                    </tr>
-                  ) : (
-                    data.data.map((log) => (
-                      <tr key={log.id} className="hover:bg-gray-50 transition-colors">
-                        <td className="p-3 whitespace-nowrap text-xs font-mono text-gray-600">
-                          {formatDate(log.created_at)}
-                        </td>
-                        <td className="p-3">
-                          <span className="inline-block px-2 py-0.5 rounded text-xs font-semibold bg-blue-50 text-blue-700">
-                            {log.action}
-                          </span>
-                        </td>
-                        <td className="p-3 text-gray-800">{log.entity_type}</td>
-                        <td className="p-3 text-xs font-mono text-gray-500 truncate max-w-[120px]" title={log.entity_id || ''}>
-                          {log.entity_id || '—'}
-                        </td>
-                        <td className="p-3 text-xs font-mono text-gray-500 truncate max-w-[120px]" title={log.actor_user_id || ''}>
-                          {log.actor_user_id || 'SYSTEM'}
-                        </td>
-                        <td className="p-3 text-xs text-gray-600">
-                          {log.actor_role || '—'}
-                        </td>
-                        <td className="p-3 text-xs font-mono text-gray-500">
-                          {log.ip_address || '—'}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Pagination Controls */}
-            {data && data.totalPages > 1 && (
-              <div className="p-4 border-t flex items-center justify-between">
-                <span className="text-xs text-gray-500">
-                  Showing page {data.page} of {data.totalPages} ({data.total} total events)
-                </span>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page <= 1}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  >
-                    Previous
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page >= data.totalPages}
-                    onClick={() => setPage((p) => p + 1)}
-                  >
-                    Next
-                  </Button>
+        <Dialog open={!!selectedLog} onOpenChange={(open) => !open && setSelectedLog(null)}>
+          <DialogContent className="max-w-lg" showCloseButton>
+            <DialogHeader>
+              <DialogTitle>Audit Event Details</DialogTitle>
+              <DialogDescription>
+                {selectedLog ? `${selectedLog.action} • ${selectedLog.entity_type}` : ''}
+              </DialogDescription>
+            </DialogHeader>
+            {selectedLog && (
+              <div className="space-y-3 text-sm">
+                <div className="grid grid-cols-2 gap-3 rounded-lg border p-3 bg-muted/30">
+                  <div>
+                    <div className="text-xs text-muted-foreground">Timestamp (IST)</div>
+                    <div className="font-mono text-xs mt-0.5">{formatDate(selectedLog.created_at)}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-muted-foreground">Actor Role</div>
+                    <div className="font-medium mt-0.5">{selectedLog.actor_role || '—'}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-muted-foreground">Entity ID</div>
+                    <div className="font-mono text-xs break-all mt-0.5">{selectedLog.entity_id || '—'}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-muted-foreground">IP Address</div>
+                    <div className="font-mono text-xs mt-0.5">{selectedLog.ip_address || '—'}</div>
+                  </div>
                 </div>
+                {selectedLog.user_agent && (
+                  <div>
+                    <div className="text-xs font-medium text-muted-foreground mb-1">User Agent</div>
+                    <div className="text-xs font-mono rounded-md border p-2 bg-muted/20 break-all">
+                      {selectedLog.user_agent}
+                    </div>
+                  </div>
+                )}
+                {selectedLog.metadata && (
+                  <div>
+                    <div className="text-xs font-medium text-muted-foreground mb-1">Metadata</div>
+                    <pre className="text-xs font-mono rounded-md border p-3 bg-muted/20 overflow-x-auto max-h-60">
+                      {JSON.stringify(selectedLog.metadata, null, 2)}
+                    </pre>
+                  </div>
+                )}
               </div>
             )}
-          </div>
-        </div>
-      </AppLayout>
-    </RoleGuard>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </AppLayout>
   );
 }
 
+export default function AuditLogsPage() {
+  return (
+    <RoleGuard allowedRoles={PERMISSIONS.AUDIT_LOGS_VIEW}>
+      <Suspense
+        fallback={
+          <AppLayout>
+            <div className="space-y-4 p-6">
+              <Skeleton className="h-8 w-48" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-64 w-full rounded-lg" />
+            </div>
+          </AppLayout>
+        }
+      >
+        <AuditLogsContent />
+      </Suspense>
+    </RoleGuard>
+  );
+}

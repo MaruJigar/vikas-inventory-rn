@@ -1,37 +1,194 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { ColumnDef } from '@tanstack/react-table';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { RoleGuard } from '@/components/auth/RoleGuard';
 import { PERMISSIONS } from '@/config/permissions';
-import { analyticsService } from '@/services/analytics.service';
-import { ArrowLeft, Server, RefreshCw, CheckCircle2, AlertOctagon, Clock, Activity } from 'lucide-react';
+import { useBackgroundJobsQuery } from '@/hooks/analytics/useReportQueries';
+import {
+  ArrowLeft,
+  Server,
+  RefreshCw,
+  CheckCircle2,
+  AlertOctagon,
+  Clock,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { ReportExportButton } from '@/components/reporting/ReportExportButton';
+import { DataTable } from '@/components/data-table/DataTable';
+import { DataTableColumnHeader } from '@/components/data-table/DataTableColumnHeader';
 import { formatDate } from '@/lib/utils';
 
+interface JobBreakdownRow {
+  jobType: string;
+  count: number;
+  completedCount?: number;
+  failedCount?: number;
+  avgDurationSeconds?: number;
+}
+
+interface BackgroundJobRow {
+  id: string;
+  jobType: string;
+  status: string;
+  attempts: number;
+  failedAt?: string;
+  createdAt?: string;
+  errorMessage?: string;
+}
+
 export default function BackgroundJobsPage() {
-  const [data, setData] = useState<any>(null);
-  const [loading, setLoading] = useState(false);
+  const { data, isLoading, isFetching, isError, error, refetch } = useBackgroundJobsQuery({
+    limit: 100,
+  });
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
 
-  const fetchJobs = async () => {
-    setLoading(true);
-    try {
-      const res = await analyticsService.getJobPerformance();
-      setData(res?.data || res);
-    } catch (err) {
-      console.error('Failed to fetch job performance:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const rawSummary = data?.summary || {};
+  const totalJobs = Number(rawSummary.totalJobs || 0);
+  const completedJobs = Number(rawSummary.completed ?? rawSummary.completedJobs ?? 0);
+  const failedJobs = Number(rawSummary.failed ?? rawSummary.failedJobs ?? 0);
+  const pendingJobs = Number(rawSummary.pending ?? rawSummary.pendingJobs ?? 0);
+  const processingJobs = Number(rawSummary.processing ?? rawSummary.processingJobs ?? 0);
+  const avgDurationSeconds = Number(
+    rawSummary.averageDurationSeconds ?? rawSummary.avgExecutionDurationSeconds ?? 0
+  );
+  const successRate =
+    rawSummary.successRatePercentage ??
+    (totalJobs > 0 ? Math.round((completedJobs / totalJobs) * 100) : 0);
 
-  useEffect(() => {
-    fetchJobs();
-  }, []);
+  const breakdownRows = useMemo<JobBreakdownRow[]>(() => {
+    const rawList = Array.isArray(data?.typeBreakdown)
+      ? data.typeBreakdown
+      : Array.isArray(data?.jobTypeDistribution)
+        ? data.jobTypeDistribution
+        : [];
+    return rawList.map((item: Record<string, unknown>) => ({
+      jobType: String(item.jobType || item.job_type || 'UNKNOWN'),
+      count: Number(item.totalCount ?? item.count ?? 0),
+      completedCount: item.completedCount !== undefined ? Number(item.completedCount) : undefined,
+      failedCount: item.failedCount !== undefined ? Number(item.failedCount) : undefined,
+      avgDurationSeconds:
+        item.avgDurationSeconds !== undefined ? Number(item.avgDurationSeconds) : undefined,
+    }));
+  }, [data]);
 
-  const summary = data?.summary || {};
+  const jobRows = useMemo<BackgroundJobRow[]>(() => {
+    const source = Array.isArray(data?.data)
+      ? data.data
+      : Array.isArray(data?.recentFailures)
+        ? data.recentFailures
+        : [];
+    return source.map((j: Record<string, unknown>) => ({
+      id: String(j.id ?? ''),
+      jobType: String(j.jobType || j.job_type || 'UNKNOWN'),
+      status: String(j.status || (j.failedAt ? 'FAILED' : 'COMPLETED')),
+      attempts: Number(j.attempts ?? 0),
+      failedAt: (j.failedAt || j.completed_at || j.updated_at || j.created_at) as string | undefined,
+      createdAt: j.created_at as string | undefined,
+      errorMessage: String(j.errorMessage || j.error_message || ''),
+    }));
+  }, [data]);
+
+  const filteredJobRows = useMemo(() => {
+    if (statusFilter === 'ALL') return jobRows;
+    return jobRows.filter((j) => j.status === statusFilter);
+  }, [jobRows, statusFilter]);
+
+  const breakdownColumns = useMemo<ColumnDef<JobBreakdownRow>[]>(
+    () => [
+      {
+        accessorKey: 'jobType',
+        header: ({ column }) => <DataTableColumnHeader title="Job Type" column={column} />,
+        cell: ({ row }) => (
+          <span className="font-mono font-medium text-xs">{row.original.jobType}</span>
+        ),
+      },
+      {
+        accessorKey: 'count',
+        header: ({ column }) => <DataTableColumnHeader title="Total Enqueued" column={column} align="right" />,
+        cell: ({ row }) => <div className="text-right font-semibold">{row.original.count}</div>,
+      },
+    ],
+    []
+  );
+
+  const jobColumns = useMemo<ColumnDef<BackgroundJobRow>[]>(
+    () => [
+      {
+        accessorKey: 'id',
+        header: 'Job ID',
+        cell: ({ row }) => (
+          <span className="font-mono text-xs text-muted-foreground truncate block max-w-[110px]" title={row.original.id}>
+            {row.original.id}
+          </span>
+        ),
+      },
+      {
+        accessorKey: 'jobType',
+        header: ({ column }) => <DataTableColumnHeader title="Job Type" column={column} />,
+        cell: ({ row }) => (
+          <span className="font-mono text-xs font-semibold">{row.original.jobType}</span>
+        ),
+      },
+      {
+        accessorKey: 'status',
+        header: ({ column }) => <DataTableColumnHeader title="Status" column={column} />,
+        cell: ({ row }) => {
+          const s = row.original.status;
+          const cls =
+            s === 'COMPLETED'
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              : s === 'FAILED'
+                ? 'bg-red-50 text-red-700 border-red-200'
+                : s === 'PROCESSING'
+                  ? 'bg-blue-50 text-blue-700 border-blue-200'
+                  : 'bg-amber-50 text-amber-700 border-amber-200';
+          return (
+            <Badge variant="outline" className={cls}>
+              {s}
+            </Badge>
+          );
+        },
+      },
+      {
+        accessorKey: 'attempts',
+        header: ({ column }) => <DataTableColumnHeader title="Attempts" column={column} align="right" />,
+        cell: ({ row }) => <div className="text-right text-xs">{row.original.attempts}</div>,
+      },
+      {
+        accessorKey: 'failedAt',
+        header: ({ column }) => <DataTableColumnHeader title="Timestamp (IST)" column={column} />,
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground whitespace-nowrap">
+            {formatDate(row.original.failedAt)}
+          </span>
+        ),
+      },
+      {
+        accessorKey: 'errorMessage',
+        header: 'Error / Trace',
+        cell: ({ row }) => (
+          <span
+            className="text-xs font-mono text-destructive block max-w-[320px] truncate"
+            title={row.original.errorMessage || undefined}
+          >
+            {row.original.errorMessage || '—'}
+          </span>
+        ),
+      },
+    ],
+    []
+  );
 
   return (
     <RoleGuard allowedRoles={PERMISSIONS.MANUFACTURERS_VIEW}>
@@ -39,162 +196,138 @@ export default function BackgroundJobsPage() {
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-center space-x-4">
-              <Link href="/analytics" className="text-gray-500 hover:text-gray-900 transition-colors">
+              <Link href="/analytics" className="text-muted-foreground hover:text-foreground transition-colors">
                 <ArrowLeft className="w-5 h-5" />
               </Link>
               <div>
                 <div className="flex items-center gap-2">
                   <Server className="w-6 h-6 text-rose-600" />
-                  <h1 className="text-2xl font-bold tracking-tight text-gray-900">
-                    Background Job Performance & Queue Health
+                  <h1 className="text-2xl font-bold tracking-tight">
+                    Background Job Performance &amp; Queue Health
                   </h1>
                 </div>
-                <p className="text-sm text-gray-500 mt-1">
-                  Report 1.5: Database-backed asynchronous jobs, latency, retry distribution, and recent failures.
+                <p className="text-sm text-muted-foreground mt-1">
+                  Report 1.5: Database-backed asynchronous jobs, latency, retry distribution, and job traces.
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={fetchJobs} disabled={loading}>
-                <RefreshCw className="w-4 h-4 mr-2" /> Refresh
+              <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
+                <RefreshCw className={`w-4 h-4 mr-1.5 ${isFetching ? 'animate-spin' : ''}`} />
+                Refresh
               </Button>
               <ReportExportButton
-                data={data?.typeBreakdown || []}
+                data={breakdownRows}
                 columns={[
-                  { header: 'Job Type', accessor: (r: any) => r.jobType },
-                  { header: 'Total Enqueued', accessor: (r: any) => r.totalCount },
-                  { header: 'Completed Count', accessor: (r: any) => r.completedCount },
-                  { header: 'Failed Count', accessor: (r: any) => r.failedCount },
-                  { header: 'Avg Latency (Seconds)', accessor: (r: any) => r.avgDurationSeconds },
+                  { header: 'Job Type', accessor: (r) => r.jobType },
+                  { header: 'Total Enqueued', accessor: (r) => r.count },
                 ]}
                 filename={'background-jobs-performance-' + new Date().toISOString().split('T')[0]}
-                disabled={loading || !data?.typeBreakdown?.length}
+                disabled={isLoading || breakdownRows.length === 0}
                 label="Export Metrics CSV"
               />
             </div>
           </div>
 
-          {/* Metric Overview Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            <div className="p-4 bg-white border rounded-lg shadow-sm">
-              <div className="text-xs text-gray-500 font-medium uppercase">Total Jobs Enqueued</div>
-              <div className="text-2xl font-bold text-gray-900 mt-1">{summary.totalJobs || 0}</div>
-              <div className="text-xs text-gray-400 mt-1">Lifecycle count</div>
+            <div className="p-4 bg-card border rounded-lg shadow-xs">
+              <div className="text-xs text-muted-foreground font-medium uppercase">Total Jobs Enqueued</div>
+              <div className="text-2xl font-bold mt-1">{totalJobs}</div>
+              <div className="text-xs text-muted-foreground mt-1">Lifecycle count</div>
             </div>
 
-            <div className="p-4 bg-white border rounded-lg shadow-sm">
-              <div className="text-xs text-gray-500 font-medium uppercase">Completed Jobs</div>
-              <div className="text-2xl font-bold text-emerald-600 mt-1">{summary.completedJobs || 0}</div>
+            <div className="p-4 bg-card border rounded-lg shadow-xs">
+              <div className="text-xs text-muted-foreground font-medium uppercase">Completed Jobs</div>
+              <div className="text-2xl font-bold text-emerald-600 mt-1">{completedJobs}</div>
               <div className="text-xs text-emerald-600 mt-1 flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5" /> {summary.successRatePercentage || 0}% success rate
+                <CheckCircle2 className="w-3.5 h-3.5" /> {successRate}% success rate
               </div>
             </div>
 
-            <div className="p-4 bg-white border rounded-lg shadow-sm">
-              <div className="text-xs text-gray-500 font-medium uppercase">Failed Jobs</div>
-              <div className="text-2xl font-bold text-rose-600 mt-1">{summary.failedJobs || 0}</div>
+            <div className="p-4 bg-card border rounded-lg shadow-xs">
+              <div className="text-xs text-muted-foreground font-medium uppercase">Failed Jobs</div>
+              <div className="text-2xl font-bold text-rose-600 mt-1">{failedJobs}</div>
               <div className="text-xs text-rose-600 mt-1 flex items-center gap-1">
                 <AlertOctagon className="w-3.5 h-3.5" /> Requires attention
               </div>
             </div>
 
-            <div className="p-4 bg-white border rounded-lg shadow-sm">
-              <div className="text-xs text-gray-500 font-medium uppercase">Pending / In Flight</div>
+            <div className="p-4 bg-card border rounded-lg shadow-xs">
+              <div className="text-xs text-muted-foreground font-medium uppercase">Pending / In Flight</div>
               <div className="text-2xl font-bold text-amber-600 mt-1">
-                {(summary.pendingJobs || 0) + (summary.processingJobs || 0)}
+                {pendingJobs + processingJobs}
               </div>
-              <div className="text-xs text-gray-400 mt-1">
-                {summary.processingJobs || 0} active workers
+              <div className="text-xs text-muted-foreground mt-1">
+                {processingJobs} active workers
               </div>
             </div>
 
-            <div className="p-4 bg-white border rounded-lg shadow-sm">
-              <div className="text-xs text-gray-500 font-medium uppercase">Avg Execution Latency</div>
+            <div className="p-4 bg-card border rounded-lg shadow-xs">
+              <div className="text-xs text-muted-foreground font-medium uppercase">Avg Execution Latency</div>
               <div className="text-2xl font-bold text-indigo-600 mt-1">
-                {summary.avgExecutionDurationSeconds || 0}s
+                {avgDurationSeconds}s
               </div>
-              <div className="text-xs text-gray-400 mt-1 flex items-center gap-1">
+              <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5" /> Execution duration
               </div>
             </div>
           </div>
 
-          {/* Job Type Breakdown */}
-          {data?.typeBreakdown && data.typeBreakdown.length > 0 && (
-            <div className="bg-white border rounded-lg shadow-sm overflow-hidden">
-              <div className="p-4 border-b font-semibold text-gray-900 text-sm flex items-center gap-2">
-                <Activity className="w-4 h-4 text-blue-600" /> Job Type Performance Breakdown
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-gray-50 border-b text-gray-700 text-xs font-medium uppercase">
-                    <tr>
-                      <th className="p-3">Job Type</th>
-                      <th className="p-3">Total</th>
-                      <th className="p-3">Completed</th>
-                      <th className="p-3">Failed</th>
-                      <th className="p-3">Avg Duration</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    {data.typeBreakdown.map((t: any) => (
-                      <tr key={t.jobType} className="hover:bg-gray-50">
-                        <td className="p-3 font-mono font-medium text-xs text-slate-800">{t.jobType}</td>
-                        <td className="p-3 font-semibold text-gray-900">{t.totalCount}</td>
-                        <td className="p-3 text-emerald-600 font-medium">{t.completedCount}</td>
-                        <td className="p-3 text-rose-600 font-medium">{t.failedCount}</td>
-                        <td className="p-3 text-xs font-mono text-gray-600">{t.avgDurationSeconds}s</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
+          <div className="space-y-3">
+            <h2 className="text-sm font-semibold">Job Type Performance Breakdown</h2>
+            <DataTable
+              columns={breakdownColumns}
+              data={breakdownRows}
+              clientSide
+              isLoading={isLoading}
+              isFetching={isFetching}
+              isError={isError}
+              error={error as Error | null}
+              onRetry={refetch}
+              searchPlaceholder="Search job type..."
+              emptyMessage="No job types recorded."
+            />
+          </div>
 
-          {/* Recent Failures Table */}
-          <div className="bg-white border rounded-lg shadow-sm overflow-hidden">
-            <div className="p-4 border-b font-semibold text-gray-900 text-sm flex items-center gap-2">
-              <AlertOctagon className="w-4 h-4 text-rose-600" /> Recent Failed Job Traces
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-gray-50 border-b text-gray-700 text-xs font-medium uppercase">
-                  <tr>
-                    <th className="p-3">Job ID</th>
-                    <th className="p-3">Job Type</th>
-                    <th className="p-3">Attempts</th>
-                    <th className="p-3">Failed At (IST)</th>
-                    <th className="p-3">Error Message</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {!data?.recentFailures || data.recentFailures.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="p-6 text-center text-gray-400">
-                        Zero recent job failures. Pipeline healthy!
-                      </td>
-                    </tr>
-                  ) : (
-                    data.recentFailures.map((f: any) => (
-                      <tr key={f.id} className="hover:bg-gray-50">
-                        <td className="p-3 font-mono text-xs text-gray-500 truncate max-w-[100px]">{f.id}</td>
-                        <td className="p-3 font-mono text-xs font-semibold text-slate-800">{f.jobType}</td>
-                        <td className="p-3 text-xs text-gray-700">{f.attempts}</td>
-                        <td className="p-3 text-xs text-gray-500 whitespace-nowrap">{formatDate(f.failedAt)}</td>
-                        <td className="p-3 text-xs font-mono text-rose-600 max-w-[320px] truncate" title={f.errorMessage}>
-                          {f.errorMessage || 'Unknown Error'}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+          <div className="space-y-3">
+            <h2 className="text-sm font-semibold">Recent Job Executions &amp; Failures</h2>
+            <DataTable
+              columns={jobColumns}
+              data={filteredJobRows}
+              clientSide
+              isLoading={isLoading}
+              isFetching={isFetching}
+              isError={isError}
+              error={error as Error | null}
+              onRetry={refetch}
+              searchPlaceholder="Search job type, ID, or error..."
+              filters={
+                <Select
+                  value={statusFilter}
+                  onValueChange={(val) => setStatusFilter(val || 'ALL')}
+                >
+                  <SelectTrigger className="h-9 w-[160px] bg-background">
+                    <SelectValue placeholder="All Statuses">
+                      {statusFilter === 'ALL' ? 'All Statuses' : statusFilter}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">All Statuses</SelectItem>
+                    <SelectItem value="PENDING">PENDING</SelectItem>
+                    <SelectItem value="PROCESSING">PROCESSING</SelectItem>
+                    <SelectItem value="COMPLETED">COMPLETED</SelectItem>
+                    <SelectItem value="FAILED">FAILED</SelectItem>
+                  </SelectContent>
+                </Select>
+              }
+              hasActiveFilters={statusFilter !== 'ALL'}
+              onResetFilters={() => setStatusFilter('ALL')}
+              emptyMessage="No background jobs recorded."
+              emptySubMessage="Zero recent job executions match the current filter."
+            />
           </div>
         </div>
       </AppLayout>
     </RoleGuard>
   );
 }
-

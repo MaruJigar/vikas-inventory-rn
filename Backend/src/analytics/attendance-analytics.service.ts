@@ -222,13 +222,14 @@ export class AttendanceAnalyticsService {
       });
     }
 
-    if (query.search) {
-       // simple client side filter if search provided
-       const searchLower = query.search.toLowerCase();
-       // mutate salesmanData...
-    }
+    const searchLower = query.search?.trim().toLowerCase();
+    const filteredSalesmanData = searchLower
+      ? salesmanData.filter((row) =>
+          row.salesman?.full_name?.toLowerCase().includes(searchLower),
+        )
+      : salesmanData;
 
-    const paginatedData = salesmanData.slice(offset, offset + limit);
+    const paginatedData = filteredSalesmanData.slice(offset, offset + limit);
 
     return {
       date,
@@ -242,8 +243,11 @@ export class AttendanceAnalyticsService {
       },
       data: paginatedData,
       meta: {
-        page, limit, total: salesmanData.length, totalPages: Math.ceil(salesmanData.length / limit),
-        hasNextPage: offset + limit < salesmanData.length,
+        page,
+        limit,
+        total: filteredSalesmanData.length,
+        totalPages: Math.ceil(filteredSalesmanData.length / limit),
+        hasNextPage: offset + limit < filteredSalesmanData.length,
         hasPreviousPage: page > 1
       }
     };

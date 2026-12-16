@@ -27,13 +27,16 @@ export function YearView({ data, isLoading, year, onMonthClick }: Props) {
     );
   }
 
-  // Aggregate stats per month
+  // Aggregate stats per month using IST month formatting
   const monthStats = Array.from({ length: 12 }, (_, i) => ({
     monthIndex: i,
-    monthName: new Date(year, i, 1).toLocaleString('en-US', { month: 'long' }),
+    monthName: new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Kolkata',
+      month: 'long',
+    }).format(new Date(Date.UTC(year, i, 15))),
     present: 0,
     absent: 0,
-    visits: 0
+    visits: 0,
   }));
 
   data.forEach(salesman => {

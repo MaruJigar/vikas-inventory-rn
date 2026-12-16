@@ -86,6 +86,22 @@ export class ShopController {
     return this.shopService.getShops(req.user.userId, req.user.role, query);
   }
 
+  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @Get('duplicate-audit')
+  @ApiOperation({ summary: 'Get Shop Duplicate Detection Audit Logs' })
+  @ApiBearerAuth('bearer')
+  getDuplicateAudit(@Query() query: ListQueryDto) {
+    return this.duplicateDetectionService.getDuplicateAudit(query);
+  }
+
+  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @Get('verification-audit')
+  @ApiOperation({ summary: 'Get Shop Photo & Verification Audit' })
+  @ApiBearerAuth('bearer')
+  getVerificationAudit(@Query() query: VerificationAuditQueryDto) {
+    return this.shopService.getVerificationAudit(query);
+  }
+
   @Roles('SUPER_ADMIN', 'DISTRIBUTOR_ADMIN', 'SALESMAN')
   @Roles('SUPER_ADMIN', 'DISTRIBUTOR_ADMIN', 'SALESMAN')
   @Get(':id/order-history-card')

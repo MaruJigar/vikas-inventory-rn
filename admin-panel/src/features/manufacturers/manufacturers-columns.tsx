@@ -1,105 +1,119 @@
 import { ColumnDef } from '@tanstack/react-table';
 import { ManufacturerDto } from '@/types/api/manufacturer.types';
 import { formatDate } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
-import { Edit, Eye, Trash2 } from 'lucide-react';
 import { ManufacturerStatusBadge } from './components/ManufacturerStatusBadge';
+import { DataTableColumnHeader } from '@/components/data-table/DataTableColumnHeader';
+import { DataTableRowActions } from '@/components/data-table/DataTableRowActions';
 
 interface ManufacturersColumnsProps {
   onViewDetails: (manufacturer: ManufacturerDto) => void;
   onEdit: (manufacturer: ManufacturerDto) => void;
   onDelete: (manufacturer: ManufacturerDto) => void;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  onSort?: (field: string) => void;
 }
 
-export const getManufacturersColumns = ({ onViewDetails, onEdit, onDelete }: ManufacturersColumnsProps): ColumnDef<ManufacturerDto>[] => [
+export const getManufacturersColumns = ({
+  onViewDetails,
+  onEdit,
+  onDelete,
+  sortBy,
+  sortOrder,
+  onSort,
+}: ManufacturersColumnsProps): ColumnDef<ManufacturerDto>[] => [
   {
     accessorKey: 'company_name',
-    header: 'Company Name',
+    header: () => (
+      <DataTableColumnHeader
+        title="Company Name"
+        field="company_name"
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        onSort={onSort}
+      />
+    ),
     cell: ({ row }) => (
-      <div className="font-medium text-slate-900">{row.original.company_name}</div>
+      <div className="font-medium text-foreground">{row.original.company_name}</div>
     ),
   },
   {
     accessorKey: 'contact_person',
     header: 'Contact Person',
     cell: ({ row }) => (
-      <div className="text-slate-600">{row.original.contact_person || '-'}</div>
+      <div className="text-muted-foreground">{row.original.contact_person || '—'}</div>
     ),
   },
   {
     accessorKey: 'email',
     header: 'Email',
     cell: ({ row }) => (
-      <div className="text-slate-600">{row.original.email || '-'}</div>
+      <div className="text-muted-foreground">{row.original.email || '—'}</div>
     ),
   },
   {
     accessorKey: 'phone',
     header: 'Phone',
     cell: ({ row }) => (
-      <div className="text-slate-600">{row.original.phone || '-'}</div>
+      <div className="text-muted-foreground font-mono text-xs">{row.original.phone || '—'}</div>
+    ),
+  },
+  {
+    accessorKey: 'gst_number',
+    header: 'GST Number',
+    cell: ({ row }) => (
+      <div className="text-muted-foreground font-mono text-xs">{row.original.gst_number || '—'}</div>
     ),
   },
   {
     accessorKey: 'city',
     header: 'City',
     cell: ({ row }) => (
-      <div className="text-slate-600">{row.original.city || '-'}</div>
+      <div className="text-muted-foreground">{row.original.city || '—'}</div>
     ),
   },
   {
     accessorKey: 'state',
     header: 'State',
     cell: ({ row }) => (
-      <div className="text-slate-600">{row.original.state || '-'}</div>
+      <div className="text-muted-foreground">{row.original.state || '—'}</div>
     ),
   },
   {
     id: 'status',
     header: 'Status',
-    cell: ({ row }) => {
-      return <ManufacturerStatusBadge isActive={row.original.is_active} />;
-    },
+    cell: ({ row }) => <ManufacturerStatusBadge isActive={row.original.is_active} />,
   },
   {
     accessorKey: 'created_at',
-    header: 'Created Date',
+    header: () => (
+      <DataTableColumnHeader
+        title="Created Date"
+        field="created_at"
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        onSort={onSort}
+      />
+    ),
     cell: ({ row }) => (
-      <div className="text-slate-600 whitespace-nowrap">
+      <div className="text-muted-foreground whitespace-nowrap text-sm">
         {formatDate(row.original.created_at)}
       </div>
     ),
   },
   {
     id: 'actions',
+    enableHiding: false,
+    header: () => <div className="text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">Actions</div>,
     cell: ({ row }) => (
-      <div className="flex justify-end gap-2">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => onEdit(row.original)}
-        >
-          <Edit className="w-4 h-4 mr-2" />
-          Edit
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => onViewDetails(row.original)}
-        >
-          <Eye className="w-4 h-4 mr-2" />
-          View
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => onDelete(row.original)}
-          className="text-red-600 hover:text-red-700 hover:bg-red-50"
-        >
-          <Trash2 className="w-4 h-4 mr-2" />
-          Delete
-        </Button>
-      </div>
+      <DataTableRowActions
+        onView={() => onViewDetails(row.original)}
+        viewLabel="View manufacturer details"
+        onEdit={() => onEdit(row.original)}
+        editLabel="Edit manufacturer"
+        onDelete={() => onDelete(row.original)}
+        deleteLabel="Delete manufacturer"
+      />
     ),
   },
 ];

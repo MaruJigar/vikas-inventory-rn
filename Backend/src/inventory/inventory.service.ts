@@ -154,6 +154,15 @@ export class InventoryService {
       throw new ForbiddenException('Cannot view inventory');
     }
 
+    qb.leftJoinAndSelect('inv.product', 'product');
+
+    if (search && search.trim()) {
+      qb.andWhere(
+        '(product.name ILIKE :search OR product.sku ILIKE :search OR product.hsn_code ILIKE :search)',
+        { search: `%${search.trim()}%` },
+      );
+    }
+
     if (startDate)
       qb.andWhere('inv.created_at >= :startDate', {
         startDate: new Date(startDate),
@@ -162,8 +171,6 @@ export class InventoryService {
       qb.andWhere('inv.created_at <= :endDate', { endDate: new Date(endDate) });
 
     qb.orderBy(`inv.${effectiveSortField}`, effectiveSortOrder);
-
-    qb.leftJoinAndSelect('inv.product', 'product');
 
     const [data, total] = await qb.skip(skip).take(limit).getManyAndCount();
     const totalPages = Math.ceil(total / limit);

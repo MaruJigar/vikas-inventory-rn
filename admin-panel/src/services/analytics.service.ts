@@ -115,8 +115,6 @@ export const analyticsService = {
   // Retained Reporting APIs
   getAuditLogs: (params?: any) =>
     api.get<any>('/audit-logs', { params }).then((res) => res.data),
-  getPlatformGrowth: (params?: any) =>
-    api.get<any>('/analytics/platform-growth', { params }).then((res) => res.data),
   getDuplicateAudit: (params?: any) =>
     api.get<any>('/shops/duplicate-audit', { params }).then((res) => res.data),
   getVerificationAudit: (params?: any) =>

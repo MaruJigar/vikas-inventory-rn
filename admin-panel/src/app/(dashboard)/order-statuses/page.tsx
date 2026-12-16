@@ -9,11 +9,17 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
   useGetOrderStatuses,
   useUpdateOrderStatusMutation,
 } from '@/hooks/order-statuses/useOrderStatuses';
 import { getOrderStatusColumns } from '@/features/order-statuses/order-status-columns';
-import { OrderStatusFilters } from '@/features/order-statuses/OrderStatusFilters';
 import { CreateOrderStatusDrawer } from '@/features/order-statuses/components/CreateOrderStatusDrawer';
 import { EditOrderStatusDrawer } from '@/features/order-statuses/components/EditOrderStatusDrawer';
 import { OrderStatusDetailsDrawer } from '@/features/order-statuses/components/OrderStatusDetailsDrawer';
@@ -29,10 +35,10 @@ function OrderStatusesContent() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingStatus, setEditingStatus] = useState<OrderStatusDto | null>(null);
   const [viewingStatus, setViewingStatus] = useState<OrderStatusDto | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [activeFilter, setActiveFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [cancelFilter, setCancelFilter] = useState<'all' | 'yes' | 'no'>('all');
 
-  // ── Queries & Mutations ─────────────────────────────────────────────
-  const { data, isLoading, isError, error } = useGetOrderStatuses();
+  const { data, isLoading, isFetching, isError, error, refetch } = useGetOrderStatuses();
   const updateMutation = useUpdateOrderStatusMutation();
 
   const handleToggleActive = (status: OrderStatusDto) => {
@@ -43,56 +49,112 @@ function OrderStatusesContent() {
   };
 
   const filteredStatuses = useMemo(() => {
-    if (!data) return [];
-    if (!searchQuery.trim()) return data;
-    const query = searchQuery.toLowerCase();
-    return data.filter((s) => s.name.toLowerCase().includes(query));
-  }, [data, searchQuery]);
+    if (!Array.isArray(data)) return [];
+    return data.filter((s) => {
+      if (activeFilter === 'active' && !s.isactive) return false;
+      if (activeFilter === 'inactive' && s.isactive) return false;
+      if (cancelFilter === 'yes' && !s.can_cancel_order) return false;
+      if (cancelFilter === 'no' && s.can_cancel_order) return false;
+      return true;
+    });
+  }, [data, activeFilter, cancelFilter]);
 
-  const columns = getOrderStatusColumns({
-    onViewDetails: (status) => setViewingStatus(status),
-    onEdit: (status) => setEditingStatus(status),
-    onToggleActive: handleToggleActive,
-    canManage,
-  });
+  const columns = useMemo(
+    () =>
+      getOrderStatusColumns({
+        onViewDetails: (status) => setViewingStatus(status),
+        onEdit: (status) => setEditingStatus(status),
+        onToggleActive: handleToggleActive,
+        canManage,
+      }),
+    [canManage] // eslint-disable-line react-hooks/exhaustive-deps
+  );
+
+  const hasActiveFilters = activeFilter !== 'all' || cancelFilter !== 'all';
 
   return (
     <AppLayout>
       <div className="space-y-6">
-        {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              Order Statuses
-            </h1>
+            <h1 className="text-2xl font-bold tracking-tight">Order Statuses</h1>
             <p className="text-sm text-muted-foreground mt-1">
               Configure order lifecycle progression, sequence order, and flow attributes.
             </p>
           </div>
           {canManage && (
-            <Button onClick={() => setIsCreateOpen(true)} className="gap-2">
+            <Button size="sm" onClick={() => setIsCreateOpen(true)} className="gap-1.5">
               <Plus className="h-4 w-4" />
               Add Order Status
             </Button>
           )}
         </div>
 
-        {/* Filters */}
-        <OrderStatusFilters
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-        />
-
-        {/* Data Table */}
         <DataTable
           columns={columns}
-          data={{ data: filteredStatuses } as any}
+          data={filteredStatuses}
+          clientSide
           isLoading={isLoading}
+          isFetching={isFetching}
           isError={isError}
           error={error as Error}
+          onRetry={refetch}
+          onRefresh={refetch}
+          searchPlaceholder="Search order statuses..."
+          filters={
+            <>
+              <Select
+                value={activeFilter}
+                onValueChange={(val) =>
+                  setActiveFilter((val as 'all' | 'active' | 'inactive') || 'all')
+                }
+              >
+                <SelectTrigger className="h-9 w-[140px] bg-background">
+                  <SelectValue placeholder="All Status">
+                    {activeFilter === 'active'
+                      ? 'Active'
+                      : activeFilter === 'inactive'
+                        ? 'Inactive'
+                        : 'All Status'}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="inactive">Inactive</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Select
+                value={cancelFilter}
+                onValueChange={(val) =>
+                  setCancelFilter((val as 'all' | 'yes' | 'no') || 'all')
+                }
+              >
+                <SelectTrigger className="h-9 w-[150px] bg-background">
+                  <SelectValue placeholder="Can Cancel">
+                    {cancelFilter === 'yes'
+                      ? 'Cancellable: Yes'
+                      : cancelFilter === 'no'
+                        ? 'Cancellable: No'
+                        : 'Cancellable: All'}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Cancellable: All</SelectItem>
+                  <SelectItem value="yes">Cancellable: Yes</SelectItem>
+                  <SelectItem value="no">Cancellable: No</SelectItem>
+                </SelectContent>
+              </Select>
+            </>
+          }
+          hasActiveFilters={hasActiveFilters}
+          onResetFilters={() => {
+            setActiveFilter('all');
+            setCancelFilter('all');
+          }}
         />
 
-        {/* Drawers */}
         <CreateOrderStatusDrawer
           isOpen={isCreateOpen}
           onClose={() => setIsCreateOpen(false)}
