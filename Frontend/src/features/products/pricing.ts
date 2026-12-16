@@ -1,5 +1,16 @@
 import type { Product } from '@/types/product';
 
+/**
+ * Quantities are NOT capped to a business limit — order any amount, and the
+ * layout adapts to however long the resulting totals are.
+ *
+ * This bound exists only so the arithmetic stays exact: past
+ * Number.MAX_SAFE_INTEGER, JavaScript silently loses precision and totals stop
+ * adding up. 15 digits keeps every product of quantity × price well inside
+ * that, and no real order comes close.
+ */
+export const MAX_SAFE_QUANTITY = 999_999_999_999_999;
+
 /** Numeric DB columns arrive as strings over JSON — coerce safely. */
 export const toNum = (v: number | string | null | undefined): number => {
   const n = typeof v === 'string' ? parseFloat(v) : (v ?? 0);
@@ -16,6 +27,20 @@ export function availableUnits(product: Product): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
+/** Display name for a product's manufacturer, tolerant of the several fields the
+ * backend has used (`company_name` is canonical). Falls back to the free-text
+ * external name for distributor-created products. */
+export function manufacturerName(product: Product): string | undefined {
+  const m = product.manufacturer;
+  return (
+    m?.company_name ??
+    m?.business_name ??
+    m?.name ??
+    product.external_manufacturer_name ??
+    undefined
+  );
+}
+
 /** Per-unit distributor price (MRP less distributor + special discount, pre-GST). */
 export function distributorUnitPrice(product: Product): number {
   const mrp = toNum(product.mrp);
@@ -25,6 +50,16 @@ export function distributorUnitPrice(product: Product): number {
   return mrp * (1 - discountPct / 100);
 }
 
+/**
+ * Order-level discounts the salesman applies to the whole cart. Both are
+ * percentages; the backend applies them sequentially (special on the amount
+ * left after the standard discount) — see `computeCartTotals`.
+ */
+export interface OrderDiscount {
+  standardPercent: number;
+  specialPercent: number;
+}
+
 export interface CartLine {
   product: Product;
   qty: number;
@@ -32,41 +67,53 @@ export interface CartLine {
 
 export interface CartTotals {
   subtotal: number;
-  distributorDiscount: number;
-  additionalDiscount: number;
-  gst: number;
+  standardDiscount: number;
+  specialDiscount: number;
   finalPayable: number;
   itemCount: number;
 }
 
 /**
- * Distributor cart breakdown (PRD §9.2). GST is charged on MRP per the PRD
- * worked example. This is a client-side PREVIEW — the authoritative total is
- * computed by the backend at order placement.
+ * Cart total preview, mirroring the backend pricing
+ * (Backend/src/order/order.service.ts `createOrder`): gross = Σ(MRP × qty),
+ * then the order-level standard discount is taken off the gross, and the
+ * special discount is taken off what remains (sequential, NOT both on gross).
+ *
+ * NO GST term — neither create path adds one. `createOrder` stores
+ * `final = gross − standard − special`, and `createDistributorManufacturerOrder`
+ * stores plain gross (discounts forced to 0). GST only appears once the order is
+ * edited via `PATCH /orders/:id`, which is the manufacturer's side of a purchase
+ * order — so callers pass no discount at all for a PO.
+ *
+ * This is a client-side PREVIEW — the authoritative total comes from the
+ * backend at order placement.
  */
-export function computeCartTotals(lines: CartLine[]): CartTotals {
+export function computeCartTotals(
+  lines: CartLine[],
+  discount?: OrderDiscount,
+): CartTotals {
   let subtotal = 0;
-  let distributorDiscount = 0;
-  let additionalDiscount = 0;
-  let gst = 0;
   let itemCount = 0;
 
   for (const { product, qty } of lines) {
-    const lineMrp = toNum(product.mrp) * qty;
-    subtotal += lineMrp;
-    distributorDiscount += lineMrp * (toNum(product.distributor_discount_percent) / 100);
-    additionalDiscount += lineMrp * (toNum(product.special_discount_percent) / 100);
-    gst += lineMrp * (toNum(product.gst_percent) / 100);
+    subtotal += toNum(product.mrp) * qty;
     itemCount += qty;
   }
 
-  const finalPayable = subtotal - distributorDiscount - additionalDiscount + gst;
+  // Percentages are clamped to 0–100.
+  const standardPercent = Math.min(100, Math.max(0, discount?.standardPercent ?? 0));
+  const specialPercent = Math.min(100, Math.max(0, discount?.specialPercent ?? 0));
+
+  const standardDiscount = (standardPercent / 100) * subtotal;
+  const afterStandard = subtotal - standardDiscount;
+  const specialDiscount = (specialPercent / 100) * afterStandard;
+
+  const finalPayable = subtotal - standardDiscount - specialDiscount;
 
   return {
     subtotal,
-    distributorDiscount,
-    additionalDiscount,
-    gst,
+    standardDiscount,
+    specialDiscount,
     finalPayable,
     itemCount,
   };

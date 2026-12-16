@@ -63,20 +63,29 @@ export function LoginScreen({ navigation }: AuthScreenProps<'Login'>) {
         loading={login.isPending}
       />
 
-      <View style={styles.catalogueSection}>
-        <View style={styles.catalogueDivider} />
-        <Pressable
-          style={styles.catalogueBtn}
-          onPress={() => navigation.navigate('Catalogues')}
-          accessibilityRole="button"
-          accessibilityLabel={t('catalogue.browsePublic')}
-        >
-          <Text style={styles.catalogueBtnText}>
-            {t('catalogue.browsePublic')}
+      <View style={styles.footer}>
+        <Text style={typography.body}>{t('auth.login.noAccount')} </Text>
+        <Pressable onPress={() => navigation.navigate('RegisterDistributor')}>
+          <Text style={[styles.link, styles.linkStrong]}>
+            {t('auth.login.register')}
           </Text>
-        </Pressable>
-      </View>
-    </Screen>
+    </Pressable>
+  </View>
+
+    <View style={styles.catalogueSection}>
+      <View style={styles.catalogueDivider} />
+      <Pressable
+        style={styles.catalogueBtn}
+        onPress={() => navigation.navigate('Catalogues')}
+        accessibilityRole="button"
+        accessibilityLabel={t('catalogue.browsePublic')}
+      >
+        <Text style={styles.catalogueBtnText}>
+          {t('catalogue.browsePublic')}
+        </Text>
+      </Pressable>
+    </View>
+    </Screen >
   );
 }
 
@@ -98,6 +107,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.xl,
   },
   catalogueSection: {
+    marginBottom: spacing.xxl,
     marginTop: spacing.xl,
     alignItems: 'center',
   },

@@ -2,7 +2,11 @@ import { Platform } from 'react-native';
 
 import { apiClient, API_BASE_URL } from '@/api/client';
 import { useAuthStore } from '@/store/useAuthStore';
-import type { ListQuery, Paginated, ProductListQuery } from '@/api/types';
+import type {
+  ListQuery,
+  Paginated,
+  ProductListQuery as BaseProductListQuery,
+} from '@/api/types';
 import type {
   Category,
   CreateProductPayload,
@@ -10,6 +14,11 @@ import type {
   UpdateProductPayload,
 } from '@/types/product';
 import type { PickedImage } from '@/types/shop';
+
+/** Product list query — extends the product list query with the own-products filter. */
+export interface ProductListQuery extends BaseProductListQuery {
+  own_products_only?: boolean;
+}
 
 export const productsApi = {
   list: (query: ProductListQuery) =>

@@ -9,10 +9,14 @@ import { SalesmanDashboardScreen } from '@/features/dashboard/screens/SalesmanDa
 import { DistributorDashboardScreen } from '@/features/dashboard/screens/DistributorDashboardScreen';
 import { ProductsScreen } from '@/features/products/screens/ProductsScreen';
 import { CategoriesScreen } from '@/features/products/screens/CategoriesScreen';
+import { ProductDetailScreen } from '@/features/products/screens/ProductDetailScreen';
 import { AddProductScreen } from '@/features/products/screens/AddProductScreen';
 import { CartScreen } from '@/features/cart/screens/CartScreen';
 import { SelectShopScreen } from '@/features/visit/screens/SelectShopScreen';
 import { OrderSuccessScreen } from '@/features/orders/screens/OrderSuccessScreen';
+import { POProductsScreen } from '@/features/purchaseOrders/screens/POProductsScreen';
+import { POCartScreen } from '@/features/purchaseOrders/screens/POCartScreen';
+import { POSuccessScreen } from '@/features/purchaseOrders/screens/POSuccessScreen';
 import { CataloguesScreen } from '@/features/catalog/screens/CataloguesScreen';
 
 const Stack = createNativeStackNavigator<HomeStackParamList>();
@@ -20,10 +24,10 @@ const Stack = createNativeStackNavigator<HomeStackParamList>();
 export function HomeNavigator() {
   const { t } = useTranslation();
   const role = useAuthStore((s) => s.user?.role);
-  const isDistributor = role === 'DISTRIBUTOR_ADMIN' || role === 'DISTRIBUTOR';
-  const Dashboard = isDistributor
-    ? DistributorDashboardScreen
-    : SalesmanDashboardScreen;
+  const Dashboard =
+    role === 'DISTRIBUTOR_ADMIN'
+      ? DistributorDashboardScreen
+      : SalesmanDashboardScreen;
 
   return (
     <Stack.Navigator
@@ -58,6 +62,14 @@ export function HomeNavigator() {
         options={{ title: t('products.title'), headerBackTitle: t('common.back') }}
       />
       <Stack.Screen
+        name="ProductDetail"
+        component={ProductDetailScreen}
+        options={{
+          title: t('products.details.title'),
+          headerBackTitle: t('common.back'),
+        }}
+      />
+      <Stack.Screen
         name="AddProduct"
         component={AddProductScreen}
         options={{ title: t('products.form.title'), headerBackTitle: t('common.back') }}
@@ -70,6 +82,27 @@ export function HomeNavigator() {
       <Stack.Screen
         name="OrderSuccess"
         component={OrderSuccessScreen}
+        options={{ headerShown: false, gestureEnabled: false }}
+      />
+      <Stack.Screen
+        name="PurchaseOrderProducts"
+        component={POProductsScreen}
+        options={{
+          title: t('purchaseOrders.title'),
+          headerBackTitle: t('common.back'),
+        }}
+      />
+      <Stack.Screen
+        name="PurchaseOrderCart"
+        component={POCartScreen}
+        options={{
+          title: t('purchaseOrders.cart.title'),
+          headerBackTitle: t('common.back'),
+        }}
+      />
+      <Stack.Screen
+        name="PurchaseOrderSuccess"
+        component={POSuccessScreen}
         options={{ headerShown: false, gestureEnabled: false }}
       />
       <Stack.Screen

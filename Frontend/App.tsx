@@ -1,12 +1,13 @@
 import React, { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { NavigationContainer, type LinkingOptions } from '@react-navigation/native';
 
 import '@/i18n'; // initialise i18next (side effect)
 import { queryClient } from '@/lib/queryClient';
-import { ErrorBoundary } from '@/components';
+import { ErrorBoundary, ToastHost } from '@/components';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import type { AuthStackParamList } from '@/navigation/types';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -18,6 +19,7 @@ const linking: LinkingOptions<AuthStackParamList> = {
   config: {
     screens: {
       Login: 'login',
+      RegisterDistributor: 'register-distributor',
       ForgotPassword: 'forgot-password',
       ResetPassword: 'reset-password',
       ResetPasswordExpired: 'reset-password/expired',
@@ -39,15 +41,19 @@ export default function App() {
   }, [hydrateAuth, hydrateLanguage, hydrateVisit]);
 
   return (
-    <ErrorBoundary>
-      <SafeAreaProvider>
-        <QueryClientProvider client={queryClient}>
-          <NavigationContainer linking={linking}>
-            <StatusBar style="dark" />
-            <RootNavigator />
-          </NavigationContainer>
-        </QueryClientProvider>
-      </SafeAreaProvider>
-    </ErrorBoundary>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ErrorBoundary>
+        <SafeAreaProvider>
+          <QueryClientProvider client={queryClient}>
+            <NavigationContainer linking={linking}>
+              <StatusBar style="dark" />
+              <RootNavigator />
+              {/* Outside the navigator so toasts survive screen transitions. */}
+              <ToastHost />
+            </NavigationContainer>
+          </QueryClientProvider>
+        </SafeAreaProvider>
+      </ErrorBoundary>
+    </GestureHandlerRootView>
   );
 }

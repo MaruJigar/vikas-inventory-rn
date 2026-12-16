@@ -6,6 +6,9 @@ import type { OrdersStackParamList } from '@/navigation/types';
 import { colors } from '@/theme';
 import { OrdersListScreen } from '@/features/orders/screens/OrdersListScreen';
 import { OrderDetailScreen } from '@/features/orders/screens/OrderDetailScreen';
+import { EditOrderScreen } from '@/features/orders/screens/EditOrderScreen';
+import { BackordersListScreen } from '@/features/backorders/screens/BackordersListScreen';
+import { BackorderDetailScreen } from '@/features/backorders/screens/BackorderDetailScreen';
 
 const Stack = createNativeStackNavigator<OrdersStackParamList>();
 
@@ -31,6 +34,21 @@ export function OrdersNavigator() {
       <Stack.Screen
         name="OrderDetail"
         component={OrderDetailScreen}
+        options={{ title: '' }}
+      />
+      <Stack.Screen
+        name="EditOrder"
+        component={EditOrderScreen}
+        options={{ title: t('orders.edit.title') }}
+      />
+      <Stack.Screen
+        name="Backorders"
+        component={BackordersListScreen}
+        options={{ title: t('backorders.title') }}
+      />
+      <Stack.Screen
+        name="BackorderDetail"
+        component={BackorderDetailScreen}
         options={{ title: '' }}
       />
     </Stack.Navigator>

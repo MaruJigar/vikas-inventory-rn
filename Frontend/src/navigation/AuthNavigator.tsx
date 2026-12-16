@@ -9,6 +9,7 @@ import { ForgotPasswordScreen } from '@/features/auth/screens/ForgotPasswordScre
 import { ResetPasswordScreen } from '@/features/auth/screens/ResetPasswordScreen';
 import { ResetPasswordExpiredScreen } from '@/features/auth/screens/ResetPasswordExpiredScreen';
 import { ResetPasswordSuccessScreen } from '@/features/auth/screens/ResetPasswordSuccessScreen';
+import { RegisterDistributorScreen } from '@/features/auth/screens/RegisterDistributorScreen';
 import { CataloguesScreen } from '@/features/catalog/screens/CataloguesScreen';
 
 const Stack = createNativeStackNavigator<AuthStackParamList>();
@@ -18,23 +19,28 @@ export function AuthNavigator() {
 
   return (
     <Stack.Navigator
-      screenOptions={{
-        headerTintColor: colors.primary,
-        headerStyle: { backgroundColor: colors.background },
-        headerShadowVisible: false,
-        headerTitleAlign: 'left',
-      }}
-    >
-      <Stack.Screen
-        name="Login"
-        component={LoginScreen}
-        options={{ headerShown: false }}
-      />
-      <Stack.Screen
-        name="ForgotPassword"
-        component={ForgotPasswordScreen}
-        options={{ headerShown: false }}
-      />
+        screenOptions={{
+          headerTintColor: colors.primary,
+          headerStyle: { backgroundColor: colors.background },
+          headerShadowVisible: false,
+          headerTitleAlign: 'left',
+        }}
+      >
+        <Stack.Screen
+          name="Login"
+          component={LoginScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="RegisterDistributor"
+          component={RegisterDistributorScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="ForgotPassword"
+          component={ForgotPasswordScreen}
+          options={{ headerShown: false }}
+        />
       <Stack.Screen
         name="ResetPassword"
         component={ResetPasswordScreen}
@@ -50,15 +56,15 @@ export function AuthNavigator() {
         component={ResetPasswordSuccessScreen}
         options={{ headerShown: false }}
       />
-      <Stack.Screen
-        name="Catalogues"
-        component={CataloguesScreen}
-        options={{
-          headerShown: true,
-          title: t('catalogue.title'),
-          headerBackTitle: t('common.back'),
-        }}
-      />
-    </Stack.Navigator>
-  );
+        <Stack.Screen
+          name="Catalogues"
+          component={CataloguesScreen}
+          options={{
+            headerShown: true,
+            title: t('catalogue.title'),
+            headerBackTitle: t('common.back'),
+          }}
+        />
+      </Stack.Navigator>
+      );
 }

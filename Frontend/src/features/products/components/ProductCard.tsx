@@ -1,29 +1,37 @@
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTranslation } from 'react-i18next';
 
-import { Card } from '@/components';
+import { Card, ImageCarousel, QuantityStepper } from '@/components';
 import { colors, radius, spacing, typography } from '@/theme';
-import { resolveMediaUrl } from '@/lib/media';
+import { resolveMediaUrls } from '@/lib/media';
+import { useIsWide } from '@/lib/useIsWide';
 import { notify } from '@/lib/dialog';
 import { useCartStore } from '@/store/useCartStore';
 import {
   availableUnits,
   distributorUnitPrice,
   formatINR,
+  manufacturerName,
   toNum,
 } from '@/features/products/pricing';
 import type { Product } from '@/types/product';
+
+/** Thumbnail edge; also the carousel's page width. */
+const IMAGE_SIZE = 96;
 
 export function ProductCard({
   product,
   addable = true,
   enforceStock = true,
+  onOpenDetails,
   onEdit,
   onDelete,
 }: {
   product: Product;
+  /** Open the read-only full-detail view. */
+  onOpenDetails?: () => void;
   /** Show the add-to-cart / quantity controls (only during an active visit). */
   addable?: boolean;
   /**
@@ -36,10 +44,12 @@ export function ProductCard({
   onDelete?: () => void;
 }) {
   const { t } = useTranslation();
+  const isWide = useIsWide();
   const qty = useCartStore((s) => s.items[product.id]?.qty ?? 0);
   const add = useCartStore((s) => s.add);
   const increment = useCartStore((s) => s.increment);
   const decrement = useCartStore((s) => s.decrement);
+  const setQty = useCartStore((s) => s.setQty);
 
   // null = don't track/limit stock (salesman flow) → no stock label, no cap.
   const stock = enforceStock ? availableUnits(product) : null;
@@ -57,20 +67,58 @@ export function ProductCard({
   const mrp = toNum(product.mrp);
   const price = distributorUnitPrice(product);
   const discounted = price < mrp;
-  const imageUrl = resolveMediaUrl(product.product_image_url);
-  const manufacturer =
-    product.manufacturer?.business_name ??
-    product.manufacturer?.name ??
-    product.external_manufacturer_name ??
-    undefined;
+  const imageUrls = resolveMediaUrls(product.product_image_url, product.updated_at);
+  const manufacturer = manufacturerName(product);
 
-  return (
-    <Card style={styles.card}>
+  // On a phone the control gets its own row under the details, right-aligned —
+  // the "Add" pill, or the stepper once the product is in the cart. Both size
+  // to their content. Tablet/desktop sits it alongside the details instead,
+  // where there's room.
+  const outOfStock = stock != null && stock < 1;
+  const inlineControl = isWide;
+
+  const control = !addable ? null : qty === 0 ? (
+    <Pressable
+      style={({ pressed }) => [
+        styles.addBtn,
+        isWide && styles.addBtnWide,
+        outOfStock && styles.addBtnDisabled,
+        pressed && styles.addBtnPressed,
+      ]}
+      onPress={handleAdd}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: outOfStock }}
+      accessibilityLabel={t('products.addToCart')}
+    >
+      <Ionicons name="add" size={isWide ? 18 : 16} color="#FFFFFF" />
+      <Text style={styles.addLabel}>{t('products.add')}</Text>
+    </Pressable>
+  ) : (
+    <QuantityStepper
+      qty={qty}
+      max={stock ?? undefined}
+      onChange={(next) => setQty(product, next)}
+      onExceedMax={(m) => notify(t('products.maxStock', { count: m }))}
+    />
+  );
+
+  // Everything that opens the product details. The quantity control is
+  // deliberately NOT in here — it's rendered as a sibling of the Pressable
+  // below. A TextInput nested inside a Pressable loses the tap to it on
+  // Android (focus is handled natively, outside the JS responder system), so
+  // tapping the number to type a quantity opened the detail screen instead.
+  // The −/+ buttons are Pressables and would have been fine; the typable box
+  // is why the whole control has to sit outside.
+  const details = (
+    <View style={styles.detailsRow}>
       <View style={styles.imageWrap}>
-        {imageUrl ? (
-          <Image source={{ uri: imageUrl }} style={styles.image} />
+        {imageUrls.length > 0 ? (
+          <ImageCarousel urls={imageUrls} size={IMAGE_SIZE} expandable />
         ) : (
-          <Ionicons name="cube-outline" size={28} color={colors.textMuted} />
+          <View style={styles.imagePlaceholder}>
+            <Ionicons name="cube-outline" size={28} color={colors.textMuted} />
+          </View>
         )}
       </View>
 
@@ -79,6 +127,7 @@ export function ProductCard({
           <Text style={[typography.title, styles.titleText]} numberOfLines={2}>
             {product.name}
           </Text>
+          {/* No "info" icon: tapping the details area opens the details. */}
           {onEdit || onDelete ? (
             <View style={styles.manageRow}>
               {onEdit ? (
@@ -100,12 +149,10 @@ export function ProductCard({
           </Text>
         ) : null}
 
-        <View style={styles.priceRow}>
+        <View style={styles.priceGroup}>
           <Text style={styles.price}>{formatINR(price)}</Text>
-          {discounted ? (
-            <Text style={styles.mrp}>{formatINR(mrp)}</Text>
-          ) : null}
-          {enforceStock && product.unit && stock == null ? (
+          {discounted ? <Text style={styles.mrp}>{formatINR(mrp)}</Text> : null}
+          {product.unit ? (
             <Text style={styles.unit}>/ {product.unit}</Text>
           ) : null}
         </View>
@@ -117,62 +164,79 @@ export function ProductCard({
               : t('products.inStock', { count: stock })}
           </Text>
         ) : null}
-
-        {!addable ? null : qty === 0 ? (
-          <Pressable
-            style={styles.addBtn}
-            onPress={handleAdd}
-            accessibilityRole="button"
-            accessibilityLabel={t('products.addToCart')}
-          >
-            <Ionicons name="add" size={18} color="#FFFFFF" />
-            <Text style={styles.addLabel}>{t('products.add')}</Text>
-          </Pressable>
-        ) : (
-          <View style={styles.stepper}>
-            <Pressable
-              style={styles.stepBtn}
-              onPress={() => decrement(product.id)}
-              accessibilityLabel={t('products.decrease')}
-            >
-              <Ionicons name="remove" size={18} color={colors.text} />
-            </Pressable>
-            <Text style={styles.qty}>{qty}</Text>
-            <Pressable
-              style={[styles.stepBtn, atStockLimit && styles.stepBtnDisabled]}
-              onPress={handleIncrement}
-              accessibilityLabel={t('products.increase')}
-            >
-              <Ionicons name="add" size={18} color={colors.text} />
-            </Pressable>
-          </View>
-        )}
       </View>
+    </View>
+  );
+
+  // Tapping the details area opens the detail view. The edit/delete icons sit
+  // inside it but are Pressables of their own, so they consume their own taps.
+  const tappableDetails = onOpenDetails ? (
+    <Pressable
+      onPress={onOpenDetails}
+      accessibilityRole="button"
+      accessibilityLabel={t('products.details.view')}
+      style={({ pressed }) => (pressed ? styles.cardPressed : undefined)}
+    >
+      {details}
+    </Pressable>
+  ) : (
+    details
+  );
+
+  return (
+    <Card style={styles.card}>
+      {inlineControl ? (
+        // Tablet/desktop: the control sits beside the details, where there's room.
+        <View style={styles.wideRow}>
+          <View style={styles.flex1}>{tappableDetails}</View>
+          {control}
+        </View>
+      ) : (
+        <>
+          {tappableDetails}
+          {control ? <View style={styles.controlBar}>{control}</View> : null}
+        </>
+      )}
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', gap: spacing.md, marginBottom: spacing.md },
-  imageWrap: {
-    width: 64,
-    height: 64,
+  // A column: the tappable details row, then the control row beneath it. The
+  // control must not be a descendant of the details Pressable (see `details`).
+  card: { gap: spacing.xs, marginBottom: spacing.md },
+  detailsRow: { flexDirection: 'row', gap: spacing.md },
+  // Tablet/desktop: details take the room they need, control sits alongside.
+  wideRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  flex1: { flex: 1 },
+  cardPressed: { opacity: 0.7 },
+  imageWrap: { width: IMAGE_SIZE },
+  imagePlaceholder: {
+    width: IMAGE_SIZE,
+    height: IMAGE_SIZE,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
   },
-  image: { width: '100%', height: '100%' },
+
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   titleText: { flex: 1 },
   manageRow: { flexDirection: 'row', gap: spacing.md },
   stock: { ...typography.caption, color: colors.textMuted },
   stockOut: { color: colors.danger },
-  stepBtnDisabled: { opacity: 0.4 },
   body: { flex: 1, gap: spacing.xs },
   muted: { ...typography.caption, color: colors.textMuted },
-  priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
+  // Price + struck-through MRP + unit stay baseline-aligned to each other, and
+  // wrap rather than squeeze when all three are long.
+  priceGroup: {
+    flexShrink: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
   price: { ...typography.title, color: colors.text },
   mrp: {
     ...typography.caption,
@@ -180,34 +244,39 @@ const styles = StyleSheet.create({
     textDecorationLine: 'line-through',
   },
   unit: { ...typography.caption, color: colors.textMuted },
+  // Compact pill sized to its label — it must never stretch, so the price
+  // keeps the rest of the row.
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
-    alignSelf: 'flex-start',
-    backgroundColor: colors.primary,
+    flexGrow: 0,
+    flexShrink: 0,
+    height: 34,
+    minWidth: 88,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.md,
-    marginTop: spacing.xs,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
   },
-  addLabel: { ...typography.label, color: '#FFFFFF' },
-  stepper: {
+  addBtnWide: { height: 40, minWidth: 104, paddingHorizontal: spacing.lg },
+  addBtnPressed: { opacity: 0.85 },
+  addBtnDisabled: { backgroundColor: colors.textMuted },
+  // Phone-only row under the details, right-aligned — the pill and the stepper
+  // both size to their content.
+  //
+  // Indented to start where the text column does. This row is a sibling of the
+  // details (the tap fix — see `details`) rather than a child of the text
+  // column, so without the padding its divider would run the full card width,
+  // under the image. Vertical spacing comes from the card's gap, not a margin.
+  controlBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: spacing.md,
-    marginTop: spacing.xs,
+    justifyContent: 'flex-end',
+    paddingLeft: IMAGE_SIZE + spacing.md,
+    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
   },
-  stepBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  qty: { ...typography.title, minWidth: 20, textAlign: 'center' },
+  addLabel: { ...typography.label, color: '#FFFFFF' },
 });

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -11,6 +11,7 @@ import { colors, radius, spacing, typography } from '@/theme';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useVisitStore } from '@/store/useVisitStore';
 import { getCurrentCoords, type CoordsResult } from '@/lib/location';
+import { isToday, formatTime } from '@/lib/date';
 import { getApiErrorMessage } from '@/lib/apiError';
 import { notify } from '@/lib/dialog';
 import {
@@ -56,7 +57,9 @@ export function SalesmanDashboardScreen() {
   const [ending, setEnding] = useState(false);
   const [reason, setReason] = useState('');
 
-  const checkedIn = !!workingDay;
+  // Guard against a stale check-in carried over from a previous day (forgot to
+  // check out): only treat it as checked-in if the check-in is from today.
+  const checkedIn = !!workingDay && isToday(workingDay.checkedInAt);
   const busy = locating || checkIn.isPending || checkOut.isPending;
 
   const gpsMessage = (reason: Exclude<CoordsResult, { ok: true }>['reason']) =>
@@ -79,6 +82,14 @@ export function SalesmanDashboardScreen() {
   };
 
   const runCheckOut = async () => {
+    // A visit still open at check-out would be orphaned: the backend's
+    // check-out closes the working day without touching visits, so that visit
+    // stays ACTIVE with no way back to it. Send the salesman through the
+    // no-order flow first — the reason is what lets the visit close.
+    if (activeVisit) {
+      setEnding(true);
+      return notify(t('visit.endBeforeCheckout'));
+    }
     setLocating(true);
     const res = await getCurrentCoords();
     setLocating(false);
@@ -123,10 +134,7 @@ export function SalesmanDashboardScreen() {
             ? t('common.loading')
             : checkedIn
               ? t('dashboard.salesman.checkedInAt', {
-                  time: new Date(workingDay.checkedInAt).toLocaleTimeString([], {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  }),
+                  time: formatTime(workingDay.checkedInAt),
                 })
               : t('dashboard.salesman.notCheckedIn')}
         </Text>

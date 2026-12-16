@@ -11,6 +11,7 @@ import type {
   UpdateProductPayload,
 } from '@/types/product';
 import type { PickedImage } from '@/types/shop';
+import { joinMediaUrls } from '@/lib/media';
 
 const PAGE_SIZE = 20;
 
@@ -18,6 +19,7 @@ export type ProductSortField = 'name' | 'category' | 'mrp' | 'created_at';
 
 export interface ProductQueryFilters {
   search?: string;
+  ownOnly?: boolean;
   sortBy?: ProductSortField | null;
   sortOrder?: 'ASC' | 'DESC';
   category_id?: string;
@@ -29,14 +31,29 @@ export interface ProductQueryFilters {
 
 export const productKeys = {
   all: ['products'] as const,
-  list: (filters: ProductQueryFilters) => ['products', 'list', filters] as const,
+  list: (filters: ProductQueryFilters | string, ownOnly = false) =>
+    typeof filters === 'string'
+      ? (['products', 'list', filters, ownOnly ? 'own' : 'all'] as const)
+      : (['products', 'list', filters] as const),
   categories: ['products', 'categories'] as const,
   categoryList: (search: string) =>
     ['products', 'categories', 'list', search] as const,
 };
 
-/** Paginated, searchable, sortable, filterable product list (infinite scroll). */
-export function useProducts(filters: ProductQueryFilters) {
+/**
+ * Paginated, searchable, sortable, filterable product list (infinite scroll),
+ * **active products only** unless `includeInactive` is true.
+ */
+export function useProducts(
+  filtersOrSearch: ProductQueryFilters | string,
+  ownOnly = false,
+  includeInactive = false,
+) {
+  const filters: ProductQueryFilters =
+    typeof filtersOrSearch === 'string'
+      ? { search: filtersOrSearch, ownOnly }
+      : filtersOrSearch;
+
   return useInfiniteQuery({
     queryKey: productKeys.list(filters),
     queryFn: ({ pageParam }) =>
@@ -51,10 +68,21 @@ export function useProducts(filters: ProductQueryFilters) {
         maxMrp: filters.maxMrp,
         startDate: filters.startDate || undefined,
         endDate: filters.endDate || undefined,
+        ...(filters.ownOnly ? { own_products_only: true } : {}),
       }),
     initialPageParam: 1,
+    // Runs on the RAW page, so paging still follows the server's meta.
     getNextPageParam: (lastPage) =>
       lastPage.meta.hasNextPage ? lastPage.meta.page + 1 : undefined,
+    select: includeInactive
+      ? undefined
+      : (res) => ({
+          ...res,
+          pages: res.pages.map((page) => ({
+            ...page,
+            data: page.data.filter((product) => product.is_active),
+          })),
+        }),
   });
 }
 
@@ -62,17 +90,29 @@ export function useProducts(filters: ProductQueryFilters) {
  * Create a distributor product. If an image was picked, it's uploaded first and
  * its URL is attached to the create payload.
  */
+/** Upload picked images one at a time (the endpoint accepts a single file). */
+async function uploadAll(images: PickedImage[] | undefined): Promise<string[]> {
+  if (!images?.length) return [];
+  const urls: string[] = [];
+  for (const image of images) {
+    urls.push(await productsApi.uploadImage(image));
+  }
+  return urls;
+}
+
 export function useCreateProduct() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: {
       payload: CreateProductPayload;
-      image?: PickedImage;
+      images?: PickedImage[];
     }) => {
-      let product_image_url = input.payload.product_image_url;
-      if (input.image) {
-        product_image_url = await productsApi.uploadImage(input.image);
-      }
+      // The upload endpoint takes ONE file per call, and the column stores a
+      // comma-separated list — so upload sequentially and join.
+      const uploaded = await uploadAll(input.images);
+      const product_image_url = uploaded.length
+        ? joinMediaUrls(uploaded)
+        : input.payload.product_image_url;
       return productsApi.create({ ...input.payload, product_image_url });
     },
     onSuccess: () => {
@@ -86,12 +126,18 @@ export function useUpdateProduct(id: string) {
   return useMutation({
     mutationFn: async (input: {
       payload: UpdateProductPayload;
-      image?: PickedImage;
+      images?: PickedImage[];
+      /** Existing image paths the user kept, in display order. */
+      keptUrls?: string[];
     }) => {
-      let product_image_url = input.payload.product_image_url;
-      if (input.image) {
-        product_image_url = await productsApi.uploadImage(input.image);
-      }
+      const uploaded = await uploadAll(input.images);
+      const combined = [...(input.keptUrls ?? []), ...uploaded];
+      // `undefined` leaves the column untouched; '' clears it. Only send a
+      // value when the user actually changed the photo set.
+      const product_image_url =
+        input.images?.length || input.keptUrls
+          ? joinMediaUrls(combined)
+          : input.payload.product_image_url;
       return productsApi.update(id, { ...input.payload, product_image_url });
     },
     onSuccess: () => {
