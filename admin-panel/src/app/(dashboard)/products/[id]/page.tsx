@@ -23,7 +23,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
 
   if (isLoading) {
     return (
-      <RoleGuard allowedRoles={PERMISSIONS.PRODUCTS_VIEW}>
+      <RoleGuard allowedRoles={PERMISSIONS.PRODUCTS_VIEW} requiredPermission="products:view">
         <AppLayout>
           <div className="p-6 space-y-6">
             <div className="flex items-center space-x-4">
@@ -48,7 +48,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
 
   if (isError || !productData) {
     return (
-      <RoleGuard allowedRoles={PERMISSIONS.PRODUCTS_VIEW}>
+      <RoleGuard allowedRoles={PERMISSIONS.PRODUCTS_VIEW} requiredPermission="products:view">
         <AppLayout>
           <div className="p-6">
             <Button variant="ghost" onClick={() => router.push('/products')} className="mb-4">
@@ -87,7 +87,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
   const imageVersion = (product as { updated_at?: string }).updated_at;
 
   return (
-    <RoleGuard allowedRoles={PERMISSIONS.PRODUCTS_VIEW}>
+    <RoleGuard allowedRoles={PERMISSIONS.PRODUCTS_VIEW} requiredPermission="products:view">
       <AppLayout>
         <div className="p-6 space-y-6 max-w-7xl mx-auto">
       {/* Header */}

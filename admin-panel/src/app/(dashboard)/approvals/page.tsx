@@ -109,14 +109,13 @@ function ApprovalsPageContent() {
         onSearchChange={setSearch}
         searchPlaceholder="Search requester or request type..."
         filters={
-          <>
             <Select
               value={statusSelectValue}
               onValueChange={(val) =>
                 setFilter('status', !val || val === 'PENDING_APPROVAL' ? undefined : val)
               }
             >
-              <SelectTrigger className="h-9 w-[170px] bg-background">
+              <SelectTrigger className="h-8 w-[160px] bg-background text-xs">
                 <SelectValue placeholder="Filter by status">{statusLabel}</SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -126,26 +125,29 @@ function ApprovalsPageContent() {
                 <SelectItem value="ALL">All Statuses</SelectItem>
               </SelectContent>
             </Select>
-
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs text-muted-foreground">From:</span>
-              <Input
-                type="date"
-                aria-label="Submitted from date"
-                className="h-9 w-auto bg-background"
-                value={(queryState.startDate as string) || ''}
-                onChange={(e) => setFilter('startDate', e.target.value || undefined)}
-              />
-              <span className="text-xs text-muted-foreground">To:</span>
-              <Input
-                type="date"
-                aria-label="Submitted to date"
-                className="h-9 w-auto bg-background"
-                value={(queryState.endDate as string) || ''}
-                onChange={(e) => setFilter('endDate', e.target.value || undefined)}
-              />
-            </div>
-          </>
+        }
+        moreFilters={
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs text-muted-foreground">Submitted:</span>
+            <Input
+              type="date"
+              aria-label="Submitted from date"
+              className="h-8 w-auto bg-background text-xs"
+              value={(queryState.startDate as string) || ''}
+              onChange={(e) => setFilter('startDate', e.target.value || undefined)}
+            />
+            <span className="text-xs text-muted-foreground">to</span>
+            <Input
+              type="date"
+              aria-label="Submitted to date"
+              className="h-8 w-auto bg-background text-xs"
+              value={(queryState.endDate as string) || ''}
+              onChange={(e) => setFilter('endDate', e.target.value || undefined)}
+            />
+          </div>
+        }
+        moreFiltersCount={
+          [queryState.startDate, queryState.endDate].filter(Boolean).length
         }
         hasActiveFilters={hasActiveFilters}
         onResetFilters={() => resetFilters()}
@@ -164,7 +166,7 @@ function ApprovalsPageContent() {
 
 export default function ApprovalsPage() {
   return (
-    <RoleGuard allowedRoles={PERMISSIONS.APPROVALS_VIEW}>
+    <RoleGuard allowedRoles={PERMISSIONS.APPROVALS_VIEW} requiredPermission="approvals:view">
       <Suspense
         fallback={
           <AppLayout>

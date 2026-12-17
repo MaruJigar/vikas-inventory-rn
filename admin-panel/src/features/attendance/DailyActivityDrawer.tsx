@@ -40,37 +40,37 @@ export function DailyActivityDrawer({ open, onOpenChange, salesmanId, date }: Pr
             
             {/* Summaries */}
             <div className="grid grid-cols-3 gap-2">
-              <div className="bg-slate-50 border rounded-md p-3 flex flex-col items-center justify-center text-center">
-                <span className={`text-xs font-semibold mb-1 ${data.attendance?.status === 'ACTIVE' ? 'text-blue-600' : 'text-slate-600'}`}>
+              <div className="bg-muted/60 border rounded-md p-3 flex flex-col items-center justify-center text-center">
+                <span className={`text-xs font-semibold mb-1 ${data.attendance?.status === 'ACTIVE' ? 'text-primary' : 'text-muted-foreground'}`}>
                   {data.attendance ? `● ${data.attendance.status}` : 'NO ATTENDANCE'}
                 </span>
                 <span className="text-xs text-muted-foreground">Status</span>
               </div>
-              <div className="bg-slate-50 border rounded-md p-3 flex flex-col items-center justify-center text-center">
-                <span className="text-sm font-semibold mb-1 text-slate-700 flex items-center gap-1">
-                  <Footprints className="w-3 h-3 text-blue-500" /> {data.visits.length}
+              <div className="bg-muted/60 border rounded-md p-3 flex flex-col items-center justify-center text-center">
+                <span className="text-sm font-semibold mb-1 text-foreground flex items-center gap-1">
+                  <Footprints className="w-3 h-3 text-primary" /> {data.visits.length}
                 </span>
                 <span className="text-xs text-muted-foreground">Visits</span>
               </div>
-              <div className="bg-slate-50 border rounded-md p-3 flex flex-col items-center justify-center text-center">
-                <span className="text-sm font-semibold mb-1 text-slate-700 flex items-center gap-1">
-                  <Clock className="w-3 h-3 text-slate-500" /> {data.attendance ? formatDuration(data.attendance.duration_minutes) : '—'}
+              <div className="bg-muted/60 border rounded-md p-3 flex flex-col items-center justify-center text-center">
+                <span className="text-sm font-semibold mb-1 text-foreground flex items-center gap-1">
+                  <Clock className="w-3 h-3 text-muted-foreground" /> {data.attendance ? formatDuration(data.attendance.duration_minutes) : '—'}
                 </span>
                 <span className="text-xs text-muted-foreground">Duration</span>
               </div>
             </div>
 
             {/* Timeline */}
-            <div className="relative pl-6 border-l-2 border-slate-200 space-y-8 mt-8 ml-3 pb-8">
+            <div className="relative pl-6 border-l-2 border-border space-y-8 mt-8 ml-3 pb-8">
               {data.attendance && (
                 <div className="relative">
-                  <div className="absolute -left-[31px] bg-white rounded-full p-1 border-2 border-blue-500">
-                     <div className="w-2.5 h-2.5 bg-blue-500 rounded-full" />
+                  <div className="absolute -left-[31px] bg-card rounded-full p-1 border-2 border-primary">
+                     <div className="w-2.5 h-2.5 bg-primary rounded-full" />
                   </div>
-                  <div className="text-sm font-medium text-slate-900">{formatKolkataTime(data.attendance.check_in_at)}</div>
-                  <div className="text-sm font-bold text-blue-600 uppercase mt-0.5 tracking-tight">CHECK IN</div>
+                  <div className="text-sm font-medium text-foreground">{formatKolkataTime(data.attendance.check_in_at)}</div>
+                  <div className="text-sm font-bold text-primary uppercase mt-0.5 tracking-tight">CHECK IN</div>
                   {data.attendance.check_in_location && (
-                    <div className="flex items-center text-xs text-slate-500 mt-1">
+                    <div className="flex items-center text-xs text-muted-foreground mt-1">
                       <MapPin className="w-3 h-3 mr-1" />
                       {data.attendance.check_in_location.latitude.toFixed(4)}, {data.attendance.check_in_location.longitude.toFixed(4)}
                     </div>
@@ -80,18 +80,18 @@ export function DailyActivityDrawer({ open, onOpenChange, salesmanId, date }: Pr
 
               {data.visits.map((visit) => (
                 <div key={visit.id} className="relative">
-                  <div className="absolute -left-[31px] bg-white rounded-full p-1.5 border-2 border-slate-300">
-                     <div className="w-1.5 h-1.5 bg-slate-400 rounded-full" />
+                  <div className="absolute -left-[31px] bg-card rounded-full p-1.5 border-2 border-border">
+                     <div className="w-1.5 h-1.5 bg-muted-foreground rounded-full" />
                   </div>
-                  <div className="text-sm font-medium text-slate-900">{formatKolkataTime(visit.started_at)}</div>
-                  <div className="text-sm font-semibold text-slate-800 mt-1 flex items-center gap-1.5">
+                  <div className="text-sm font-medium text-foreground">{formatKolkataTime(visit.started_at)}</div>
+                  <div className="text-sm font-semibold text-foreground mt-1 flex items-center gap-1.5">
                     🏪 {visit.shop.name}
                   </div>
-                  <div className="flex items-center text-xs font-medium text-green-600 mt-1">
+                  <div className="flex items-center text-xs font-medium text-emerald-600 dark:text-emerald-400 mt-1">
                     <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Visit {visit.status.toLowerCase()}
                   </div>
                   {visit.start_location && (
-                    <div className="flex items-center text-xs text-slate-500 mt-1.5">
+                    <div className="flex items-center text-xs text-muted-foreground mt-1.5">
                       <MapPin className="w-3 h-3 mr-1" />
                       {visit.start_location.latitude.toFixed(4)}, {visit.start_location.longitude.toFixed(4)}
                     </div>

@@ -11,12 +11,14 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 
 interface BackordersColumnsProps {
   userRole: UserRole | undefined;
+  canResolve?: boolean;
   onViewDetails: (backorder: BackorderDto) => void;
   onResolve: (backorder: BackorderDto) => void;
 }
 
 export const getBackordersColumns = ({
   userRole,
+  canResolve = true,
   onViewDetails,
   onResolve,
 }: BackordersColumnsProps): ColumnDef<BackorderDto>[] => [
@@ -107,6 +109,7 @@ export const getBackordersColumns = ({
     header: () => <div className="text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">Actions</div>,
     cell: ({ row }) => {
       const showResolve =
+        canResolve &&
         ['SUPER_ADMIN', 'DISTRIBUTOR_ADMIN'].includes(userRole || '') &&
         !['RESOLVED', 'CANCELLED'].includes(row.original.status);
 

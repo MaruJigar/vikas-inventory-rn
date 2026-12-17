@@ -9,8 +9,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useDataTable } from '@/hooks/table/useDataTable';
 import { useProductsQuery } from '@/hooks/products/useProductsQuery';
 import { getProductColumns } from '@/features/products/products-columns';
-import { ProductFilters } from '@/features/products/ProductFilters';
+import { ProductFilters, ProductMoreFilters } from '@/features/products/ProductFilters';
 import { useAuthStore } from '@/store/useAuthStore';
+import { canPerform } from '@/lib/auth/guards';
 import { CreateProductDrawer } from '@/features/products/CreateProductDrawer';
 import { EditProductDrawer } from '@/features/products/EditProductDrawer';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
@@ -19,14 +20,14 @@ import { Button } from '@/components/ui/button';
 import { ProductDto } from '@/types/api/product.types';
 import { Plus } from 'lucide-react';
 
-const PRODUCT_WRITE_ROLES = ['SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN'];
-
 function ProductsPageContent() {
   const user = useAuthStore((s) => s.user);
   const [createOpen, setCreateOpen] = useState(false);
   const [editProduct, setEditProduct] = useState<ProductDto | null>(null);
   const [deletingProduct, setDeletingProduct] = useState<ProductDto | null>(null);
-  const canWrite = Boolean(user?.role && PRODUCT_WRITE_ROLES.includes(user.role));
+  const canCreate = canPerform(user, 'products', 'create');
+  const canEdit = canPerform(user, 'products', 'update');
+  const canDelete = canPerform(user, 'products', 'delete');
 
   const deleteMutation = useDeleteProductMutation();
 
@@ -97,17 +98,26 @@ function ProductsPageContent() {
       queryState.sortOrder
   );
 
+  const moreFiltersCount = [
+    queryState.minMrp,
+    queryState.maxMrp,
+    queryState.startDate,
+    queryState.endDate,
+    String(queryState.own_products_only) === 'true' ? 'true' : undefined,
+  ].filter(Boolean).length;
+
   const columns = useMemo(
     () =>
       getProductColumns({
         onEdit: (product) => setEditProduct(product),
         onDelete: (product) => setDeletingProduct(product),
-        canWrite,
+        canEdit,
+        canDelete,
         sortBy: queryState.sortBy || 'created_at',
         sortOrder: queryState.sortOrder || 'desc',
         onSort: handleHeaderSort,
       }),
-    [canWrite, queryState.sortBy, queryState.sortOrder] // eslint-disable-line react-hooks/exhaustive-deps
+    [canEdit, canDelete, queryState.sortBy, queryState.sortOrder] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   return (
@@ -121,7 +131,7 @@ function ProductsPageContent() {
               Manage the product catalog.
             </p>
           </div>
-          {canWrite && (
+          {canCreate && (
             <Button size="sm" className="h-8 text-xs" onClick={() => setCreateOpen(true)} id="products-create-btn">
               <Plus className="h-3.5 w-3.5 mr-1" />
               Add Product
@@ -145,14 +155,19 @@ function ProductsPageContent() {
           filters={
             <ProductFilters
               categoryId={queryState.category_id as string | undefined}
+              sortBy={queryState.sortBy || 'created_at'}
+              sortOrder={queryState.sortOrder || 'desc'}
+              onCategoryChange={(val) => setFilter('category_id', val)}
+              onSortChange={setSort}
+            />
+          }
+          moreFilters={
+            <ProductMoreFilters
               minMrp={queryState.minMrp as string | undefined}
               maxMrp={queryState.maxMrp as string | undefined}
               startDate={queryState.startDate as string | undefined}
               endDate={queryState.endDate as string | undefined}
               ownProductsOnly={String(queryState.own_products_only) === 'true'}
-              sortBy={queryState.sortBy || 'created_at'}
-              sortOrder={queryState.sortOrder || 'desc'}
-              onCategoryChange={(val) => setFilter('category_id', val)}
               onMinMrpChange={(val) => setFilter('minMrp', val)}
               onMaxMrpChange={(val) => setFilter('maxMrp', val)}
               onStartDateChange={(val) => setFilter('startDate', val)}
@@ -160,9 +175,9 @@ function ProductsPageContent() {
               onOwnProductsOnlyChange={(checked) =>
                 setFilter('own_products_only', checked ? 'true' : undefined)
               }
-              onSortChange={setSort}
             />
           }
+          moreFiltersCount={moreFiltersCount}
           hasActiveFilters={hasActiveFilters}
           onResetFilters={handleClearFilters}
           onPageChange={setPage}
@@ -202,7 +217,7 @@ function ProductsPageContent() {
 
 export default function ProductsPage() {
   return (
-    <RoleGuard allowedRoles={PERMISSIONS.PRODUCTS_VIEW}>
+    <RoleGuard allowedRoles={PERMISSIONS.PRODUCTS_VIEW} requiredPermission="products:view">
       <Suspense
         fallback={
           <AppLayout>

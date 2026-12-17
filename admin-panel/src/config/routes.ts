@@ -18,6 +18,7 @@ export const ROUTES = {
   NOTIFICATIONS: '/notifications',
   ANALYTICS: '/analytics',
   AUDIT_LOGS: '/audit-logs',
+  ADMIN_ACCESS: '/admin-access',
   SETTINGS: '/settings',
   LOGIN: '/login',
 } as const;

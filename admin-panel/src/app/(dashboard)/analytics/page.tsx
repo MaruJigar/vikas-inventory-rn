@@ -22,7 +22,7 @@ export default function AnalyticsHubPage() {
   const role = user?.role;
 
   return (
-    <RoleGuard allowedRoles={['SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN']}>
+    <RoleGuard allowedRoles={['SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN']} requiredPermission="analytics:view">
       <AppLayout>
         <div className="space-y-8">
           <div>

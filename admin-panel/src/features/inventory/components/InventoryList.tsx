@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useInventoryQuery } from '@/hooks/inventory/useInventoryQuery';
 import { useDataTable } from '@/hooks/table/useDataTable';
 import { useAuthStore } from '@/store/useAuthStore';
+import { canPerform } from '@/lib/auth/guards';
 import { InventoryDto } from '@/types/api/inventory.types';
 import { getInventoryColumns } from './inventory-columns';
 import { DataTable } from '@/components/data-table/DataTable';
@@ -21,6 +22,7 @@ import {
 export function InventoryList() {
   const user = useAuthStore((s) => s.user);
   const isSuperAdmin = user?.role === 'SUPER_ADMIN';
+  const canUpdate = canPerform(user, 'inventory', 'update');
 
   const {
     queryState,
@@ -41,7 +43,7 @@ export function InventoryList() {
   const apiParams = useMemo(() => {
     const params: Record<string, unknown> = {
       page: queryState.page || 1,
-      limit: queryState.limit || 20,
+      limit: queryState.limit || 10,
       sortBy: queryState.sortBy || 'updated_at',
       sortOrder: queryState.sortOrder || 'desc',
     };
@@ -73,15 +75,17 @@ export function InventoryList() {
   const columns = useMemo(
     () =>
       getInventoryColumns({
-        onAdjustStock: (inv) => {
-          setSelectedInventory(inv);
-          setIsAdjustOpen(true);
-        },
+        onAdjustStock: canUpdate
+          ? (inv) => {
+              setSelectedInventory(inv);
+              setIsAdjustOpen(true);
+            }
+          : undefined,
         sortBy: queryState.sortBy || 'updated_at',
         sortOrder: queryState.sortOrder || 'desc',
         onSort: (field) => toggleSort(field, 'desc'),
       }),
-    [queryState.sortBy, queryState.sortOrder, toggleSort]
+    [canUpdate, queryState.sortBy, queryState.sortOrder, toggleSort]
   );
 
   const stockLabel =
@@ -121,7 +125,7 @@ export function InventoryList() {
               setStockFilter((val as typeof stockFilter) || 'ALL')
             }
           >
-            <SelectTrigger className="h-9 w-[170px] bg-background">
+            <SelectTrigger className="h-8 w-[160px] bg-background text-xs">
               <SelectValue placeholder="All Stock Levels">{stockLabel}</SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -133,16 +137,19 @@ export function InventoryList() {
           </Select>
         }
         toolbarActions={
-          <Button
-            size="sm"
-            onClick={() => {
-              setSelectedInventory(undefined);
-              setIsAdjustOpen(true);
-            }}
-          >
-            <PlusCircle className="w-4 h-4 mr-1.5" />
-            Add Opening Stock
-          </Button>
+          canUpdate ? (
+            <Button
+              size="sm"
+              className="h-8 text-xs"
+              onClick={() => {
+                setSelectedInventory(undefined);
+                setIsAdjustOpen(true);
+              }}
+            >
+              <PlusCircle className="w-3.5 h-3.5 mr-1.5" />
+              Add Opening Stock
+            </Button>
+          ) : undefined
         }
         hasActiveFilters={hasActiveFilters}
         onResetFilters={() => {

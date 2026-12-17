@@ -11,6 +11,7 @@ import { useDataTable } from '@/hooks/table/useDataTable';
 import { useOrdersQuery } from '@/hooks/orders/useOrdersQuery';
 import { getOrdersColumns } from '@/features/orders/orders-columns';
 import { useAuthStore } from '@/store/useAuthStore';
+import { canPerform } from '@/lib/auth/guards';
 import { OrderDetailsDrawer } from '@/features/orders/components/order-details-drawer';
 import { EditOrderDrawer } from '@/features/orders/components/edit-order-drawer';
 import { CancelOrderDialog } from '@/features/orders/components/cancel-order-dialog';
@@ -36,6 +37,8 @@ import { useGetActiveOrderStatusesQuery } from '@/hooks/orders/useGetActiveOrder
 
 function OrdersPageContent() {
   const user = useAuthStore((state) => state.user);
+  const canCreate = canPerform(user, 'orders', 'create') && user?.role === 'DISTRIBUTOR_ADMIN';
+  const canUpdate = canPerform(user, 'orders', 'update');
   const [selectedOrder, setSelectedOrder] = useState<OrderDto | null>(null);
   const [editingOrder, setEditingOrder] = useState<OrderDto | null>(null);
   const [cancellingOrder, setCancellingOrder] = useState<OrderDto | null>(null);
@@ -90,6 +93,7 @@ function OrdersPageContent() {
     () =>
       getOrdersColumns({
         userRole: user?.role,
+        canUpdate,
         activeStatuses: activeStatuses || [],
         onViewDetails: (order) => setSelectedOrder(order),
         onEdit: (order) => setEditingOrder(order),
@@ -111,7 +115,7 @@ function OrdersPageContent() {
         onSort: (field) =>
           toggleSort(field, field === 'order_number' ? 'asc' : 'desc'),
       }),
-    [user?.role, activeStatuses, queryState.sortBy, queryState.sortOrder, toggleSort]
+    [user?.role, canUpdate, activeStatuses, queryState.sortBy, queryState.sortOrder, toggleSort]
   );
 
   const hasActiveFilters = Boolean(
@@ -133,9 +137,9 @@ function OrdersPageContent() {
             </p>
           </div>
 
-          {user?.role === 'DISTRIBUTOR_ADMIN' && (
-            <Button size="sm" onClick={() => setIsCreatePOOpen(true)}>
-              <PlusCircle className="mr-1.5 h-4 w-4" />
+          {canCreate && (
+            <Button size="sm" className="h-8 text-xs" onClick={() => setIsCreatePOOpen(true)}>
+              <PlusCircle className="mr-1 h-3.5 w-3.5" />
               Create Purchase Order
             </Button>
           )}
@@ -175,25 +179,28 @@ function OrdersPageContent() {
           searchQuery={queryState.search || ''}
           onSearchChange={setSearch}
           searchPlaceholder="Search order, shop, salesman, distributor..."
-          filters={
+          moreFilters={
             <div className="flex items-center gap-1.5">
-              <span className="text-xs text-muted-foreground">From:</span>
+              <span className="text-xs text-muted-foreground">Order Date:</span>
               <Input
                 type="date"
                 aria-label="Order from date"
-                className="h-9 w-auto bg-background"
+                className="h-8 w-auto bg-background text-xs"
                 value={(queryState.startDate as string) || ''}
                 onChange={(e) => setFilter('startDate', e.target.value || undefined)}
               />
-              <span className="text-xs text-muted-foreground">To:</span>
+              <span className="text-xs text-muted-foreground">to</span>
               <Input
                 type="date"
                 aria-label="Order to date"
-                className="h-9 w-auto bg-background"
+                className="h-8 w-auto bg-background text-xs"
                 value={(queryState.endDate as string) || ''}
                 onChange={(e) => setFilter('endDate', e.target.value || undefined)}
               />
             </div>
+          }
+          moreFiltersCount={
+            [queryState.startDate, queryState.endDate].filter(Boolean).length
           }
           hasActiveFilters={hasActiveFilters}
           onResetFilters={() => resetFilters(['limit', 'status'])}
@@ -286,7 +293,7 @@ function OrdersPageContent() {
 
 export default function OrdersPage() {
   return (
-    <RoleGuard allowedRoles={PERMISSIONS.ORDERS_VIEW}>
+    <RoleGuard allowedRoles={PERMISSIONS.ORDERS_VIEW} requiredPermission="orders:view">
       <Suspense
         fallback={
           <AppLayout>

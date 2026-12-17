@@ -116,7 +116,7 @@ function OrdersAnalyticsContent() {
 
 export default function OrdersAnalyticsPage() {
   return (
-    <RoleGuard>
+    <RoleGuard requiredPermission="orders:view">
       <Suspense
         fallback={
           <AppLayout>

@@ -92,7 +92,7 @@ function AuditLogsContent() {
 
     return {
       page: queryState.page || 1,
-      limit: queryState.limit || 20,
+      limit: queryState.limit || 10,
       ...(queryState.search ? { search: queryState.search } : {}),
       ...(queryState.action ? { action: String(queryState.action) } : {}),
       ...(queryState.entity_type ? { entity_type: String(queryState.entity_type) } : {}),
@@ -155,8 +155,8 @@ function AuditLogsContent() {
               Report 1.1: Complete tamper-evident log of platform operations and security events.
             </p>
           </div>
-          <Button size="sm" onClick={handleExport} disabled={exporting || isLoading}>
-            <Download className="w-4 h-4 mr-1.5" />
+          <Button size="sm" className="h-8 text-xs" onClick={handleExport} disabled={exporting || isLoading}>
+            <Download className="w-3.5 h-3.5 mr-1.5" />
             {exporting ? 'Exporting...' : 'Export CSV'}
           </Button>
         </div>
@@ -179,42 +179,49 @@ function AuditLogsContent() {
                 placeholder="Action (e.g. CREATE, LOGIN)"
                 value={localAction}
                 onChange={(e) => setLocalAction(e.target.value)}
-                className="h-9 w-[170px] bg-background"
+                className="h-8 w-[160px] bg-background text-xs"
                 aria-label="Filter by action"
               />
               <Input
                 placeholder="Entity type (e.g. Order)"
                 value={localEntityType}
                 onChange={(e) => setLocalEntityType(e.target.value)}
-                className="h-9 w-[170px] bg-background"
+                className="h-8 w-[160px] bg-background text-xs"
                 aria-label="Filter by entity type"
               />
+            </>
+          }
+          moreFilters={
+            <>
               <Input
                 placeholder="IP address"
                 value={localIp}
                 onChange={(e) => setLocalIp(e.target.value)}
-                className="h-9 w-[140px] bg-background font-mono text-xs"
+                className="h-8 w-[140px] bg-background font-mono text-xs"
                 aria-label="Filter by IP address"
               />
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-muted-foreground">From:</span>
+                <span className="text-xs text-muted-foreground">Date:</span>
                 <Input
                   type="date"
                   aria-label="Start Date"
                   value={(queryState.startDate as string) || ''}
                   onChange={(e) => setFilter('startDate', e.target.value || undefined)}
-                  className="h-9 w-auto bg-background"
+                  className="h-8 w-auto bg-background text-xs"
                 />
-                <span className="text-xs text-muted-foreground">To:</span>
+                <span className="text-xs text-muted-foreground">to</span>
                 <Input
                   type="date"
                   aria-label="End Date"
                   value={(queryState.endDate as string) || ''}
                   onChange={(e) => setFilter('endDate', e.target.value || undefined)}
-                  className="h-9 w-auto bg-background"
+                  className="h-8 w-auto bg-background text-xs"
                 />
               </div>
             </>
+          }
+          moreFiltersCount={
+            [queryState.ip_address, queryState.startDate, queryState.endDate].filter(Boolean).length
           }
           hasActiveFilters={hasActiveFilters}
           onResetFilters={() => {
@@ -282,7 +289,7 @@ function AuditLogsContent() {
 
 export default function AuditLogsPage() {
   return (
-    <RoleGuard allowedRoles={PERMISSIONS.AUDIT_LOGS_VIEW}>
+    <RoleGuard allowedRoles={PERMISSIONS.AUDIT_LOGS_VIEW} requiredPermission="audit_logs:view">
       <Suspense
         fallback={
           <AppLayout>

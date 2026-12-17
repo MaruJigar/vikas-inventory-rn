@@ -17,14 +17,13 @@ import { CategoryDetailsDrawer } from '@/features/categories/components/Category
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { CategoryDto } from '@/types/api/product.types';
 import { useAuthStore } from '@/store/useAuthStore';
-
-const CATEGORY_CREATE_ROLES = ['SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN'];
-const CATEGORY_MANAGE_ROLES = ['SUPER_ADMIN', 'MANUFACTURER_ADMIN'];
+import { canPerform } from '@/lib/auth/guards';
 
 function ProductCategoriesContent() {
   const user = useAuthStore((s) => s.user);
-  const canCreate = Boolean(user?.role && CATEGORY_CREATE_ROLES.includes(user.role));
-  const canManage = Boolean(user?.role && CATEGORY_MANAGE_ROLES.includes(user.role));
+  const canCreate = canPerform(user, 'product_categories', 'create');
+  const canEdit = canPerform(user, 'product_categories', 'update');
+  const canDelete = canPerform(user, 'product_categories', 'delete');
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<CategoryDto | null>(null);
@@ -57,12 +56,13 @@ function ProductCategoriesContent() {
         onViewDetails: (cat) => setViewingCategory(cat),
         onEdit: (cat) => setEditingCategory(cat),
         onDelete: (cat) => setDeletingCategory(cat),
-        canManage,
+        canEdit,
+        canDelete,
         sortBy: queryState.sortBy || 'created_at',
         sortOrder: queryState.sortOrder || 'desc',
         onSort: (field) => toggleSort(field, field === 'name' ? 'asc' : 'desc'),
       }),
-    [canManage, queryState.sortBy, queryState.sortOrder, toggleSort]
+    [canEdit, canDelete, queryState.sortBy, queryState.sortOrder, toggleSort]
   );
 
   const hasActiveFilters = Boolean(queryState.search || queryState.sortBy || queryState.sortOrder);
@@ -78,8 +78,8 @@ function ProductCategoriesContent() {
             </p>
           </div>
           {canCreate && (
-            <Button size="sm" onClick={() => setIsCreateOpen(true)} id="categories-create-btn">
-              <Plus className="mr-1.5 h-4 w-4" />
+            <Button size="sm" className="h-8 text-xs" onClick={() => setIsCreateOpen(true)} id="categories-create-btn">
+              <Plus className="mr-1 h-3.5 w-3.5" />
               Add Category
             </Button>
           )}
@@ -137,7 +137,7 @@ function ProductCategoriesContent() {
 
 export default function ProductCategoriesPage() {
   return (
-    <RoleGuard allowedRoles={PERMISSIONS.PRODUCT_CATEGORIES_VIEW}>
+    <RoleGuard allowedRoles={PERMISSIONS.PRODUCT_CATEGORIES_VIEW} requiredPermission="product_categories:view">
       <Suspense
         fallback={
           <AppLayout>

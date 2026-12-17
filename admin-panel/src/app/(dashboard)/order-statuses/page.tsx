@@ -25,12 +25,12 @@ import { EditOrderStatusDrawer } from '@/features/order-statuses/components/Edit
 import { OrderStatusDetailsDrawer } from '@/features/order-statuses/components/OrderStatusDetailsDrawer';
 import { OrderStatusDto } from '@/types/api/order-status.types';
 import { useAuthStore } from '@/store/useAuthStore';
-
-const ORDER_STATUS_WRITE_ROLES = ['SUPER_ADMIN', 'MANUFACTURER_ADMIN'];
+import { canPerform } from '@/lib/auth/guards';
 
 function OrderStatusesContent() {
   const user = useAuthStore((s) => s.user);
-  const canManage = Boolean(user?.role && ORDER_STATUS_WRITE_ROLES.includes(user.role));
+  const canCreate = canPerform(user, 'order_statuses', 'create');
+  const canEdit = canPerform(user, 'order_statuses', 'update');
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingStatus, setEditingStatus] = useState<OrderStatusDto | null>(null);
@@ -65,9 +65,9 @@ function OrderStatusesContent() {
         onViewDetails: (status) => setViewingStatus(status),
         onEdit: (status) => setEditingStatus(status),
         onToggleActive: handleToggleActive,
-        canManage,
+        canManage: canEdit,
       }),
-    [canManage] // eslint-disable-line react-hooks/exhaustive-deps
+    [canEdit] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   const hasActiveFilters = activeFilter !== 'all' || cancelFilter !== 'all';
@@ -82,9 +82,9 @@ function OrderStatusesContent() {
               Configure order lifecycle progression, sequence order, and flow attributes.
             </p>
           </div>
-          {canManage && (
-            <Button size="sm" onClick={() => setIsCreateOpen(true)} className="gap-1.5">
-              <Plus className="h-4 w-4" />
+          {canCreate && (
+            <Button size="sm" onClick={() => setIsCreateOpen(true)} className="h-8 text-xs gap-1.5">
+              <Plus className="h-3.5 w-3.5" />
               Add Order Status
             </Button>
           )}
@@ -109,7 +109,7 @@ function OrderStatusesContent() {
                   setActiveFilter((val as 'all' | 'active' | 'inactive') || 'all')
                 }
               >
-                <SelectTrigger className="h-9 w-[140px] bg-background">
+                <SelectTrigger className="h-8 w-[140px] bg-background text-xs">
                   <SelectValue placeholder="All Status">
                     {activeFilter === 'active'
                       ? 'Active'
@@ -131,7 +131,7 @@ function OrderStatusesContent() {
                   setCancelFilter((val as 'all' | 'yes' | 'no') || 'all')
                 }
               >
-                <SelectTrigger className="h-9 w-[150px] bg-background">
+                <SelectTrigger className="h-8 w-[150px] bg-background text-xs">
                   <SelectValue placeholder="Can Cancel">
                     {cancelFilter === 'yes'
                       ? 'Cancellable: Yes'
@@ -196,7 +196,7 @@ function OrderStatusesLoading() {
 
 export default function OrderStatusesPage() {
   return (
-    <RoleGuard allowedRoles={PERMISSIONS.ORDER_STATUSES_VIEW}>
+    <RoleGuard allowedRoles={PERMISSIONS.ORDER_STATUSES_VIEW} requiredPermission="order_statuses:view">
       <Suspense fallback={<OrderStatusesLoading />}>
         <OrderStatusesContent />
       </Suspense>

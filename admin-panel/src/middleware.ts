@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { ADMIN_ROLES } from './lib/auth/rbac';
-import type { UserRole } from './store/useAuthStore';
+import { isAdminRole } from './lib/auth/rbac';
+import { ADMIN_MODULES } from './config/moduleRegistry';
 
 function getRoleFromToken(token: string, hasRefreshToken: boolean): string | null {
   try {
@@ -34,19 +34,10 @@ export function middleware(request: NextRequest) {
   const isAuthRoute = pathname.startsWith('/login');
 
   const adminPaths = [
-    '/dashboard',
-    '/approvals',
-    '/manufacturers',
-    '/catalogues',
-    '/distributors',
-    '/products',
-    '/shops',
-    '/orders',
-    '/inventory',
-    '/salesmen',
-    '/visits',
-    '/backorders',
+    ...ADMIN_MODULES.map((m) => m.path),
+    '/fulfillment',
     '/notifications',
+    '/settings',
   ];
 
   const isAdminPath = adminPaths.some(path => pathname === path || pathname.startsWith(path + '/'));
@@ -63,7 +54,7 @@ export function middleware(request: NextRequest) {
     // If we have an access token, we check its role.
     if (token) {
       const role = getRoleFromToken(token, hasRefreshToken);
-      if (!role || !ADMIN_ROLES.includes(role as UserRole)) {
+      if (!role || !isAdminRole(role)) {
         // Not an admin, redirect to login
         const response = NextResponse.redirect(new URL('/login', request.url));
         response.cookies.delete('accessToken');
@@ -74,7 +65,7 @@ export function middleware(request: NextRequest) {
 
   if (token && isAuthRoute) {
     const role = getRoleFromToken(token, hasRefreshToken);
-    if (role && ADMIN_ROLES.includes(role as UserRole)) {
+    if (role && isAdminRole(role)) {
       return NextResponse.redirect(new URL('/dashboard', request.url));
     } else {
       const response = NextResponse.next();

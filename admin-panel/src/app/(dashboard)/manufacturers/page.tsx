@@ -15,6 +15,8 @@ import { EditManufacturerDrawer } from '@/features/manufacturers/components/Edit
 import { ManufacturerDto } from '@/types/api/manufacturer.types';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
+import { useAuthStore } from '@/store/useAuthStore';
+import { canPerform } from '@/lib/auth/guards';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { useDeleteManufacturerMutation } from '@/hooks/manufacturers/useDeleteManufacturerMutation';
 import {
@@ -26,6 +28,10 @@ import {
 } from '@/components/ui/select';
 
 function ManufacturersPageContent() {
+  const user = useAuthStore((s) => s.user);
+  const canCreate = canPerform(user, 'manufacturers', 'create');
+  const canEdit = canPerform(user, 'manufacturers', 'update');
+  const canDelete = canPerform(user, 'manufacturers', 'delete');
   const {
     queryState,
     isPending,
@@ -55,11 +61,13 @@ function ManufacturersPageContent() {
         onViewDetails: (manufacturer) => setSelectedManufacturer(manufacturer),
         onEdit: (manufacturer) => setEditingManufacturerId(manufacturer.id),
         onDelete: (manufacturer) => setDeletingManufacturer(manufacturer),
+        canEdit,
+        canDelete,
         sortBy: queryState.sortBy || 'created_at',
         sortOrder: queryState.sortOrder || 'desc',
         onSort: (field) => toggleSort(field, field === 'company_name' ? 'asc' : 'desc'),
       }),
-    [queryState.sortBy, queryState.sortOrder, toggleSort]
+    [canEdit, canDelete, queryState.sortBy, queryState.sortOrder, toggleSort]
   );
 
   const hasActiveFilters = Boolean(
@@ -83,10 +91,12 @@ function ManufacturersPageContent() {
               Manage and view registered manufacturers.
             </p>
           </div>
-          <Button size="sm" onClick={() => setIsCreateOpen(true)}>
-            <Plus className="mr-1.5 h-4 w-4" />
-            Create Manufacturer
-          </Button>
+          {canCreate && (
+            <Button size="sm" className="h-8 text-xs" onClick={() => setIsCreateOpen(true)}>
+              <Plus className="mr-1 h-3.5 w-3.5" />
+              Create Manufacturer
+            </Button>
+          )}
         </div>
 
         <DataTable
@@ -108,7 +118,7 @@ function ManufacturersPageContent() {
                 setFilter('status', !val || val === 'all' ? undefined : val)
               }
             >
-              <SelectTrigger className="h-9 w-[160px] bg-background">
+              <SelectTrigger className="h-8 w-[160px] bg-background text-xs">
                 <SelectValue placeholder="All Status">{statusLabel}</SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -163,7 +173,7 @@ function ManufacturersPageContent() {
 
 export default function ManufacturersPage() {
   return (
-    <RoleGuard allowedRoles={PERMISSIONS.MANUFACTURERS_VIEW}>
+    <RoleGuard allowedRoles={PERMISSIONS.MANUFACTURERS_VIEW} requiredPermission="manufacturers:view">
       <Suspense
         fallback={
           <AppLayout>

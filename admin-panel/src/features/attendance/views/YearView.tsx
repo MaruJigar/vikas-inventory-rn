@@ -21,7 +21,7 @@ export function YearView({ data, isLoading, year, onMonthClick }: Props) {
 
   if (!data || data.length === 0) {
     return (
-      <div className="bg-white rounded-md border shadow-sm p-8 text-center text-slate-500">
+      <div className="bg-card rounded-lg border p-8 text-center text-muted-foreground">
         No attendance records for {year}.
       </div>
     );
@@ -58,23 +58,23 @@ export function YearView({ data, isLoading, year, onMonthClick }: Props) {
         <button
           key={stat.monthIndex}
           onClick={() => onMonthClick(stat.monthIndex)}
-          className="bg-white rounded-md border shadow-sm p-4 text-left hover:border-indigo-500 hover:shadow-md transition-all focus:outline-none focus:ring-2 focus:ring-indigo-500 group"
+          className="bg-card rounded-lg border p-4 text-left hover:border-primary hover:shadow-md transition-all focus:outline-none focus:ring-2 focus:ring-primary group"
         >
-          <h3 className="font-semibold text-lg text-slate-800 mb-4 group-hover:text-indigo-600">
+          <h3 className="font-semibold text-base text-foreground mb-3 group-hover:text-primary">
             {stat.monthName}
           </h3>
-          <div className="space-y-2 text-sm text-slate-600">
-             <div className="flex justify-between items-center bg-green-50 px-2 py-1.5 rounded-sm">
-                <span className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-green-500" /> Present</span>
-                <span className="font-semibold text-green-700">{stat.present}</span>
+          <div className="space-y-2 text-sm text-muted-foreground">
+             <div className="flex justify-between items-center bg-emerald-500/10 px-2 py-1.5 rounded-sm">
+                <span className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-emerald-500" /> Present</span>
+                <span className="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">{stat.present}</span>
              </div>
-             <div className="flex justify-between items-center bg-red-50 px-2 py-1.5 rounded-sm">
+             <div className="flex justify-between items-center bg-red-500/10 px-2 py-1.5 rounded-sm">
                 <span className="flex items-center gap-2"><div className="w-2 h-2 rounded-full border-2 border-red-500" /> Absent</span>
-                <span className="font-semibold text-red-700">{stat.absent}</span>
+                <span className="font-semibold text-red-600 dark:text-red-400 tabular-nums">{stat.absent}</span>
              </div>
-             <div className="flex justify-between items-center bg-slate-50 px-2 py-1.5 rounded-sm mt-2 border-t border-slate-100">
-                <span className="text-xs font-medium text-slate-500">Total Visits</span>
-                <span className="font-semibold">{stat.visits}</span>
+             <div className="flex justify-between items-center bg-muted/60 px-2 py-1.5 rounded-sm mt-2 border-t border-border">
+                <span className="text-xs font-medium text-muted-foreground">Total Visits</span>
+                <span className="font-semibold text-foreground tabular-nums">{stat.visits}</span>
              </div>
           </div>
         </button>

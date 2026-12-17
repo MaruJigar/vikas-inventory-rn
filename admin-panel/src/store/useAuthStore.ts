@@ -1,11 +1,19 @@
 import { create } from 'zustand';
 
-export type UserRole = 'SUPER_ADMIN' | 'MANUFACTURER_ADMIN' | 'DISTRIBUTOR_ADMIN' | 'SALESMAN';
+export type UserRole =
+  | 'SUPER_ADMIN'
+  | 'MANUFACTURER_ADMIN'
+  | 'DISTRIBUTOR_ADMIN'
+  | 'SALESMAN'
+  | (string & {});
 
 export interface User {
   id: string;
+  userId?: string;
   email: string;
   role: UserRole;
+  roles?: string[];
+  permissions?: string[];
   name: string;
 }
 
@@ -14,6 +22,7 @@ interface AuthState {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (user: User, token: string) => void;
+  setUser: (user: User) => void;
   logout: () => void;
   setLoading: (isLoading: boolean) => void;
 }
@@ -44,11 +53,17 @@ function getInitialState() {
       return null;
     }
 
+    let role = payload.role;
+    if (role === 'DISTRIBUTOR') role = 'DISTRIBUTOR_ADMIN';
+    if (role === 'MANUFACTURER') role = 'MANUFACTURER_ADMIN';
+
     return {
       id: payload.sub,
       userId: payload.sub,
       email: payload.email,
-      role: payload.role,
+      role,
+      roles: Array.isArray(payload.roles) ? payload.roles : role ? [role] : [],
+      permissions: Array.isArray(payload.permissions) ? payload.permissions : [],
       name: payload.email ? payload.email.split('@')[0] : 'Admin',
     };
   } catch {
@@ -66,6 +81,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
     set({ user, isAuthenticated: true, isLoading: false });
   },
+  setUser: (user) => set({ user, isAuthenticated: true }),
   logout: () => {
     if (typeof window !== 'undefined') {
       localStorage.removeItem('accessToken');

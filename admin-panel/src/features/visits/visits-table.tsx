@@ -40,7 +40,7 @@ export function VisitsTable() {
 
     return {
       page: queryState.page || 1,
-      limit: queryState.limit || 20,
+      limit: queryState.limit || 10,
       sortBy: queryState.sortBy || 'started_at',
       sortOrder: (queryState.sortOrder?.toUpperCase() as 'ASC' | 'DESC') || 'DESC',
       status: queryState.status as string | undefined,
@@ -113,14 +113,13 @@ export function VisitsTable() {
       onSearchChange={setLocalSearch}
       searchPlaceholder="Search shop, salesman, order, reason..."
       filters={
-        <>
           <Select
             value={statusValue}
             onValueChange={(val) =>
               setFilter('status', !val || val === 'ALL' ? undefined : val)
             }
           >
-            <SelectTrigger className="h-9 w-[150px] bg-background">
+            <SelectTrigger className="h-8 w-[150px] bg-background text-xs">
               <SelectValue placeholder="All Statuses">{statusLabel}</SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -130,26 +129,29 @@ export function VisitsTable() {
               <SelectItem value="CLOSED">Closed</SelectItem>
             </SelectContent>
           </Select>
-
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs text-muted-foreground">From:</span>
-            <Input
-              type="date"
-              aria-label="Visits from date"
-              className="h-9 w-auto bg-background"
-              value={(queryState.startDate as string) || ''}
-              onChange={(e) => setFilter('startDate', e.target.value || undefined)}
-            />
-            <span className="text-xs text-muted-foreground">To:</span>
-            <Input
-              type="date"
-              aria-label="Visits to date"
-              className="h-9 w-auto bg-background"
-              value={(queryState.endDate as string) || ''}
-              onChange={(e) => setFilter('endDate', e.target.value || undefined)}
-            />
-          </div>
-        </>
+      }
+      moreFilters={
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs text-muted-foreground">Visit Date:</span>
+          <Input
+            type="date"
+            aria-label="Visits from date"
+            className="h-8 w-auto bg-background text-xs"
+            value={(queryState.startDate as string) || ''}
+            onChange={(e) => setFilter('startDate', e.target.value || undefined)}
+          />
+          <span className="text-xs text-muted-foreground">to</span>
+          <Input
+            type="date"
+            aria-label="Visits to date"
+            className="h-8 w-auto bg-background text-xs"
+            value={(queryState.endDate as string) || ''}
+            onChange={(e) => setFilter('endDate', e.target.value || undefined)}
+          />
+        </div>
+      }
+      moreFiltersCount={
+        [queryState.startDate, queryState.endDate].filter(Boolean).length
       }
       hasActiveFilters={hasActiveFilters}
       onResetFilters={() => {

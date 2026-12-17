@@ -11,14 +11,16 @@ export default function DashboardPage() {
   const { data, isLoading, isError, error } = useDashboardQuery();
 
   return (
-    <RoleGuard>
+    <RoleGuard requiredPermission="dashboard:view">
       <AppLayout>
         <div className="space-y-3">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-gray-900">Dashboard</h1>
-            <p className="text-sm text-gray-500 mt-1">
-              Overview of your inventory ecosystem metrics.
-            </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 min-h-[44px]">
+            <div className="flex items-baseline gap-2.5">
+              <h1 className="text-lg font-semibold tracking-tight">Dashboard</h1>
+              <p className="text-xs text-muted-foreground hidden sm:inline">
+                Overview of your inventory ecosystem metrics.
+              </p>
+            </div>
           </div>
 
           {isLoading && <DashboardSkeleton />}

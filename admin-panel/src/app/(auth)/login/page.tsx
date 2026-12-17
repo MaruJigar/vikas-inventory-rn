@@ -47,16 +47,34 @@ export default function LoginPage() {
         }).join(''));
         const payload = JSON.parse(jsonPayload);
 
-        let role = payload.role;
+        let role = response.user?.role || payload.role;
         if (role === 'DISTRIBUTOR') role = 'DISTRIBUTOR_ADMIN';
         if (role === 'MANUFACTURER') role = 'MANUFACTURER_ADMIN';
 
+        const roles = Array.isArray(response.user?.roles)
+          ? response.user.roles
+          : Array.isArray(payload.roles)
+            ? payload.roles
+            : role
+              ? [role]
+              : [];
+
+        const permissions = Array.isArray(response.user?.permissions)
+          ? response.user.permissions
+          : Array.isArray(payload.permissions)
+            ? payload.permissions
+            : [];
+
         const user = {
-          id: payload.sub,
-          userId: payload.sub,
-          email: payload.email,
+          id: response.user?.id || payload.sub,
+          userId: response.user?.id || payload.sub,
+          email: response.user?.email || payload.email,
           role,
-          name: payload.email ? payload.email.split('@')[0] : 'Admin',
+          roles,
+          permissions,
+          name:
+            response.user?.full_name ||
+            (payload.email ? payload.email.split('@')[0] : 'Admin'),
         };
 
         // Set cookies for Next.js middleware
@@ -64,8 +82,8 @@ export default function LoginPage() {
         document.cookie = `refreshToken=${response.refresh_token}; path=/; max-age=604800; SameSite=Lax`;
 
         login(user as import('@/store/useAuthStore').User, token);
-        
-        if (payload.role === 'SALESMAN') {
+
+        if (role === 'SALESMAN') {
           setError('Salesman accounts must sign in using the mobile application (app.avchousehold.com).');
           return;
         }
@@ -108,6 +126,7 @@ export default function LoginPage() {
                 id="email"
                 type="email"
                 autoComplete="email"
+                autoFocus
                 className="mt-1"
                 {...register("email")}
               />

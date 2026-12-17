@@ -2,6 +2,7 @@
 
 import { Suspense, useState, useEffect, useMemo } from 'react';
 import { useAuthStore } from '@/store/useAuthStore';
+import { canPerform } from '@/lib/auth/guards';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { RoleGuard } from '@/components/auth/RoleGuard';
 import { PERMISSIONS } from '@/config/permissions';
@@ -28,6 +29,8 @@ import {
 
 function SalesmenPageContent() {
   const { user } = useAuthStore();
+  const canCreate = canPerform(user, 'salesmen', 'create') && user?.role !== 'MANUFACTURER_ADMIN';
+  const canEdit = canPerform(user, 'salesmen', 'update');
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -74,11 +77,12 @@ function SalesmenPageContent() {
         onViewDetails: (salesman) => setSelectedSalesman(salesman),
         onEdit: (salesman) => setEditingSalesmanId(salesman.id),
         onReview: (salesman, action) => setReviewSalesman({ salesman, action }),
+        canEdit,
         sortBy: queryState.sortBy || 'created_at',
         sortOrder: queryState.sortOrder || 'desc',
         onSort: (field) => toggleSort(field, field === 'full_name' ? 'asc' : 'desc'),
       }),
-    [queryState.sortBy, queryState.sortOrder, toggleSort]
+    [canEdit, queryState.sortBy, queryState.sortOrder, toggleSort]
   );
 
   const statusFilter = (queryState.status as string) || 'ALL';
@@ -110,9 +114,9 @@ function SalesmenPageContent() {
               Manage and view registered salesmen.
             </p>
           </div>
-          {isMounted && user?.role !== 'MANUFACTURER_ADMIN' && (
-            <Button size="sm" onClick={() => setIsCreateOpen(true)}>
-              <Plus className="mr-1.5 h-4 w-4" />
+          {isMounted && canCreate && (
+            <Button size="sm" className="h-8 text-xs" onClick={() => setIsCreateOpen(true)}>
+              <Plus className="mr-1 h-3.5 w-3.5" />
               Create Salesman
             </Button>
           )}
@@ -131,14 +135,13 @@ function SalesmenPageContent() {
           onSearchChange={setSearch}
           searchPlaceholder="Search name, phone or email..."
           filters={
-            <>
               <Select
                 value={statusFilter}
                 onValueChange={(val) =>
                   setFilter('status', !val || val === 'ALL' ? undefined : val)
                 }
               >
-                <SelectTrigger className="h-9 w-[180px] bg-background">
+                <SelectTrigger className="h-8 w-[160px] bg-background text-xs">
                   <SelectValue placeholder="All Statuses">{statusLabel}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
@@ -148,26 +151,29 @@ function SalesmenPageContent() {
                   <SelectItem value="REJECTED">Rejected</SelectItem>
                 </SelectContent>
               </Select>
-
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs text-muted-foreground">From:</span>
-                <Input
-                  type="date"
-                  aria-label="Created from date"
-                  className="h-9 w-auto bg-background"
-                  value={(queryState.startDate as string) || ''}
-                  onChange={(e) => setFilter('startDate', e.target.value || undefined)}
-                />
-                <span className="text-xs text-muted-foreground">To:</span>
-                <Input
-                  type="date"
-                  aria-label="Created to date"
-                  className="h-9 w-auto bg-background"
-                  value={(queryState.endDate as string) || ''}
-                  onChange={(e) => setFilter('endDate', e.target.value || undefined)}
-                />
-              </div>
-            </>
+          }
+          moreFilters={
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs text-muted-foreground">Created:</span>
+              <Input
+                type="date"
+                aria-label="Created from date"
+                className="h-8 w-auto bg-background text-xs"
+                value={(queryState.startDate as string) || ''}
+                onChange={(e) => setFilter('startDate', e.target.value || undefined)}
+              />
+              <span className="text-xs text-muted-foreground">to</span>
+              <Input
+                type="date"
+                aria-label="Created to date"
+                className="h-8 w-auto bg-background text-xs"
+                value={(queryState.endDate as string) || ''}
+                onChange={(e) => setFilter('endDate', e.target.value || undefined)}
+              />
+            </div>
+          }
+          moreFiltersCount={
+            [queryState.startDate, queryState.endDate].filter(Boolean).length
           }
           hasActiveFilters={hasActiveFilters}
           onResetFilters={() => resetFilters()}
@@ -205,7 +211,7 @@ function SalesmenPageContent() {
 
 export default function SalesmenPage() {
   return (
-    <RoleGuard allowedRoles={PERMISSIONS.SALESMEN_VIEW}>
+    <RoleGuard allowedRoles={PERMISSIONS.SALESMEN_VIEW} requiredPermission="salesmen:view">
       <Suspense
         fallback={
           <AppLayout>
