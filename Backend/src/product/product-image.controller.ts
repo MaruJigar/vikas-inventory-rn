@@ -19,13 +19,13 @@ import {
   ApiBody,
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { RolesGuard } from '../role-permission/roles.guard';
-import { Roles } from '../role-permission/roles.decorator';
+import { PermissionsGuard } from '../role-permission/permissions.guard';
+import { RequirePermissions } from '../role-permission/permissions.decorator';
 import { UploadService } from '../shop-image/upload.service';
 import { UploadProductImageResponseDto } from './dto/upload-product-image-response.dto';
 
 @Controller('uploads/products')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiTags('Product')
 export class ProductImageController {
   constructor(private readonly uploadService: UploadService) {}
@@ -36,7 +36,7 @@ export class ProductImageController {
    * Consumes: multipart/form-data  field: image
    * Returns: { url: string }
    */
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('products:create')
   @Post()
   @UseInterceptors(FileInterceptor('image'))
   @ApiOperation({ summary: 'Upload Product Image' })

@@ -226,7 +226,7 @@ function AttendancePageContent() {
 
 export default function AttendancePage() {
   return (
-    <RoleGuard allowedRoles={PERMISSIONS.WORKING_DAYS_VIEW}>
+    <RoleGuard allowedRoles={PERMISSIONS.WORKING_DAYS_VIEW} requiredPermission="attendance:view">
       <Suspense
         fallback={
           <div className="p-8">

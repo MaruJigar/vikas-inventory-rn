@@ -9,7 +9,7 @@ import { InventoryValuationReport } from "@/features/analytics/inventory/invento
 
 export default function InventoryValuationPage() {
   return (
-    <RoleGuard roles={['MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN']}>
+    <RoleGuard roles={['MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN']} requiredPermission="analytics:view">
       <AppLayout>
         <div className="space-y-3">
           <div className="flex items-center space-x-4">

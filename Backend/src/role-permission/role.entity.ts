@@ -20,6 +20,10 @@ export class Role {
   @ApiPropertyOptional({ description: 'Description' })
   description: string;
 
+  @Column({ type: 'boolean', default: false })
+  @ApiProperty({ description: 'Whether role is a protected system role' })
+  is_system: boolean;
+
   @CreateDateColumn()
   @ApiProperty({ description: 'Created at' })
   created_at: Date;

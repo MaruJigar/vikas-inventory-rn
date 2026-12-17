@@ -15,6 +15,8 @@ import { OrderService } from './order.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../role-permission/roles.guard';
 import { Roles } from '../role-permission/roles.decorator';
+import { PermissionsGuard } from '../role-permission/permissions.guard';
+import { RequirePermissions } from '../role-permission/permissions.decorator';
 import { CreateOrderDto, CreateDistributorManufacturerOrderDto } from './dto/create-order.dto';
 import { UpdateOrderDto, CancelOrderDto } from './dto/update-order.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
@@ -30,7 +32,7 @@ import {
 import { ApiPaginatedResponse } from '../common/decorators/api-paginated-response.decorator';
 import { Order } from './order.entity';
 
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
 @Controller('orders')
 @ApiTags('Orders')
 export class OrdersController {
@@ -43,6 +45,7 @@ export class OrdersController {
 
   @Post()
   @Roles('SALESMAN')
+  @RequirePermissions('orders:create')
   @ApiOperation({ summary: 'Create Order (SALESMAN only)' })
   @ApiBearerAuth('bearer')
   createOrder(@Request() req, @Body() dto: CreateOrderDto) {
@@ -51,6 +54,7 @@ export class OrdersController {
 
   @Post('distributor-to-manufacturer/preview')
   @Roles('DISTRIBUTOR_ADMIN')
+  @RequirePermissions('orders:create')
   @ApiOperation({
     summary: 'Preview Distributor Order (DISTRIBUTOR_ADMIN only)',
     description: 'Returns a calculated preview of the purchase order pricing without creating the order in the database. Groups by manufacturer and applies the configured distributor discount.',
@@ -65,6 +69,7 @@ export class OrdersController {
 
   @Post('distributor-to-manufacturer')
   @Roles('DISTRIBUTOR_ADMIN')
+  @RequirePermissions('orders:create')
   @ApiOperation({
     summary: 'Create Distributor Order (DISTRIBUTOR_ADMIN only)',
     description: 'Accepts a single payload of products and splits them into separate orders based on the manufacturer. Distributor self-products (manufacturer=null) are grouped into their own order. The provided bill discount is applied independently to each created order. Returns an array of created orders.',
@@ -79,6 +84,7 @@ export class OrdersController {
 
   @Post('purchase-request/generate')
   @Roles('DISTRIBUTOR_ADMIN')
+  @RequirePermissions('orders:create')
   @ApiOperation({ summary: 'Generate Purchase Request (DISTRIBUTOR_ADMIN only)' })
   @ApiBearerAuth('bearer')
   generatePurchaseRequest(@Request() req) {
@@ -88,6 +94,7 @@ export class OrdersController {
   // ─── List ────────────────────────────────────────────────────────────────
 
   @Get()
+  @RequirePermissions('orders:view')
   @ApiOperation({ summary: 'Get Orders (paginated, filtered, searched)' })
   @ApiBearerAuth('bearer')
   @ApiPaginatedResponse(Order)
@@ -98,7 +105,7 @@ export class OrdersController {
   // ─── Exports ─────────────────────────────────────────────────────────────
 
   @Get('export/csv')
-  @Roles('SUPER_ADMIN', 'DISTRIBUTOR_ADMIN', 'MANUFACTURER_ADMIN')
+  @RequirePermissions('orders:view')
   @ApiOperation({ summary: 'Export Orders as CSV' })
   @ApiBearerAuth('bearer')
   async exportCsv(
@@ -115,7 +122,7 @@ export class OrdersController {
   }
 
   @Get('export/xlsx')
-  @Roles('SUPER_ADMIN', 'DISTRIBUTOR_ADMIN', 'MANUFACTURER_ADMIN')
+  @RequirePermissions('orders:view')
   @ApiOperation({ summary: 'Export Orders as Excel (XLSX)' })
   @ApiBearerAuth('bearer')
   async exportXlsx(
@@ -134,6 +141,7 @@ export class OrdersController {
   // ─── Backorders ──────────────────────────────────────────────────────────
 
   @Get('backorders')
+  @RequirePermissions('backorders:view')
   @ApiOperation({ summary: 'Get Backorders (paginated)' })
   @ApiBearerAuth('bearer')
   getBackorders(@Request() req, @Query() query: BackorderListQueryDto) {
@@ -141,6 +149,7 @@ export class OrdersController {
   }
 
   @Get('backorders/:id')
+  @RequirePermissions('backorders:view')
   @ApiOperation({ summary: 'Get Backorder by ID' })
   @ApiBearerAuth('bearer')
   getBackorderById(@Request() req, @Param('id') id: string) {
@@ -148,7 +157,7 @@ export class OrdersController {
   }
 
   @Patch('backorders/:id/resolve')
-  @Roles('SUPER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('backorders:update')
   @ApiOperation({ summary: 'Resolve Backorder' })
   @ApiBearerAuth('bearer')
   resolveBackorder(
@@ -162,6 +171,7 @@ export class OrdersController {
   // ─── Detail (with items) ─────────────────────────────────────────────────
 
   @Get(':id')
+  @RequirePermissions('orders:view')
   @ApiOperation({ summary: 'Get Order By Id (includes line items)' })
   @ApiBearerAuth('bearer')
   getOrderById(@Request() req, @Param('id') id: string) {
@@ -173,7 +183,7 @@ export class OrdersController {
   // Editing re-allocates inventory using the salesman's distributor context.
 
   @Patch(':id')
-  @Roles('SALESMAN', 'DISTRIBUTOR_ADMIN', 'MANUFACTURER_ADMIN')
+  @RequirePermissions('orders:update')
   @ApiOperation({ summary: 'Edit Order (SALESMAN/DISTRIBUTOR_ADMIN/MANUFACTURER_ADMIN)' })
   @ApiBearerAuth('bearer')
   updateOrder(
@@ -187,7 +197,7 @@ export class OrdersController {
   // ─── Cancel ──────────────────────────────────────────────────────────────
 
   @Patch(':id/cancel')
-  @Roles('SUPER_ADMIN', 'SALESMAN', 'DISTRIBUTOR_ADMIN', 'MANUFACTURER_ADMIN')
+  @RequirePermissions('orders:update')
   @ApiOperation({ summary: 'Cancel Order' })
   @ApiBearerAuth('bearer')
   cancelOrder(
@@ -211,7 +221,7 @@ export class OrdersController {
   // SALESMAN uses cancel/edit — cannot drive status transitions.
 
   @Patch(':id/status')
-  @Roles('SUPER_ADMIN', 'DISTRIBUTOR_ADMIN', 'MANUFACTURER_ADMIN')
+  @RequirePermissions('orders:update')
   @ApiOperation({
     summary: 'Update Order Status (lifecycle transition)',
     description:
@@ -235,6 +245,7 @@ export class OrdersController {
   // ─── Revisions (paginated) ────────────────────────────────────────────────
 
   @Get(':id/revisions')
+  @RequirePermissions('orders:view')
   @ApiOperation({ summary: 'Get Order Revisions (paginated)' })
   @ApiBearerAuth('bearer')
   getRevisions(
@@ -253,6 +264,7 @@ export class OrdersController {
   // ─── Status History (paginated) ──────────────────────────────────────────
 
   @Get(':id/status-history')
+  @RequirePermissions('orders:view')
   @ApiOperation({ summary: 'Get Order Status History (paginated)' })
   @ApiBearerAuth('bearer')
   getStatusHistory(
@@ -271,6 +283,7 @@ export class OrdersController {
   // ─── Fulfillment Logs (paginated) ────────────────────────────────────────
 
   @Get(':id/fulfillment-logs')
+  @RequirePermissions('orders:view')
   @ApiOperation({ summary: 'Get Order Fulfillment Logs (paginated)' })
   @ApiBearerAuth('bearer')
   getFulfillmentLogs(

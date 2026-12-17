@@ -7,7 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export default function VisitsPage() {
   return (
-    <RoleGuard allowedRoles={PERMISSIONS.VISITS_VIEW}>
+    <RoleGuard allowedRoles={PERMISSIONS.VISITS_VIEW} requiredPermission="visits:view">
       <Suspense
         fallback={
           <AppLayout>

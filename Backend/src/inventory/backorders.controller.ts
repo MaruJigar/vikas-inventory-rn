@@ -10,8 +10,8 @@ import {
 } from '@nestjs/common';
 import { BackordersService } from './backorders.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { RolesGuard } from '../role-permission/roles.guard';
-import { Roles } from '../role-permission/roles.decorator';
+import { PermissionsGuard } from '../role-permission/permissions.guard';
+import { RequirePermissions } from '../role-permission/permissions.decorator';
 import { ListQueryDto } from '../common/dto/list-query.dto';
 import {
   ApiTags,
@@ -29,13 +29,13 @@ import { ApiPaginatedResponse } from '../common/decorators/api-paginated-respons
 import { Backorder } from '../order/backorder.entity';
 
 @Controller('backorders')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiTags('Backorders')
 export class BackordersController {
   constructor(private readonly backordersService: BackordersService) {}
 
   @Get()
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('backorders:view')
   @ApiOperation({ summary: 'List Backorders' })
   @ApiBearerAuth('bearer')
   @ApiPaginatedResponse(Backorder)
@@ -48,7 +48,7 @@ export class BackordersController {
   }
 
   @Get('report')
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('backorders:view')
   @ApiOperation({ summary: 'Get Backorders Demand & Ageing Report' })
   @ApiBearerAuth('bearer')
   async getBackordersReport(@Request() req, @Query() query: any) {
@@ -62,7 +62,7 @@ export class BackordersController {
   }
 
   @Get(':id')
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('backorders:view')
   @ApiOperation({ summary: 'Get Backorder' })
   @ApiBearerAuth('bearer')
   async getBackorder(@Param('id') id: string, @Request() req) {
@@ -74,7 +74,7 @@ export class BackordersController {
   }
 
   @Post(':id/allocate')
-  @Roles('SUPER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('backorders:update')
   @ApiOperation({ summary: 'Allocate Backorder' })
   @ApiBearerAuth('bearer')
   async allocateBackorder(

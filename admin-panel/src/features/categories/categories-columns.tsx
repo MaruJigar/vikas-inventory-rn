@@ -14,7 +14,8 @@ interface CategoryColumnsProps {
   onViewDetails: (category: CategoryDto) => void;
   onEdit: (category: CategoryDto) => void;
   onDelete: (category: CategoryDto) => void;
-  canManage?: boolean;
+  canEdit?: boolean;
+  canDelete?: boolean;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
   onSort?: (field: string) => void;
@@ -24,7 +25,8 @@ export const getCategoryColumns = ({
   onViewDetails,
   onEdit,
   onDelete,
-  canManage = false,
+  canEdit = false,
+  canDelete = false,
   sortBy,
   sortOrder,
   onSort,
@@ -105,9 +107,9 @@ export const getCategoryColumns = ({
       <DataTableRowActions
         onView={() => onViewDetails(row.original)}
         viewLabel="View category details"
-        onEdit={canManage ? () => onEdit(row.original) : undefined}
+        onEdit={canEdit ? () => onEdit(row.original) : undefined}
         editLabel="Edit category"
-        onDelete={canManage ? () => onDelete(row.original) : undefined}
+        onDelete={canDelete ? () => onDelete(row.original) : undefined}
         deleteLabel="Delete category"
       />
     ),

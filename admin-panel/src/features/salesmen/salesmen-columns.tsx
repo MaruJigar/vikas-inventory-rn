@@ -17,6 +17,7 @@ interface SalesmenColumnsProps {
   onViewDetails: (salesman: SalesmanDto) => void;
   onEdit: (salesman: SalesmanDto) => void;
   onReview: (salesman: SalesmanDto, action: 'APPROVE' | 'REJECT') => void;
+  canEdit?: boolean;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
   onSort?: (field: string) => void;
@@ -26,6 +27,7 @@ export const getSalesmenColumns = ({
   onViewDetails,
   onEdit,
   onReview,
+  canEdit = true,
   sortBy,
   sortOrder,
   onSort,
@@ -122,7 +124,7 @@ export const getSalesmenColumns = ({
       return (
         <DataTableRowActions
           inlineActions={
-            isPending ? (
+            canEdit && isPending ? (
               <>
                 <Tooltip>
                   <TooltipTrigger
@@ -163,7 +165,7 @@ export const getSalesmenColumns = ({
           }
           onView={() => onViewDetails(row.original)}
           viewLabel="View salesman details"
-          onEdit={() => onEdit(row.original)}
+          onEdit={canEdit ? () => onEdit(row.original) : undefined}
           editLabel="Edit salesman"
         />
       );

@@ -6,13 +6,11 @@ export const ADMIN_ROLES: readonly UserRole[] = [
   'DISTRIBUTOR_ADMIN',
 ] as const;
 
+const NON_ADMIN_ROLES = new Set(['SALESMAN', 'NONE', 'REVOKED']);
+
 export const isAdminRole = (role?: UserRole | string | null): boolean => {
   if (!role) return false;
-  return (
-    ADMIN_ROLES.includes(role as UserRole) ||
-    role === 'DISTRIBUTOR' ||
-    role === 'MANUFACTURER'
-  );
+  return !NON_ADMIN_ROLES.has(String(role));
 };
 
 export const getRoleLabel = (role?: UserRole | string | null): string => {

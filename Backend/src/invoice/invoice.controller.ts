@@ -19,7 +19,8 @@ import {
   ApiParam,
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { RolesGuard } from '../role-permission/roles.guard';
+import { PermissionsGuard } from '../role-permission/permissions.guard';
+import { RequirePermissions } from '../role-permission/permissions.decorator';
 import { InvoiceService } from './invoice.service';
 import { InvoiceTokenStore } from './invoice-token.store';
 
@@ -49,7 +50,8 @@ export class InvoiceController {
   // ─── Generate Invoice PDF ─────────────────────────────────────────────────
 
   @Get('orders/:orderId/invoice/pdf')
-  @UseGuards(JwtAuthGuard, RolesGuard)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermissions('orders:view')
   @ApiBearerAuth('bearer')
   @ApiOperation({
     summary: 'Generate Proforma Invoice PDF for an order',

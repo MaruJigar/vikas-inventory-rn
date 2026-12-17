@@ -15,6 +15,8 @@ import { UpdateInventorySettingsDto } from './dto/update-inventory-settings.dto'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../role-permission/roles.guard';
 import { Roles } from '../role-permission/roles.decorator';
+import { PermissionsGuard } from '../role-permission/permissions.guard';
+import { RequirePermissions } from '../role-permission/permissions.decorator';
 import { ListQueryDto } from '../common/dto/list-query.dto';
 import {
   ApiTags,
@@ -32,12 +34,12 @@ import { ApiPaginatedResponse } from '../common/decorators/api-paginated-respons
 import { DistributorInventory } from './distributor-inventory.entity';
 
 @Controller('inventory')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
 @ApiTags('Inventory')
 export class InventoryController {
   constructor(private readonly inventoryService: InventoryService) {}
 
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('inventory:view')
   @Get()
   @ApiOperation({ summary: 'Get Inventory' })
   @ApiBearerAuth('bearer')
@@ -50,7 +52,7 @@ export class InventoryController {
     );
   }
 
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('inventory:update')
   @Post('adjust')
   @ApiOperation({ summary: 'Adjust Manual Stock' })
   @ApiBearerAuth('bearer')
@@ -62,7 +64,7 @@ export class InventoryController {
     );
   }
 
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('inventory:view')
   @Get(':id/movements')
   @ApiOperation({ summary: 'Get Movements' })
   @ApiBearerAuth('bearer')
@@ -83,6 +85,7 @@ export class InventoryController {
   }
 
   @Roles('MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('inventory:view')
   @Get('settings')
   @ApiOperation({ summary: 'Get Inventory Settings' })
   @ApiBearerAuth('bearer')
@@ -91,6 +94,7 @@ export class InventoryController {
   }
 
   @Roles('MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('inventory:update')
   @Patch('settings')
   @ApiOperation({ summary: 'Update Inventory Settings' })
   @ApiBearerAuth('bearer')

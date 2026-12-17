@@ -14,6 +14,8 @@ interface ShopsColumnsProps {
   onEdit: (shop: ShopDto) => void;
   onUploadImage: (shop: ShopDto) => void;
   onDelete: (shop: ShopDto) => void;
+  canEdit?: boolean;
+  canDelete?: boolean;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
   onSort?: (field: string) => void;
@@ -24,6 +26,8 @@ export const getShopsColumns = ({
   onEdit,
   onUploadImage,
   onDelete,
+  canEdit = true,
+  canDelete = true,
   sortBy,
   sortOrder,
   onSort,
@@ -36,13 +40,13 @@ export const getShopsColumns = ({
       const url = row.original.verification_photo_url;
       if (!url) {
         return (
-          <div className="h-10 w-10 bg-muted rounded-md flex items-center justify-center text-xs text-muted-foreground">
+          <div className="h-7 w-7 bg-muted rounded-[6px] flex items-center justify-center text-[11px] text-muted-foreground">
             —
           </div>
         );
       }
       return (
-        <div className="relative h-10 w-10 overflow-hidden rounded-md border bg-muted">
+        <div className="relative h-7 w-7 overflow-hidden rounded-[6px] border bg-muted">
           <Image
             src={getImageUrl(url, row.original.updated_at)}
             alt={row.original.name}
@@ -165,17 +169,21 @@ export const getShopsColumns = ({
       <DataTableRowActions
         onView={() => onViewDetails(row.original)}
         viewLabel="View shop details"
-        onEdit={() => onEdit(row.original)}
+        onEdit={canEdit ? () => onEdit(row.original) : undefined}
         editLabel="Edit shop"
-        onDelete={() => onDelete(row.original)}
+        onDelete={canDelete ? () => onDelete(row.original) : undefined}
         deleteLabel="Delete shop"
-        extraActions={[
-          {
-            label: 'Upload Image',
-            icon: <ImageIcon className="h-4 w-4" />,
-            onClick: () => onUploadImage(row.original),
-          },
-        ]}
+        extraActions={
+          canEdit
+            ? [
+                {
+                  label: 'Upload Image',
+                  icon: <ImageIcon className="h-4 w-4" />,
+                  onClick: () => onUploadImage(row.original),
+                },
+              ]
+            : undefined
+        }
       />
     ),
   },

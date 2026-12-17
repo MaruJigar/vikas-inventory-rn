@@ -16,8 +16,8 @@ import { CreateSalesmanAdminDto } from './dto/create-salesman-admin.dto';
 import { UpdateSalesmanDto } from './dto/update-salesman.dto';
 import { UpdateSalesmanStatusDto } from './dto/update-salesman-status.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { RolesGuard } from '../role-permission/roles.guard';
-import { Roles } from '../role-permission/roles.decorator';
+import { PermissionsGuard } from '../role-permission/permissions.guard';
+import { RequirePermissions } from '../role-permission/permissions.decorator';
 import { ListQueryDto } from '../common/dto/list-query.dto';
 import {
   ApiTags,
@@ -45,8 +45,8 @@ export class SalesmanController {
     return this.salesmanService.register(dto);
   }
 
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermissions('salesmen:create')
   @Post()
   @ApiOperation({ summary: 'Create Salesman (Admin)' })
   @ApiBearerAuth('bearer')
@@ -58,8 +58,8 @@ export class SalesmanController {
     );
   }
 
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermissions('salesmen:view')
   @Get()
   @ApiOperation({ summary: 'Get Salesmen' })
   @ApiBearerAuth('bearer')
@@ -72,8 +72,8 @@ export class SalesmanController {
     );
   }
 
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN', 'SALESMAN')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermissions('salesmen:view')
   @Get(':id')
   @ApiOperation({ summary: 'Get Salesman By Id' })
   @ApiBearerAuth('bearer')
@@ -85,8 +85,8 @@ export class SalesmanController {
     );
   }
 
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN', 'SALESMAN')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermissions('salesmen:update')
   @Put(':id')
   @ApiOperation({ summary: 'Update Salesman' })
   @ApiBearerAuth('bearer')
@@ -103,8 +103,8 @@ export class SalesmanController {
     );
   }
 
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermissions('salesmen:update')
   @Patch(':id/status')
   @ApiOperation({ summary: 'Update Salesman Active/Inactive Status' })
   @ApiBearerAuth('bearer')

@@ -1,18 +1,18 @@
 import { Controller, Get, Request, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Roles } from '../../role-permission/roles.decorator';
 import { InventoryReportsService } from './inventory-reports.service';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
-import { RolesGuard } from '../../role-permission/roles.guard';
+import { PermissionsGuard } from '../../role-permission/permissions.guard';
+import { RequirePermissions } from '../../role-permission/permissions.decorator';
 
 @ApiTags('Analytics - Inventory')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @Controller('analytics/inventory/reports')
 export class InventoryReportsController {
   constructor(private readonly inventoryReportsService: InventoryReportsService) {}
 
   @Get('inventory-valuation')
-  @Roles('MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('analytics:view')
   @ApiOperation({ summary: 'Get Inventory Valuation Report' })
   @ApiBearerAuth('bearer')
   async getInventoryValuation(@Request() req) {

@@ -13,8 +13,8 @@ import { StartVisitDto } from './dto/start-visit.dto';
 import { EndVisitDto } from './dto/end-visit.dto';
 import { NoOrderVisitDto } from './dto/no-order-visit.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { RolesGuard } from '../role-permission/roles.guard';
-import { Roles } from '../role-permission/roles.decorator';
+import { PermissionsGuard } from '../role-permission/permissions.guard';
+import { RequirePermissions } from '../role-permission/permissions.decorator';
 import { ListQueryDto } from '../common/dto/list-query.dto';
 import {
   ApiTags,
@@ -32,13 +32,13 @@ import { ApiPaginatedResponse } from '../common/decorators/api-paginated-respons
 import { ShopVisit } from './shop-visit.entity';
 
 @Controller('visits')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiTags('Visit')
 export class VisitController {
   constructor(private readonly visitService: VisitService) {}
 
   @Post('start')
-  @Roles('SUPER_ADMIN', 'SALESMAN')
+  @RequirePermissions('visits:create')
   @ApiOperation({ summary: 'Start Visit' })
   @ApiBearerAuth('bearer')
   startVisit(@Request() req, @Body() dto: StartVisitDto) {
@@ -46,7 +46,7 @@ export class VisitController {
   }
 
   @Post('end')
-  @Roles('SUPER_ADMIN', 'SALESMAN')
+  @RequirePermissions('visits:update')
   @ApiOperation({ summary: 'End Visit' })
   @ApiBearerAuth('bearer')
   endVisit(@Request() req, @Body() dto: EndVisitDto) {
@@ -54,14 +54,14 @@ export class VisitController {
   }
 
   @Post('no-order')
-  @Roles('SUPER_ADMIN', 'SALESMAN')
+  @RequirePermissions('visits:create')
   @ApiOperation({ summary: 'No Order Visit' })
   @ApiBearerAuth('bearer')
   noOrderVisit(@Request() req, @Body() dto: NoOrderVisitDto) {
     return this.visitService.noOrderVisit(req.user.userId, dto);
   }
 
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN', 'SALESMAN')
+  @RequirePermissions('visits:view')
   @Get()
   @ApiOperation({ summary: 'Get Visits' })
   @ApiBearerAuth('bearer')
@@ -70,6 +70,7 @@ export class VisitController {
     return this.visitService.getVisits(req.user.userId, req.user.role, query);
   }
 
+  @RequirePermissions('visits:view')
   @Get(':id')
   @ApiOperation({ summary: 'Get Visit By Id' })
   @ApiBearerAuth('bearer')

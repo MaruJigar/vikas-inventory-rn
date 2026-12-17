@@ -17,8 +17,8 @@ import { CheckDuplicateDto } from './dto/check-duplicate.dto';
 import { VerificationAuditQueryDto } from './dto/verification-audit-query.dto';
 import { ShopDuplicateDetectionService } from '../shop-duplicate-detection/shop-duplicate-detection.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { RolesGuard } from '../role-permission/roles.guard';
-import { Roles } from '../role-permission/roles.decorator';
+import { PermissionsGuard } from '../role-permission/permissions.guard';
+import { RequirePermissions } from '../role-permission/permissions.decorator';
 import { ListQueryDto } from '../common/dto/list-query.dto';
 import {
   ApiTags,
@@ -37,7 +37,7 @@ import { Shop } from './shop.entity';
 import { ManufacturerShopDto } from './dto/manufacturer-shop.dto';
 
 @Controller('shops')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiTags('Shop')
 export class ShopController {
   constructor(
@@ -45,7 +45,7 @@ export class ShopController {
     private readonly duplicateDetectionService: ShopDuplicateDetectionService,
   ) {}
 
-  @Roles('SUPER_ADMIN', 'DISTRIBUTOR_ADMIN', 'SALESMAN')
+  @RequirePermissions('shops:create')
   @Post('check-duplicate')
   @ApiOperation({ summary: 'Check Duplicate' })
   @ApiBearerAuth('bearer')
@@ -60,7 +60,7 @@ export class ShopController {
     );
   }
 
-  @Roles('SUPER_ADMIN', 'DISTRIBUTOR_ADMIN', 'SALESMAN')
+  @RequirePermissions('shops:create')
   @Post()
   @ApiOperation({ summary: 'Create Shop' })
   @ApiBearerAuth('bearer')
@@ -68,7 +68,7 @@ export class ShopController {
     return this.shopService.createShop(dto, req.user.userId, req.user.role);
   }
 
-  @Roles('MANUFACTURER_ADMIN')
+  @RequirePermissions('shops:view')
   @Get('manufacturer')
   @ApiOperation({ summary: 'Get Manufacturer Shops (Restricted View)' })
   @ApiBearerAuth('bearer')
@@ -77,7 +77,7 @@ export class ShopController {
     return this.shopService.getManufacturerShops(req.user.userId, query);
   }
 
-  @Roles('SUPER_ADMIN', 'DISTRIBUTOR_ADMIN', 'SALESMAN')
+  @RequirePermissions('shops:view')
   @Get()
   @ApiOperation({ summary: 'Get Shops' })
   @ApiBearerAuth('bearer')
@@ -86,7 +86,7 @@ export class ShopController {
     return this.shopService.getShops(req.user.userId, req.user.role, query);
   }
 
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('shops:view')
   @Get('duplicate-audit')
   @ApiOperation({ summary: 'Get Shop Duplicate Detection Audit Logs' })
   @ApiBearerAuth('bearer')
@@ -94,7 +94,7 @@ export class ShopController {
     return this.duplicateDetectionService.getDuplicateAudit(query);
   }
 
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('shops:view')
   @Get('verification-audit')
   @ApiOperation({ summary: 'Get Shop Photo & Verification Audit' })
   @ApiBearerAuth('bearer')
@@ -102,8 +102,7 @@ export class ShopController {
     return this.shopService.getVerificationAudit(query);
   }
 
-  @Roles('SUPER_ADMIN', 'DISTRIBUTOR_ADMIN', 'SALESMAN')
-  @Roles('SUPER_ADMIN', 'DISTRIBUTOR_ADMIN', 'SALESMAN')
+  @RequirePermissions('shops:view')
   @Get(':id/order-history-card')
   @ApiOperation({ summary: 'Get Retailer Outstanding & Order History Card' })
   @ApiBearerAuth('bearer')
@@ -111,6 +110,7 @@ export class ShopController {
     return this.shopService.getShopOrderHistoryCard(id, req.user.userId, req.user.role);
   }
 
+  @RequirePermissions('shops:view')
   @Get(':id')
   @ApiOperation({ summary: 'Get Shop By Id' })
   @ApiBearerAuth('bearer')
@@ -118,7 +118,7 @@ export class ShopController {
     return this.shopService.getShopById(id, req.user.userId, req.user.role);
   }
 
-  @Roles('SUPER_ADMIN', 'DISTRIBUTOR_ADMIN', 'SALESMAN')
+  @RequirePermissions('shops:update')
   @Patch(':id')
   @ApiOperation({ summary: 'Update Shop' })
   @ApiBearerAuth('bearer')
@@ -130,7 +130,7 @@ export class ShopController {
     return this.shopService.updateShop(id, dto, req.user.userId, req.user.role);
   }
 
-  @Roles('SUPER_ADMIN', 'DISTRIBUTOR_ADMIN', 'SALESMAN')
+  @RequirePermissions('shops:delete')
   @Delete(':id')
   @ApiOperation({ summary: 'Delete Shop' })
   @ApiBearerAuth('bearer')

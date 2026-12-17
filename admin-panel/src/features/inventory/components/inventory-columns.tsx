@@ -103,7 +103,7 @@ export const getInventoryColumns = ({
       />
     ),
     cell: ({ row }) => (
-      <div className="text-right font-mono text-sm">{row.original.reserved_quantity || 0}</div>
+      <div className="text-right font-mono tabular-nums text-sm">{row.original.reserved_quantity || 0}</div>
     ),
   },
   {
@@ -119,7 +119,7 @@ export const getInventoryColumns = ({
       />
     ),
     cell: ({ row }) => (
-      <div className="text-right font-mono text-sm">{row.original.backordered_quantity || 0}</div>
+      <div className="text-right font-mono tabular-nums text-sm">{row.original.backordered_quantity || 0}</div>
     ),
   },
   {

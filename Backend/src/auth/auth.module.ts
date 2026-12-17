@@ -11,11 +11,13 @@ import { JwtStrategy } from './jwt.strategy';
 import { User } from '../user/user.entity';
 import { PasswordResetToken } from './password-reset-token.entity';
 import { EmailModule } from '../email/email.module';
+import { RolePermissionModule } from '../role-permission/role-permission.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([User, PasswordResetToken]),
     EmailModule,
+    RolePermissionModule,
     PassportModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],

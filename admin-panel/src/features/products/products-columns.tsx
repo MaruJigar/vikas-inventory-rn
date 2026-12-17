@@ -22,7 +22,8 @@ type ProductRowData = ProductDto & {
 interface ProductsColumnsProps {
   onEdit: (product: ProductDto) => void;
   onDelete: (product: ProductDto) => void;
-  canWrite?: boolean;
+  canEdit?: boolean;
+  canDelete?: boolean;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
   onSort?: (field: string) => void;
@@ -31,7 +32,8 @@ interface ProductsColumnsProps {
 export function getProductColumns({
   onEdit,
   onDelete,
-  canWrite = false,
+  canEdit = false,
+  canDelete = false,
   sortBy,
   sortOrder,
   onSort,
@@ -149,7 +151,7 @@ export function getProductColumns({
         />
       ),
       cell: ({ row }) => (
-        <div className="text-right font-mono text-sm font-medium">
+        <div className="text-right font-mono tabular-nums text-sm font-medium">
           ₹{Number(row.original.mrp || 0).toFixed(2)}
         </div>
       ),
@@ -158,7 +160,7 @@ export function getProductColumns({
       accessorKey: 'gst_percent',
       header: () => <div className="text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">GST %</div>,
       cell: ({ row }) => (
-        <div className="text-right text-sm text-muted-foreground">{row.original.gst_percent ?? 0}%</div>
+        <div className="text-right tabular-nums text-sm text-muted-foreground">{row.original.gst_percent ?? 0}%</div>
       ),
     },
     {
@@ -210,9 +212,9 @@ export function getProductColumns({
                 <TooltipContent>View product details</TooltipContent>
               </Tooltip>
             }
-            onEdit={canWrite ? () => onEdit(product) : undefined}
+            onEdit={canEdit ? () => onEdit(product) : undefined}
             editLabel="Edit product"
-            onDelete={canWrite ? () => onDelete(product) : undefined}
+            onDelete={canDelete ? () => onDelete(product) : undefined}
             deleteLabel="Delete product"
           />
         );

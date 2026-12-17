@@ -15,6 +15,8 @@ import { ManufacturerService } from './manufacturer.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../role-permission/roles.guard';
 import { Roles } from '../role-permission/roles.decorator';
+import { PermissionsGuard } from '../role-permission/permissions.guard';
+import { RequirePermissions } from '../role-permission/permissions.decorator';
 import { Public } from '../auth/public.decorator';
 import { CreateManufacturerDto } from './dto/create-manufacturer.dto';
 import { UpdateManufacturerDto } from './dto/update-manufacturer.dto';
@@ -37,7 +39,7 @@ import { ApiPaginatedResponse } from '../common/decorators/api-paginated-respons
 import { Manufacturer } from './manufacturer.entity';
 
 @Controller('manufacturers')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
 @ApiTags('Manufacturer')
 export class ManufacturerController {
   constructor(private manufacturerService: ManufacturerService) { }
@@ -66,7 +68,7 @@ export class ManufacturerController {
     return this.manufacturerService.updateProfile(req.user.userId, dto);
   }
 
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('manufacturers:view')
   @Get()
   @ApiOperation({ summary: 'Get Manufacturers' })
   @ApiBearerAuth('bearer')
@@ -82,7 +84,7 @@ export class ManufacturerController {
     return this.manufacturerService.getLookup();
   }
 
-  @Roles('SUPER_ADMIN')
+  @RequirePermissions('manufacturers:view')
   @Get(':id')
   @ApiOperation({ summary: 'Get Manufacturer By Id' })
   @ApiBearerAuth('bearer')
@@ -90,7 +92,7 @@ export class ManufacturerController {
     return this.manufacturerService.getManufacturerById(id);
   }
 
-  @Roles('SUPER_ADMIN')
+  @RequirePermissions('manufacturers:create')
   @Post()
   @ApiOperation({ summary: 'Create Manufacturer Admin' })
   @ApiBearerAuth('bearer')
@@ -104,7 +106,7 @@ export class ManufacturerController {
     );
   }
 
-  @Roles('SUPER_ADMIN')
+  @RequirePermissions('manufacturers:update')
   @Patch(':id')
   @ApiOperation({ summary: 'Update Manufacturer Admin' })
   @ApiBearerAuth('bearer')
@@ -120,7 +122,7 @@ export class ManufacturerController {
     );
   }
 
-  @Roles('SUPER_ADMIN')
+  @RequirePermissions('manufacturers:delete')
   @Delete(':id')
   @ApiOperation({ summary: 'Delete Manufacturer' })
   @ApiBearerAuth('bearer')

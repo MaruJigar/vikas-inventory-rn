@@ -202,7 +202,7 @@ export function DataTable<TData, TValue>({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button type="button" variant="outline" size="sm" className="h-9 gap-1.5" />
+          <Button type="button" variant="outline" size="sm" className="h-8 gap-1.5 text-xs" />
         }
       >
         <Columns3 className="h-3.5 w-3.5" />
@@ -325,13 +325,13 @@ export function DataTable<TData, TValue>({
         )
       )}
 
-      <div className="rounded-lg border bg-card shadow-xs overflow-hidden">
+      <div className="rounded-lg border bg-white overflow-hidden">
         <div className="relative w-full overflow-x-auto max-h-[72vh]">
           <Table>
             <TableHeader
               className={cn(
-                'bg-muted/60',
-                stickyHeader && 'sticky top-0 z-10 backdrop-blur-xs shadow-[inset_0_-1px_0_var(--border)]'
+                'bg-[#f8f9fa]',
+                stickyHeader && 'sticky top-0 z-10 shadow-[inset_0_-1px_0_var(--border)]'
               )}
             >
               {table.getHeaderGroups().map((headerGroup) => (

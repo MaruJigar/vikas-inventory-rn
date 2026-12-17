@@ -3,6 +3,9 @@ import { AppModule } from '../../app.module';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { User } from '../../user/user.entity';
 import { OrderStatus } from '../../order-status/order-status.entity';
+import { RolePermissionService } from '../../role-permission/role-permission.service';
+import { Role } from '../../role-permission/role.entity';
+import { UserRole } from '../../role-permission/user-role.entity';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 
@@ -10,9 +13,17 @@ async function bootstrap() {
   const app = await NestFactory.createApplicationContext(AppModule);
 
   const userRepository = app.get<Repository<User>>(getRepositoryToken(User));
+  const roleRepository = app.get<Repository<Role>>(getRepositoryToken(Role));
+  const userRoleRepository = app.get<Repository<UserRole>>(
+    getRepositoryToken(UserRole),
+  );
+  const rbacService = app.get(RolePermissionService);
   const orderStatusRepository = app.get<Repository<OrderStatus>>(
     getRepositoryToken(OrderStatus),
   );
+
+  await rbacService.syncModuleRegistry();
+  console.log('[SEED] Synced RBAC roles & ADMIN_MODULES permissions.');
 
   const superAdminEmail = process.env.SUPER_ADMIN_EMAIL;
   const superAdminPhone = process.env.SUPER_ADMIN_PHONE;
@@ -50,11 +61,43 @@ async function bootstrap() {
       is_active: true,
     });
 
-    await userRepository.save(superAdmin);
+    const savedAdmin = await userRepository.save(superAdmin);
+
+    const superRole = await roleRepository.findOne({
+      where: { name: 'SUPER_ADMIN' },
+    });
+    if (superRole) {
+      await userRoleRepository.save(
+        userRoleRepository.create({
+          user_id: savedAdmin.id,
+          role_id: superRole.id,
+        }),
+      );
+    }
 
     console.log(
       `[SEED] Successfully created SUPER_ADMIN (Email: ${superAdminEmail}).`,
     );
+  }
+
+  // Ensure existing SUPER_ADMIN also has user_roles entry
+  if (existingAdmin) {
+    const superRole = await roleRepository.findOne({
+      where: { name: 'SUPER_ADMIN' },
+    });
+    if (superRole) {
+      const existingLink = await userRoleRepository.findOne({
+        where: { user_id: existingAdmin.id, role_id: superRole.id },
+      });
+      if (!existingLink) {
+        await userRoleRepository.save(
+          userRoleRepository.create({
+            user_id: existingAdmin.id,
+            role_id: superRole.id,
+          }),
+        );
+      }
+    }
   }
 
   console.log('[SEED] Seeding Order Statuses...');

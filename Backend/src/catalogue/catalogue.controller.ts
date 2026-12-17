@@ -32,6 +32,8 @@ import {
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../role-permission/roles.guard';
 import { Roles } from '../role-permission/roles.decorator';
+import { PermissionsGuard } from '../role-permission/permissions.guard';
+import { RequirePermissions } from '../role-permission/permissions.decorator';
 import { Public } from '../auth/public.decorator';
 import { CatalogueService } from './catalogue.service';
 import { CatalogueResponseDto } from './dto/catalogue-response.dto';
@@ -40,7 +42,7 @@ import { ListQueryDto } from '../common/dto/list-query.dto';
 
 @ApiTags('Manufacturer Catalogue')
 @Controller()
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
 @ApiBearerAuth('bearer')
 export class CatalogueController {
   constructor(private readonly catalogueService: CatalogueService) {}
@@ -49,6 +51,7 @@ export class CatalogueController {
 
   @Get('manufacturer/catalogue')
   @Roles('MANUFACTURER_ADMIN', 'SUPER_ADMIN')
+  @RequirePermissions('catalogues:view')
   @ApiOperation({
     summary: 'Get Authenticated Manufacturer Catalogue Metadata',
     description:
@@ -65,6 +68,7 @@ export class CatalogueController {
 
   @Post('manufacturer/catalogue')
   @Roles('MANUFACTURER_ADMIN', 'SUPER_ADMIN')
+  @RequirePermissions('catalogues:create')
   @UseInterceptors(
     FileInterceptor('file', {
       limits: { fileSize: 25 * 1024 * 1024 }, // 25 MB
@@ -98,6 +102,7 @@ export class CatalogueController {
 
   @Put('manufacturer/catalogue')
   @Roles('MANUFACTURER_ADMIN', 'SUPER_ADMIN')
+  @RequirePermissions('catalogues:update')
   @UseInterceptors(
     FileInterceptor('file', {
       limits: { fileSize: 25 * 1024 * 1024 }, // 25 MB
@@ -131,6 +136,7 @@ export class CatalogueController {
 
   @Delete('manufacturer/catalogue')
   @Roles('MANUFACTURER_ADMIN', 'SUPER_ADMIN')
+  @RequirePermissions('catalogues:delete')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Delete Authenticated Manufacturer Catalogue',
@@ -143,6 +149,7 @@ export class CatalogueController {
 
   @Get('manufacturer/catalogue/file')
   @Roles('MANUFACTURER_ADMIN', 'SUPER_ADMIN')
+  @RequirePermissions('catalogues:view')
   @ApiOperation({
     summary: 'View or Download Authenticated Manufacturer Catalogue PDF',
     description:
@@ -184,7 +191,7 @@ export class CatalogueController {
   }
 
   @Get('catalogues/accessible-to-me')
-  @Roles('SUPER_ADMIN', 'DISTRIBUTOR_ADMIN', 'DISTRIBUTOR', 'SALESMAN', 'MANUFACTURER_ADMIN')
+  @RequirePermissions('catalogues:view')
   @ApiOperation({
     summary: 'Relationship-Scoped Catalogue Discovery',
     description:
@@ -206,7 +213,7 @@ export class CatalogueController {
   // ─── Admin Overview & Management Endpoints ──────────────────────────────
 
   @Get('catalogues')
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN')
+  @RequirePermissions('catalogues:view')
   @ApiOperation({
     summary: 'List Manufacturers and Catalogue Status',
     description:
@@ -271,7 +278,7 @@ export class CatalogueController {
   }
 
   @Post('catalogues/:manufacturerId')
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN')
+  @RequirePermissions('catalogues:create')
   @UseInterceptors(
     FileInterceptor('file', {
       limits: { fileSize: 25 * 1024 * 1024 }, // 25 MB
@@ -319,7 +326,7 @@ export class CatalogueController {
   }
 
   @Delete('catalogues/:manufacturerId')
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN')
+  @RequirePermissions('catalogues:delete')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Delete Catalogue for a Manufacturer',

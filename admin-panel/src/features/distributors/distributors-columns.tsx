@@ -10,6 +10,8 @@ interface DistributorsColumnsProps {
   onViewDetails: (distributor: DistributorDto) => void;
   onEdit: (distributor: DistributorDto) => void;
   onDelete: (distributor: DistributorDto) => void;
+  canEdit?: boolean;
+  canDelete?: boolean;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
   onSort?: (field: string) => void;
@@ -19,6 +21,8 @@ export const getDistributorsColumns = ({
   onViewDetails,
   onEdit,
   onDelete,
+  canEdit = true,
+  canDelete = true,
   sortBy,
   sortOrder,
   onSort,
@@ -126,9 +130,9 @@ export const getDistributorsColumns = ({
       <DataTableRowActions
         onView={() => onViewDetails(row.original)}
         viewLabel="View distributor details"
-        onEdit={() => onEdit(row.original)}
+        onEdit={canEdit ? () => onEdit(row.original) : undefined}
         editLabel="Edit distributor"
-        onDelete={() => onDelete(row.original)}
+        onDelete={canDelete ? () => onDelete(row.original) : undefined}
         deleteLabel="Delete distributor"
       />
     ),

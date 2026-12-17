@@ -28,6 +28,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 
 interface OrdersColumnsProps {
   userRole: UserRole | undefined;
+  canUpdate?: boolean;
   activeStatuses: any[];
   onViewDetails: (order: OrderDto) => void;
   onEdit: (order: OrderDto) => void;
@@ -42,6 +43,7 @@ interface OrdersColumnsProps {
 
 export const getOrdersColumns = ({
   userRole,
+  canUpdate = true,
   activeStatuses,
   onViewDetails,
   onEdit,
@@ -126,7 +128,7 @@ export const getOrdersColumns = ({
     accessorKey: 'gross_order_amount',
     header: () => <div className="text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">Gross</div>,
     cell: ({ row }) => (
-      <div className="text-right font-mono text-xs text-muted-foreground">
+      <div className="text-right font-mono tabular-nums text-xs text-muted-foreground">
         ₹{Number(row.original.gross_order_amount || 0).toFixed(2)}
       </div>
     ),
@@ -135,7 +137,7 @@ export const getOrdersColumns = ({
     accessorKey: 'total_gst_amount',
     header: () => <div className="text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">GST</div>,
     cell: ({ row }) => (
-      <div className="text-right font-mono text-xs text-muted-foreground">
+      <div className="text-right font-mono tabular-nums text-xs text-muted-foreground">
         ₹{Number(row.original.total_gst_amount || 0).toFixed(2)}
       </div>
     ),
@@ -154,14 +156,14 @@ export const getOrdersColumns = ({
     ),
     cell: ({ row }) => {
       const amount = Number(row.original.final_order_amount) || 0;
-      return <div className="text-right font-mono text-sm font-medium">₹{amount.toFixed(2)}</div>;
+      return <div className="text-right font-mono tabular-nums text-sm font-medium">₹{amount.toFixed(2)}</div>;
     },
   },
   {
     accessorKey: 'total_quantity',
     header: () => <div className="text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">Qty</div>,
     cell: ({ row }) => (
-      <div className="text-right text-muted-foreground">{row.original.total_quantity || 0}</div>
+      <div className="text-right tabular-nums text-muted-foreground">{row.original.total_quantity || 0}</div>
     ),
   },
   {
@@ -187,7 +189,7 @@ export const getOrdersColumns = ({
     header: () => <div className="text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">Actions</div>,
     cell: ({ row }) => {
       const statusStr = typeof row.original.status === 'object' ? (row.original.status as any)?.name : row.original.status;
-      const showEdit = (() => {
+      const showEdit = canUpdate && (() => {
         if (userRole === 'SALESMAN') {
           return !['SHIPPED', 'DELIVERED', 'CANCELLED'].includes(statusStr);
         }
@@ -196,7 +198,7 @@ export const getOrdersColumns = ({
         }
         return false;
       })();
-      const showCancel = (() => {
+      const showCancel = canUpdate && (() => {
         if (statusStr === 'CANCELLED') return false;
         if (userRole === 'SALESMAN') {
           return !['SHIPPED', 'DELIVERED'].includes(statusStr);
@@ -204,10 +206,10 @@ export const getOrdersColumns = ({
         if (userRole === 'DISTRIBUTOR_ADMIN' || userRole === 'SUPER_ADMIN' || userRole === 'MANUFACTURER_ADMIN') {
           return true;
         }
-        return false;
+        return true;
       })();
       let showUpdateStatus =
-        ['SUPER_ADMIN', 'DISTRIBUTOR_ADMIN', 'MANUFACTURER_ADMIN'].includes(userRole || '') &&
+        canUpdate &&
         !['DELIVERED', 'CANCELLED'].includes(statusStr);
 
       if (userRole === 'DISTRIBUTOR_ADMIN' && row.original.salesman_id === null) {

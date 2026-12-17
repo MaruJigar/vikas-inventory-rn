@@ -9,6 +9,7 @@ import { useDataTable } from '@/hooks/table/useDataTable';
 import { useBackordersQuery } from '@/hooks/orders/useBackordersQuery';
 import { getBackordersColumns } from '@/features/orders/backorders-columns';
 import { useAuthStore } from '@/store/useAuthStore';
+import { canPerform } from '@/lib/auth/guards';
 import { BackorderDetailsDrawer } from '@/features/orders/components/backorder-details-drawer';
 import { ResolveBackorderDialog } from '@/features/orders/components/resolve-backorder-dialog';
 import { BackorderDto } from '@/types/api/order.types';
@@ -17,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 function BackordersPageContent() {
   const user = useAuthStore((state) => state.user);
+  const canResolve = canPerform(user, 'backorders', 'update');
   const [selectedBackorder, setSelectedBackorder] = useState<BackorderDto | null>(null);
   const [resolvingBackorder, setResolvingBackorder] = useState<BackorderDto | null>(null);
 
@@ -36,10 +38,11 @@ function BackordersPageContent() {
     () =>
       getBackordersColumns({
         userRole: user?.role,
+        canResolve,
         onViewDetails: (backorder) => setSelectedBackorder(backorder),
         onResolve: (backorder) => setResolvingBackorder(backorder),
       }),
-    [user?.role]
+    [user?.role, canResolve]
   );
 
   const statusValue = (queryState.status as string) || 'all';
@@ -105,7 +108,7 @@ function BackordersPageContent() {
                 setFilter('status', !val || val === 'all' ? undefined : String(val))
               }
             >
-              <SelectTrigger className="h-9 w-[190px] bg-background">
+              <SelectTrigger className="h-8 w-[170px] bg-background text-xs">
                 <SelectValue placeholder="All Statuses">{statusLabel}</SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -141,7 +144,7 @@ function BackordersPageContent() {
 
 export default function BackordersPage() {
   return (
-    <RoleGuard>
+    <RoleGuard requiredPermission="backorders:view">
       <Suspense
         fallback={
           <AppLayout>

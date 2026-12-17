@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export default function InventoryPage() {
   return (
     <AppLayout>
-      <RoleGuard allowedRoles={['SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN']}>
+      <RoleGuard allowedRoles={['SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN']} requiredPermission="inventory:view">
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div>

@@ -9,6 +9,8 @@ interface ManufacturersColumnsProps {
   onViewDetails: (manufacturer: ManufacturerDto) => void;
   onEdit: (manufacturer: ManufacturerDto) => void;
   onDelete: (manufacturer: ManufacturerDto) => void;
+  canEdit?: boolean;
+  canDelete?: boolean;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
   onSort?: (field: string) => void;
@@ -18,6 +20,8 @@ export const getManufacturersColumns = ({
   onViewDetails,
   onEdit,
   onDelete,
+  canEdit = true,
+  canDelete = true,
   sortBy,
   sortOrder,
   onSort,
@@ -109,9 +113,9 @@ export const getManufacturersColumns = ({
       <DataTableRowActions
         onView={() => onViewDetails(row.original)}
         viewLabel="View manufacturer details"
-        onEdit={() => onEdit(row.original)}
+        onEdit={canEdit ? () => onEdit(row.original) : undefined}
         editLabel="Edit manufacturer"
-        onDelete={() => onDelete(row.original)}
+        onDelete={canDelete ? () => onDelete(row.original) : undefined}
         deleteLabel="Delete manufacturer"
       />
     ),

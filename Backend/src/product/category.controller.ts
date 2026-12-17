@@ -1,8 +1,8 @@
 import { Controller, Get, Post, Patch, Delete, Body, Param, UseGuards, Query } from '@nestjs/common';
 import { CategoryService } from './category.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { RolesGuard } from '../role-permission/roles.guard';
-import { Roles } from '../role-permission/roles.decorator';
+import { PermissionsGuard } from '../role-permission/permissions.guard';
+import { RequirePermissions } from '../role-permission/permissions.decorator';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
 import { ListQueryDto } from '../common/dto/list-query.dto';
@@ -20,12 +20,12 @@ import {
 } from '@nestjs/swagger';
 
 @Controller('product-categories')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiTags('Category')
 export class CategoryController {
   constructor(private categoryService: CategoryService) {}
 
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('product_categories:create')
   @Post()
   @ApiOperation({ summary: 'Create Category' })
   @ApiBearerAuth('bearer')
@@ -33,6 +33,7 @@ export class CategoryController {
     return this.categoryService.createCategory(dto);
   }
 
+  @RequirePermissions('product_categories:view')
   @Get()
   @ApiOperation({ summary: 'Get All Categories' })
   @ApiBearerAuth('bearer')
@@ -40,7 +41,7 @@ export class CategoryController {
     return this.categoryService.getAllCategories(queryDto);
   }
 
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN')
+  @RequirePermissions('product_categories:update')
   @Patch(':id')
   @ApiOperation({ summary: 'Update Category' })
   @ApiBearerAuth('bearer')
@@ -51,7 +52,7 @@ export class CategoryController {
     return this.categoryService.updateCategory(id, dto);
   }
 
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN')
+  @RequirePermissions('product_categories:delete')
   @Delete(':id')
   @ApiOperation({ summary: 'Delete Category' })
   @ApiBearerAuth('bearer')

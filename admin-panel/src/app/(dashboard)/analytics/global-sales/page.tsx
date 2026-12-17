@@ -91,7 +91,7 @@ export default function GlobalSalesPage() {
   const exportFilename = `global-sales-distributors-${period}-${startDate || 'current'}`;
 
   return (
-    <RoleGuard allowedRoles={PERMISSIONS.MANUFACTURERS_VIEW}>
+    <RoleGuard allowedRoles={PERMISSIONS.MANUFACTURERS_VIEW} requiredPermission="analytics:view">
       <AppLayout>
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 min-h-[44px]">

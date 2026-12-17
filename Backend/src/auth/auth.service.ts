@@ -4,6 +4,7 @@ import {
   BadRequestException,
   NotFoundException,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
@@ -24,6 +25,7 @@ import { RegisterSalesmanDto } from './dto/register-salesman.dto';
 import { EmailService } from '../email/email.service';
 import * as crypto from 'crypto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { RolePermissionService } from '../role-permission/role-permission.service';
 
 @Injectable()
 export class AuthService {
@@ -35,6 +37,7 @@ export class AuthService {
     private resetTokenRepo: Repository<PasswordResetToken>,
     private jwtService: JwtService,
     private emailService: EmailService,
+    @Optional() private rolePermissionService?: RolePermissionService,
   ) {}
 
   async validateUser(emailOrPhone: string, pass: string): Promise<User> {
@@ -67,16 +70,26 @@ export class AuthService {
     if (role === 'DISTRIBUTOR') role = 'DISTRIBUTOR_ADMIN';
     if (role === 'MANUFACTURER') role = 'MANUFACTURER_ADMIN';
 
+    const access = this.rolePermissionService
+      ? await this.rolePermissionService.resolveUserAccess(user.id, role)
+      : { roles: role ? [role] : [], roleIds: [], permissions: [] };
+
+    const primaryRole = access.roles[0] || role;
+    const tokenVersion = user.token_version ?? 0;
+
     const payload = {
       email: user.email,
       sub: user.id,
-      role,
+      role: primaryRole,
+      roles: access.roles,
+      permissions: access.permissions,
+      tokenVersion,
       approvalStatus: user.approval_status,
     };
     const accessToken = this.jwtService.sign(payload);
 
     // Generate refresh token (e.g. 7 days expiration)
-    const refreshTokenPayload = { sub: user.id };
+    const refreshTokenPayload = { sub: user.id, tokenVersion };
     const refreshToken = this.jwtService.sign(refreshTokenPayload, {
       expiresIn: '7d',
     });
@@ -90,6 +103,14 @@ export class AuthService {
     return {
       access_token: accessToken,
       refresh_token: refreshToken,
+      user: {
+        id: user.id,
+        email: user.email,
+        full_name: user.full_name,
+        role: primaryRole,
+        roles: access.roles,
+        permissions: access.permissions,
+      },
     };
   }
 
@@ -231,7 +252,12 @@ export class AuthService {
       const payload = this.jwtService.verify(refreshToken);
       const user = await this.userRepo.findOne({ where: { id: payload.sub } });
 
-      if (!user || !user.hashed_refresh_token) {
+      if (
+        !user ||
+        !user.is_active ||
+        !user.hashed_refresh_token ||
+        (payload.tokenVersion ?? 0) !== (user.token_version ?? 0)
+      ) {
         throw new UnauthorizedException('Access Denied');
       }
 
@@ -256,8 +282,15 @@ export class AuthService {
   async getProfile(userId: string) {
     const user = await this.userRepo.findOne({ where: { id: userId } });
     if (!user) throw new NotFoundException('User not found');
+    const access = this.rolePermissionService
+      ? await this.rolePermissionService.resolveUserAccess(user.id, user.role)
+      : { roles: user.role ? [user.role] : [], roleIds: [], permissions: [] };
     const { password_hash, hashed_refresh_token, ...result } = user;
-    return result;
+    return {
+      ...result,
+      roles: access.roles,
+      permissions: access.permissions,
+    };
   }
 
   private hashResetToken(token: string): string {

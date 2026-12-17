@@ -15,6 +15,8 @@ import { EditDistributorDrawer } from '@/features/distributors/components/EditDi
 import { DistributorDto } from '@/types/api/distributor.types';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
+import { useAuthStore } from '@/store/useAuthStore';
+import { canPerform } from '@/lib/auth/guards';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { useDeleteDistributorMutation } from '@/hooks/distributors/useDeleteDistributorMutation';
 import {
@@ -26,6 +28,10 @@ import {
 } from '@/components/ui/select';
 
 function DistributorsPageContent() {
+  const user = useAuthStore((s) => s.user);
+  const canCreate = canPerform(user, 'distributors', 'create');
+  const canEdit = canPerform(user, 'distributors', 'update');
+  const canDelete = canPerform(user, 'distributors', 'delete');
   const {
     queryState,
     isPending,
@@ -55,11 +61,13 @@ function DistributorsPageContent() {
         onViewDetails: (distributor) => setSelectedDistributor(distributor),
         onEdit: (distributor) => setEditingDistributorId(distributor.id),
         onDelete: (distributor) => setDeletingDistributor(distributor),
+        canEdit,
+        canDelete,
         sortBy: queryState.sortBy || 'created_at',
         sortOrder: queryState.sortOrder || 'desc',
         onSort: (field) => toggleSort(field, field === 'business_name' ? 'asc' : 'desc'),
       }),
-    [queryState.sortBy, queryState.sortOrder, toggleSort]
+    [canEdit, canDelete, queryState.sortBy, queryState.sortOrder, toggleSort]
   );
 
   const hasActiveFilters = Boolean(
@@ -81,10 +89,12 @@ function DistributorsPageContent() {
             <h1 className="text-lg font-semibold tracking-tight">Distributors</h1>
             <p className="text-xs text-muted-foreground">Manage your distributor network</p>
           </div>
-          <Button size="sm" onClick={() => setIsCreateOpen(true)} className="gap-1.5">
-            <Plus className="w-4 h-4" />
-            Add Distributor
-          </Button>
+          {canCreate && (
+            <Button size="sm" onClick={() => setIsCreateOpen(true)} className="h-8 text-xs gap-1.5">
+              <Plus className="w-3.5 h-3.5" />
+              Add Distributor
+            </Button>
+          )}
         </div>
 
         <DataTable
@@ -106,7 +116,7 @@ function DistributorsPageContent() {
                 setFilter('status', !val || val === 'all' ? undefined : val)
               }
             >
-              <SelectTrigger className="h-9 w-[160px] bg-background">
+              <SelectTrigger className="h-8 w-[160px] bg-background text-xs">
                 <SelectValue placeholder="All Status">{statusLabel}</SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -161,7 +171,7 @@ function DistributorsPageContent() {
 
 export default function DistributorsPage() {
   return (
-    <RoleGuard allowedRoles={PERMISSIONS.DISTRIBUTORS_VIEW}>
+    <RoleGuard allowedRoles={PERMISSIONS.DISTRIBUTORS_VIEW} requiredPermission="distributors:view">
       <Suspense
         fallback={
           <AppLayout>

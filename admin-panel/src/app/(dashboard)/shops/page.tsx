@@ -21,6 +21,7 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { ShopDto } from '@/types/api/shop.types';
 import { useDeleteShopMutation } from '@/hooks/shops/useDeleteShopMutation';
 import { useAuthStore } from '@/store/useAuthStore';
+import { canPerform } from '@/lib/auth/guards';
 import {
   Select,
   SelectContent,
@@ -33,6 +34,9 @@ import toast from 'react-hot-toast';
 function ShopsPageContent() {
   const { user } = useAuthStore();
   const isManufacturerAdmin = user?.role === 'MANUFACTURER_ADMIN';
+  const canCreate = !isManufacturerAdmin && canPerform(user, 'shops', 'create');
+  const canEdit = !isManufacturerAdmin && canPerform(user, 'shops', 'update');
+  const canDelete = !isManufacturerAdmin && canPerform(user, 'shops', 'delete');
 
   const [selectedShop, setSelectedShop] = useState<ShopDto | null>(null);
   const [editingShop, setEditingShop] = useState<ShopDto | null>(null);
@@ -79,11 +83,13 @@ function ShopsPageContent() {
         onEdit: (shop) => setEditingShop(shop),
         onUploadImage: (shop) => setUploadingShop(shop),
         onDelete: (shop) => setDeletingShop(shop),
+        canEdit,
+        canDelete,
         sortBy: queryState.sortBy || 'created_at',
         sortOrder: queryState.sortOrder || 'desc',
         onSort: (field) => toggleSort(field, field === 'name' ? 'asc' : 'desc'),
       }),
-    [queryState.sortBy, queryState.sortOrder, toggleSort],
+    [canEdit, canDelete, queryState.sortBy, queryState.sortOrder, toggleSort],
   );
 
   const manufacturerColumns = useMemo(
@@ -142,9 +148,9 @@ function ShopsPageContent() {
               {isManufacturerAdmin ? 'View linked distributor shops.' : 'Manage and view registered shops.'}
             </p>
           </div>
-          {!isManufacturerAdmin && (
-            <Button size="sm" onClick={() => setIsCreateOpen(true)}>
-              <Plus className="mr-1.5 h-4 w-4" />
+          {canCreate && (
+            <Button size="sm" className="h-8 text-xs" onClick={() => setIsCreateOpen(true)}>
+              <Plus className="mr-1 h-3.5 w-3.5" />
               Create Shop
             </Button>
           )}
@@ -175,7 +181,7 @@ function ShopsPageContent() {
                     setFilter('verification_status', !val || val === 'ALL' ? undefined : val)
                   }
                 >
-                  <SelectTrigger className="h-9 w-[160px] bg-background">
+                  <SelectTrigger className="h-8 w-[150px] bg-background text-xs">
                     <SelectValue placeholder="Verification Status">{verificationLabel}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
@@ -192,7 +198,7 @@ function ShopsPageContent() {
                     setFilter('is_active', !val || val === 'ALL' ? undefined : val)
                   }
                 >
-                  <SelectTrigger className="h-9 w-[140px] bg-background">
+                  <SelectTrigger className="h-8 w-[130px] bg-background text-xs">
                     <SelectValue placeholder="Active Status">{activeLabel}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
@@ -201,27 +207,33 @@ function ShopsPageContent() {
                     <SelectItem value="false">Inactive</SelectItem>
                   </SelectContent>
                 </Select>
-
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs text-muted-foreground">From:</span>
-                  <Input
-                    type="date"
-                    aria-label="Created from date"
-                    className="h-9 w-auto bg-background"
-                    value={(queryState.startDate as string) || ''}
-                    onChange={(e) => setFilter('startDate', e.target.value || undefined)}
-                  />
-                  <span className="text-xs text-muted-foreground">To:</span>
-                  <Input
-                    type="date"
-                    aria-label="Created to date"
-                    className="h-9 w-auto bg-background"
-                    value={(queryState.endDate as string) || ''}
-                    onChange={(e) => setFilter('endDate', e.target.value || undefined)}
-                  />
-                </div>
               </>
             ) : undefined
+          }
+          moreFilters={
+            !isManufacturerAdmin ? (
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-muted-foreground">Created:</span>
+                <Input
+                  type="date"
+                  aria-label="Created from date"
+                  className="h-8 w-auto bg-background text-xs"
+                  value={(queryState.startDate as string) || ''}
+                  onChange={(e) => setFilter('startDate', e.target.value || undefined)}
+                />
+                <span className="text-xs text-muted-foreground">to</span>
+                <Input
+                  type="date"
+                  aria-label="Created to date"
+                  className="h-8 w-auto bg-background text-xs"
+                  value={(queryState.endDate as string) || ''}
+                  onChange={(e) => setFilter('endDate', e.target.value || undefined)}
+                />
+              </div>
+            ) : undefined
+          }
+          moreFiltersCount={
+            [queryState.startDate, queryState.endDate].filter(Boolean).length
           }
           hasActiveFilters={hasActiveFilters}
           onResetFilters={() => resetFilters()}
@@ -273,7 +285,7 @@ function ShopsPageContent() {
 
 export default function ShopsPage() {
   return (
-    <RoleGuard allowedRoles={PERMISSIONS.SHOPS_VIEW}>
+    <RoleGuard allowedRoles={PERMISSIONS.SHOPS_VIEW} requiredPermission="shops:view">
       <Suspense
         fallback={
           <AppLayout>

@@ -10,8 +10,8 @@ import {
 } from '@nestjs/common';
 import { ApprovalService } from './approval.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { RolesGuard } from '../role-permission/roles.guard';
-import { Roles } from '../role-permission/roles.decorator';
+import { PermissionsGuard } from '../role-permission/permissions.guard';
+import { RequirePermissions } from '../role-permission/permissions.decorator';
 import { ReviewApprovalDto } from './dto/review-approval.dto';
 import { ListQueryDto } from '../common/dto/list-query.dto';
 import {
@@ -30,12 +30,12 @@ import { ApiPaginatedResponse } from '../common/decorators/api-paginated-respons
 import { ApprovalRequest } from './approval-request.entity';
 
 @Controller('approvals')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiTags('Approval')
 export class ApprovalController {
   constructor(private approvalService: ApprovalService) {}
 
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('approvals:view')
   @Get('pending')
   @ApiOperation({ summary: 'Get Pending' })
   @ApiBearerAuth('bearer')
@@ -44,7 +44,7 @@ export class ApprovalController {
     return this.approvalService.getPendingRequests(req.user, query);
   }
 
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('approvals:view')
   @Get(':id')
   @ApiOperation({ summary: 'Get details' })
   @ApiBearerAuth('bearer')
@@ -52,7 +52,7 @@ export class ApprovalController {
     return this.approvalService.getApprovalById(id, req.user);
   }
 
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('approvals:update')
   @Post(':id/review')
   @ApiOperation({ summary: 'Review' })
   @ApiBearerAuth('bearer')

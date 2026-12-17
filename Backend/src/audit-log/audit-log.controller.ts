@@ -10,25 +10,25 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AuditLogService } from './audit-log.service';
 import { AuditLogQueryDto } from './dto/audit-log-query.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { RolesGuard } from '../role-permission/roles.guard';
-import { Roles } from '../role-permission/roles.decorator';
+import { PermissionsGuard } from '../role-permission/permissions.guard';
+import { RequirePermissions } from '../role-permission/permissions.decorator';
 
 @ApiTags('Audit Logs')
 @Controller('audit-logs')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiBearerAuth('bearer')
 export class AuditLogController {
   constructor(private readonly auditLogService: AuditLogService) {}
 
   @Get()
-  @Roles('SUPER_ADMIN')
+  @RequirePermissions('audit_logs:view')
   @ApiOperation({ summary: 'Get System Audit Logs (Paginated, Filterable)' })
   async getAuditLogs(@Query() query: AuditLogQueryDto) {
     return this.auditLogService.getAuditLogs(query);
   }
 
   @Get('export/csv')
-  @Roles('SUPER_ADMIN')
+  @RequirePermissions('audit_logs:view')
   @ApiOperation({ summary: 'Export Audit Logs to CSV' })
   async exportCsv(@Query() query: AuditLogQueryDto, @Res() res: Response) {
     const logs = await this.auditLogService.getAuditLogsForExport(query);

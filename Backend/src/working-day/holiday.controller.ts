@@ -14,22 +14,22 @@ import { HolidayService } from './holiday.service';
 import { CreateHolidayDto } from './dto/create-holiday.dto';
 import { UpdateHolidayDto } from './dto/update-holiday.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { RolesGuard } from '../role-permission/roles.guard';
-import { Roles } from '../role-permission/roles.decorator';
+import { PermissionsGuard } from '../role-permission/permissions.guard';
+import { RequirePermissions } from '../role-permission/permissions.decorator';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { ListQueryDto } from '../common/dto/list-query.dto';
 import { ApiPaginatedResponse } from '../common/decorators/api-paginated-response.decorator';
 import { Holiday } from './holiday.entity';
 
 @Controller('distributors/:distributorId/holidays')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiTags('Holidays')
 @ApiBearerAuth('bearer')
 export class HolidayController {
   constructor(private readonly holidayService: HolidayService) {}
 
   @Post()
-  @Roles('SUPER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('attendance:create')
   @ApiOperation({ summary: 'Create holiday' })
   create(
     @Request() req,
@@ -40,7 +40,7 @@ export class HolidayController {
   }
 
   @Get()
-  @Roles('SUPER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('attendance:view')
   @ApiOperation({ summary: 'List holidays' })
   @ApiPaginatedResponse(Holiday)
   findAll(
@@ -52,14 +52,14 @@ export class HolidayController {
   }
 
   @Get(':id')
-  @Roles('SUPER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('attendance:view')
   @ApiOperation({ summary: 'Get holiday by ID' })
   findOne(@Request() req, @Param('id') id: string) {
     return this.holidayService.findOne(req.user.userId, req.user.role, id);
   }
 
   @Patch(':id')
-  @Roles('SUPER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('attendance:update')
   @ApiOperation({ summary: 'Update holiday' })
   update(
     @Request() req,
@@ -70,7 +70,7 @@ export class HolidayController {
   }
 
   @Delete(':id')
-  @Roles('SUPER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('attendance:delete')
   @ApiOperation({ summary: 'Delete holiday' })
   remove(@Request() req, @Param('id') id: string) {
     return this.holidayService.remove(req.user.userId, req.user.role, id);

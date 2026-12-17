@@ -13,6 +13,7 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { ManufacturerCatalogueItemDto } from '@/types/api/catalogue.types';
 import { catalogueService } from '@/services/catalogue.service';
 import { useAuthStore } from '@/store/useAuthStore';
+import { canPerform } from '@/lib/auth/guards';
 import { RoleGuard } from '@/components/auth/RoleGuard';
 import { PERMISSIONS } from '@/config/permissions';
 import { Button } from '@/components/ui/button';
@@ -43,9 +44,10 @@ function CataloguesPageContent() {
   } | null>(null);
   const [deletingItem, setDeletingItem] = useState<ManufacturerCatalogueItemDto | null>(null);
 
-  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
   const isManufacturerAdmin = user?.role === 'MANUFACTURER_ADMIN';
-  const canManage = isSuperAdmin || isManufacturerAdmin;
+  const canCreate = canPerform(user, 'catalogues', 'create');
+  const canUpdate = canPerform(user, 'catalogues', 'update');
+  const canDelete = canPerform(user, 'catalogues', 'delete');
 
   const statusFilter = (queryState.status as string) || 'all';
 
@@ -78,14 +80,16 @@ function CataloguesPageContent() {
         onUpload: (item) => setUploadItem({ item, isReplace: false }),
         onReplace: (item) => setUploadItem({ item, isReplace: true }),
         onDelete: (item) => setDeletingItem(item),
-        canManage,
+        canCreate,
+        canUpdate,
+        canDelete,
       }),
-    [canManage],
+    [canCreate, canUpdate, canDelete],
   );
 
   const singleRow = response?.data?.[0];
   const showTopUploadButton =
-    isManufacturerAdmin && singleRow && !singleRow.has_catalogue;
+    canCreate && isManufacturerAdmin && singleRow && !singleRow.has_catalogue;
 
   const statusLabel =
     statusFilter === 'uploaded'
@@ -141,7 +145,7 @@ function CataloguesPageContent() {
                 setFilter('status', !val || val === 'all' ? undefined : val)
               }
             >
-              <SelectTrigger className="h-9 w-[190px] bg-background">
+              <SelectTrigger className="h-8 w-[190px] bg-background text-xs">
                 <SelectValue placeholder="All Catalogues">{statusLabel}</SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -183,7 +187,7 @@ function CataloguesPageContent() {
 
 export default function CataloguesPage() {
   return (
-    <RoleGuard allowedRoles={PERMISSIONS.CATALOGUES_VIEW}>
+    <RoleGuard allowedRoles={PERMISSIONS.CATALOGUES_VIEW} requiredPermission="catalogues:view">
       <Suspense
         fallback={
           <AppLayout>

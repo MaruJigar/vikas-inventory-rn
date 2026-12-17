@@ -11,8 +11,8 @@ import { WorkingDayService } from './working-day.service';
 import { CheckInDto } from './dto/check-in.dto';
 import { CheckOutDto } from './dto/check-out.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { RolesGuard } from '../role-permission/roles.guard';
-import { Roles } from '../role-permission/roles.decorator';
+import { PermissionsGuard } from '../role-permission/permissions.guard';
+import { RequirePermissions } from '../role-permission/permissions.decorator';
 import { WorkingDayQueryDto } from './dto/working-day-query.dto';
 import { ApiPaginatedResponse } from '../common/decorators/api-paginated-response.decorator';
 import { WorkingDay } from './working-day.entity';
@@ -30,12 +30,12 @@ import {
 } from '@nestjs/swagger';
 
 @Controller('working-day')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiTags('WorkingDay')
 export class WorkingDayController {
   constructor(private readonly wdService: WorkingDayService) {}
 
-  @Roles('SUPER_ADMIN', 'SALESMAN')
+  @RequirePermissions('attendance:create')
   @Post('check-in')
   @ApiOperation({ summary: 'Check In' })
   @ApiBearerAuth('bearer')
@@ -43,7 +43,7 @@ export class WorkingDayController {
     return this.wdService.checkIn(req.user.userId, dto);
   }
 
-  @Roles('SUPER_ADMIN', 'SALESMAN')
+  @RequirePermissions('attendance:update')
   @Post('check-out')
   @ApiOperation({ summary: 'Check Out' })
   @ApiBearerAuth('bearer')
@@ -51,7 +51,7 @@ export class WorkingDayController {
     return this.wdService.checkOut(req.user.userId, dto);
   }
 
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN', 'SALESMAN')
+  @RequirePermissions('attendance:view')
   @Get('history')
   @ApiOperation({ summary: 'Get History' })
   @ApiBearerAuth('bearer')

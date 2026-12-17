@@ -12,8 +12,8 @@ import {
 } from '@nestjs/common';
 import { ProductService } from './product.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { RolesGuard } from '../role-permission/roles.guard';
-import { Roles } from '../role-permission/roles.decorator';
+import { PermissionsGuard } from '../role-permission/permissions.guard';
+import { RequirePermissions } from '../role-permission/permissions.decorator';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { ProductListQueryDto } from './dto/product-list-query.dto';
@@ -33,12 +33,12 @@ import { ApiPaginatedResponse } from '../common/decorators/api-paginated-respons
 import { Product } from './product.entity';
 
 @Controller('products')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiTags('Product')
 export class ProductController {
   constructor(private productService: ProductService) {}
 
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('products:create')
   @Post()
   @ApiOperation({ summary: 'Create Product' })
   @ApiBearerAuth('bearer')
@@ -46,6 +46,7 @@ export class ProductController {
     return this.productService.createProduct(req.user.userId, req.user.role, dto);
   }
 
+  @RequirePermissions('products:view')
   @Get()
   @ApiOperation({ summary: 'Get Products' })
   @ApiBearerAuth('bearer')
@@ -58,6 +59,7 @@ export class ProductController {
     );
   }
 
+  @RequirePermissions('products:view')
   @Get(':id')
   @ApiOperation({ summary: 'Get Product by ID' })
   @ApiBearerAuth('bearer')
@@ -65,7 +67,7 @@ export class ProductController {
     return this.productService.getProductById(req.user.userId, req.user.role, id);
   }
 
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('products:update')
   @Put(':id')
   @ApiOperation({ summary: 'Update Product' })
   @ApiBearerAuth('bearer')
@@ -77,7 +79,7 @@ export class ProductController {
     return this.productService.updateProduct(req.user.userId, req.user.role, id, dto);
   }
 
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('products:delete')
   @Delete(':id')
   @ApiOperation({ summary: 'Delete Product' })
   @ApiBearerAuth('bearer')

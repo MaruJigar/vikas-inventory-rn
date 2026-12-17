@@ -1,8 +1,10 @@
+'use client';
+
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
-import { PERMISSIONS, Role } from '@/config/permissions';
-import { ROUTES } from '@/config/routes';
+import { ADMIN_MODULES, AdminModuleEntry } from '@/config/moduleRegistry';
+import { canPerform } from '@/lib/auth/guards';
 import { useState, useEffect } from 'react';
 import {
   LayoutDashboard,
@@ -17,6 +19,7 @@ import {
   RotateCcw,
   CalendarDays,
   ShieldAlert,
+  ShieldCheck,
   BarChart,
   Layers,
   ListOrdered,
@@ -26,7 +29,6 @@ import {
   PanelLeftOpen,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { hasRole } from '@/lib/auth/guards';
 import {
   Tooltip,
   TooltipContent,
@@ -35,36 +37,30 @@ import {
 
 const SIDEBAR_STORAGE_KEY = 'admin_sidebar_collapsed';
 
-type NavItem = {
-  title: string;
-  href: string;
-  icon: React.ElementType;
-  roles: readonly Role[];
+const MODULE_ICONS: Record<AdminModuleEntry['icon'], React.ElementType> = {
+  LayoutDashboard,
+  CheckSquare,
+  Factory,
+  BookOpen,
+  Truck,
+  Users,
+  Package,
+  Layers,
+  Store,
+  Footprints,
+  ShoppingCart,
+  ListOrdered,
+  CalendarDays,
+  Boxes,
+  RotateCcw,
+  BarChart,
+  ShieldAlert,
+  ShieldCheck,
 };
-
-const navItems: NavItem[] = [
-  { title: 'Dashboard', href: ROUTES.DASHBOARD, icon: LayoutDashboard, roles: PERMISSIONS.DASHBOARD_VIEW },
-  { title: 'Approvals', href: ROUTES.APPROVALS, icon: CheckSquare, roles: PERMISSIONS.APPROVALS_VIEW },
-  { title: 'Manufacturers', href: ROUTES.MANUFACTURERS, icon: Factory, roles: PERMISSIONS.MANUFACTURERS_VIEW },
-  { title: 'Catalogues', href: ROUTES.CATALOGUES, icon: BookOpen, roles: PERMISSIONS.CATALOGUES_VIEW },
-  { title: 'Distributors', href: ROUTES.DISTRIBUTORS, icon: Truck, roles: PERMISSIONS.DISTRIBUTORS_VIEW },
-  { title: 'Salesmen', href: ROUTES.SALESMEN, icon: Users, roles: PERMISSIONS.SALESMEN_VIEW },
-  { title: 'Products', href: ROUTES.PRODUCTS, icon: Package, roles: PERMISSIONS.PRODUCTS_VIEW },
-  { title: 'Product Categories', href: ROUTES.PRODUCT_CATEGORIES, icon: Layers, roles: PERMISSIONS.PRODUCT_CATEGORIES_VIEW },
-  { title: 'Shops', href: ROUTES.SHOPS, icon: Store, roles: PERMISSIONS.SHOPS_VIEW },
-  { title: 'Visits', href: ROUTES.VISITS, icon: Footprints, roles: PERMISSIONS.VISITS_VIEW },
-  { title: 'Orders', href: ROUTES.ORDERS, icon: ShoppingCart, roles: PERMISSIONS.ORDERS_VIEW },
-  { title: 'Order Statuses', href: ROUTES.ORDER_STATUSES, icon: ListOrdered, roles: PERMISSIONS.ORDER_STATUSES_VIEW },
-  { title: 'Attendance', href: ROUTES.WORKING_DAYS, icon: CalendarDays, roles: PERMISSIONS.WORKING_DAYS_VIEW },
-  { title: 'Inventory', href: ROUTES.INVENTORY, icon: Boxes, roles: PERMISSIONS.INVENTORY_VIEW },
-  { title: 'Backorders', href: ROUTES.BACKORDERS, icon: RotateCcw, roles: PERMISSIONS.BACKORDERS_VIEW },
-  { title: 'Reports & Analytics', href: ROUTES.ANALYTICS, icon: BarChart, roles: PERMISSIONS.ANALYTICS_VIEW },
-  { title: 'Audit Logs', href: ROUTES.AUDIT_LOGS, icon: ShieldAlert, roles: PERMISSIONS.AUDIT_LOGS_VIEW },
-];
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { user } = useAuthStore();
+  const user = useAuthStore((s) => s.user);
   const [mounted, setMounted] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
 
@@ -90,22 +86,23 @@ export function Sidebar() {
     });
   };
 
-  // Do not default to SUPER_ADMIN to avoid leakage. If no user/role, show no items.
-  const role = user?.role;
-
-  const filteredItems = (mounted && role) ? navItems.filter(item => hasRole(role, item.roles)) : [];
+  // Single-source-of-truth navigation driven dynamically by ADMIN_MODULES + DB permissions
+  const visibleModules =
+    mounted && user
+      ? ADMIN_MODULES.filter((mod) => canPerform(user, mod.key, 'view'))
+      : [];
 
   return (
     <aside
       className={cn(
-        'bg-slate-900 text-white h-full flex flex-col border-r border-slate-800 transition-[width] duration-150 shrink-0',
-        collapsed ? 'w-[60px]' : 'w-[220px]'
+        'bg-[#090909] text-white h-full flex flex-col border-r border-white/10 transition-[width] duration-150 shrink-0',
+        collapsed ? 'w-[60px]' : 'w-[220px]',
       )}
     >
       <div
         className={cn(
-          'h-12 flex items-center border-b border-slate-800 px-3 shrink-0',
-          collapsed ? 'justify-center' : 'justify-between'
+          'h-12 flex items-center border-b border-white/10 px-3 shrink-0',
+          collapsed ? 'justify-center' : 'justify-between',
         )}
       >
         {!collapsed && (
@@ -121,7 +118,7 @@ export function Sidebar() {
                 onClick={toggleCollapsed}
                 title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
                 aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-[#111111] transition-colors"
               >
                 {collapsed ? (
                   <PanelLeftOpen className="w-4 h-4" />
@@ -138,32 +135,33 @@ export function Sidebar() {
       </div>
       <nav className="flex-1 overflow-y-auto py-2.5">
         <ul className="space-y-0.5 px-2">
-          {filteredItems.map((item) => {
-            const isActive = pathname.startsWith(item.href);
-            const Icon = item.icon;
+          {visibleModules.map((mod) => {
+            const isActive =
+              pathname === mod.path || pathname.startsWith(`${mod.path}/`);
+            const Icon = MODULE_ICONS[mod.icon] || LayoutDashboard;
             const linkEl = (
               <Link
-                href={item.href}
-                title={item.title}
+                href={mod.path}
+                title={mod.label}
                 className={cn(
                   'flex items-center rounded-md text-xs font-medium transition-colors h-8',
                   collapsed ? 'justify-center px-0' : 'px-2.5 gap-2.5',
                   isActive
-                    ? 'bg-slate-800 text-white'
-                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                    ? 'bg-[#0099ff] text-white'
+                    : 'text-zinc-300 hover:bg-[#111111] hover:text-white',
                 )}
               >
                 <Icon className="w-4 h-4 shrink-0" />
-                {!collapsed && <span className="truncate">{item.title}</span>}
+                {!collapsed && <span className="truncate">{mod.label}</span>}
               </Link>
             );
 
             return (
-              <li key={item.href}>
+              <li key={mod.key}>
                 {collapsed ? (
                   <Tooltip>
                     <TooltipTrigger render={linkEl} />
-                    <TooltipContent side="right">{item.title}</TooltipContent>
+                    <TooltipContent side="right">{mod.label}</TooltipContent>
                   </Tooltip>
                 ) : (
                   linkEl

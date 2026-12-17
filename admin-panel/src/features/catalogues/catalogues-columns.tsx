@@ -12,7 +12,9 @@ interface CataloguesColumnsProps {
   onUpload: (item: ManufacturerCatalogueItemDto) => void;
   onReplace: (item: ManufacturerCatalogueItemDto) => void;
   onDelete: (item: ManufacturerCatalogueItemDto) => void;
-  canManage: boolean;
+  canCreate?: boolean;
+  canUpdate?: boolean;
+  canDelete?: boolean;
 }
 
 export const getCataloguesColumns = ({
@@ -20,7 +22,9 @@ export const getCataloguesColumns = ({
   onUpload,
   onReplace,
   onDelete,
-  canManage,
+  canCreate = false,
+  canUpdate = false,
+  canDelete = false,
 }: CataloguesColumnsProps): ColumnDef<ManufacturerCatalogueItemDto>[] => [
   {
     accessorKey: 'company_name',
@@ -140,46 +144,50 @@ export const getCataloguesColumns = ({
                 <TooltipContent>Download PDF</TooltipContent>
               </Tooltip>
 
-              {canManage && (
+              {(canUpdate || canDelete) && (
                 <>
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => onReplace(item)}
-                          aria-label="Replace Catalogue"
-                          className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                        />
-                      }
-                    >
-                      <RefreshCw className="w-4 h-4" />
-                    </TooltipTrigger>
-                    <TooltipContent>Replace PDF</TooltipContent>
-                  </Tooltip>
+                  {canUpdate && (
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => onReplace(item)}
+                            aria-label="Replace Catalogue"
+                            className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                          />
+                        }
+                      >
+                        <RefreshCw className="w-4 h-4" />
+                      </TooltipTrigger>
+                      <TooltipContent>Replace PDF</TooltipContent>
+                    </Tooltip>
+                  )}
 
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => onDelete(item)}
-                          aria-label="Delete Catalogue"
-                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                        />
-                      }
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </TooltipTrigger>
-                    <TooltipContent>Delete PDF</TooltipContent>
-                  </Tooltip>
+                  {canDelete && (
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => onDelete(item)}
+                            aria-label="Delete Catalogue"
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                          />
+                        }
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </TooltipTrigger>
+                      <TooltipContent>Delete PDF</TooltipContent>
+                    </Tooltip>
+                  )}
                 </>
               )}
             </>
           ) : (
-            canManage && (
+            canCreate && (
               <Button
                 variant="outline"
                 size="sm"

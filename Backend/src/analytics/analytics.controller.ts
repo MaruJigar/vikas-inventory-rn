@@ -1,8 +1,8 @@
 import { Controller, Get, UseGuards, Request, Query } from '@nestjs/common';
 import { AnalyticsService } from './analytics.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { RolesGuard } from '../role-permission/roles.guard';
-import { Roles } from '../role-permission/roles.decorator';
+import { PermissionsGuard } from '../role-permission/permissions.guard';
+import { RequirePermissions } from '../role-permission/permissions.decorator';
 import { AnalyticsQueryDto } from './dto/analytics-query.dto';
 import {
   ApiTags,
@@ -18,13 +18,13 @@ import {
 } from '@nestjs/swagger';
 
 @Controller('analytics')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiTags('Analytics')
 export class AnalyticsController {
   constructor(private readonly analyticsService: AnalyticsService) {}
 
   @Get('dashboard')
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN', 'SALESMAN')
+  @RequirePermissions('analytics:view')
   @ApiOperation({ summary: 'Get Dashboard' })
   @ApiBearerAuth('bearer')
   async getDashboard(@Request() req) {
@@ -32,7 +32,7 @@ export class AnalyticsController {
   }
 
   @Get('sales')
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN', 'SALESMAN')
+  @RequirePermissions('analytics:view')
   @ApiOperation({ summary: 'Get Sales' })
   @ApiBearerAuth('bearer')
   async getSales(@Request() req) {
@@ -43,7 +43,7 @@ export class AnalyticsController {
   }
 
   @Get('visits')
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN', 'SALESMAN')
+  @RequirePermissions('analytics:view')
   @ApiOperation({ summary: 'Get Visits' })
   @ApiBearerAuth('bearer')
   async getVisits(@Request() req) {
@@ -54,7 +54,7 @@ export class AnalyticsController {
   }
 
   @Get('orders')
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN', 'SALESMAN')
+  @RequirePermissions('analytics:view')
   @ApiOperation({ summary: 'Get Orders Analytics' })
   @ApiBearerAuth('bearer')
   async getOrders(@Request() req, @Query() query: AnalyticsQueryDto) {
@@ -66,7 +66,7 @@ export class AnalyticsController {
   }
 
   @Get('inventory')
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('analytics:view')
   @ApiOperation({ summary: 'Get Inventory' })
   @ApiBearerAuth('bearer')
   async getInventory(@Request() req) {
@@ -77,7 +77,7 @@ export class AnalyticsController {
   }
 
   @Get('backorders')
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN')
+  @RequirePermissions('analytics:view')
   @ApiOperation({ summary: 'Get Backorders' })
   @ApiBearerAuth('bearer')
   async getBackorders(@Request() req) {
@@ -88,7 +88,7 @@ export class AnalyticsController {
   }
 
   @Get('fulfillment')
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN', 'SALESMAN')
+  @RequirePermissions('analytics:view')
   @ApiOperation({ summary: 'Get Fulfillment' })
   @ApiBearerAuth('bearer')
   async getFulfillment(@Request() req) {
@@ -99,7 +99,7 @@ export class AnalyticsController {
   }
 
   @Get('approvals')
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN', 'DISTRIBUTOR_ADMIN', 'SALESMAN')
+  @RequirePermissions('analytics:view')
   @ApiOperation({ summary: 'Get Approvals' })
   @ApiBearerAuth('bearer')
   async getApprovals(@Request() req) {

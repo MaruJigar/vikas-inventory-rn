@@ -42,6 +42,10 @@ export class User {
   @ApiProperty({ description: 'Is active' })
   is_active: boolean;
 
+  @Column({ type: 'int', default: 0 })
+  @ApiProperty({ description: 'Token version for instant session revocation' })
+  token_version: number;
+
   @Column({ type: 'text', nullable: true })
   @ApiPropertyOptional({ description: 'Hashed refresh token' })
   hashed_refresh_token: string | null;

@@ -15,6 +15,8 @@ import { DistributorService } from './distributor.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../role-permission/roles.guard';
 import { Roles } from '../role-permission/roles.decorator';
+import { PermissionsGuard } from '../role-permission/permissions.guard';
+import { RequirePermissions } from '../role-permission/permissions.decorator';
 import { UpdateDistributorProfileDto } from './dto/update-distributor-profile.dto';
 import { CreateDistributorAdminDto } from './dto/create-distributor-admin.dto';
 import { UpdateDistributorAdminDto } from './dto/update-distributor-admin.dto';
@@ -36,7 +38,7 @@ import { ApiPaginatedResponse } from '../common/decorators/api-paginated-respons
 import { Distributor } from './distributor.entity';
 
 @Controller('distributors')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
 @ApiTags('Distributor')
 export class DistributorController {
   constructor(private distributorService: DistributorService) {}
@@ -70,7 +72,7 @@ export class DistributorController {
   }
 
 
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN')
+  @RequirePermissions('distributors:view')
   @Get()
   @ApiOperation({ summary: 'Get Distributors' })
   @ApiBearerAuth('bearer')
@@ -83,7 +85,7 @@ export class DistributorController {
     );
   }
 
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN')
+  @RequirePermissions('distributors:view')
   @Get(':id')
   @ApiOperation({ summary: 'Get Distributor By Id' })
   @ApiBearerAuth('bearer')
@@ -95,7 +97,7 @@ export class DistributorController {
     );
   }
 
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN')
+  @RequirePermissions('distributors:create')
   @Post()
   @ApiOperation({ summary: 'Create Distributor Admin' })
   @ApiBearerAuth('bearer')
@@ -110,7 +112,7 @@ export class DistributorController {
     );
   }
 
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN')
+  @RequirePermissions('distributors:update')
   @Patch(':id')
   @ApiOperation({ summary: 'Update Distributor Admin' })
   @ApiBearerAuth('bearer')
@@ -126,7 +128,7 @@ export class DistributorController {
       dto,
     );
   }
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN')
+  @RequirePermissions('distributors:delete')
   @Delete(':id')
   @ApiOperation({ summary: 'Delete Distributor' })
   @ApiBearerAuth('bearer')

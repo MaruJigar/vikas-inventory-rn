@@ -14,17 +14,17 @@ import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
 import { ActiveOrderStatusDto } from './dto/active-order-status.dto';
 import { OrderStatus } from './order-status.entity';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { RolesGuard } from '../role-permission/roles.guard';
-import { Roles } from '../role-permission/roles.decorator';
+import { PermissionsGuard } from '../role-permission/permissions.guard';
+import { RequirePermissions } from '../role-permission/permissions.decorator';
 
 @ApiTags('Order Statuses')
 @ApiBearerAuth('bearer')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @Controller('order-status')
 export class OrderStatusController {
   constructor(private readonly orderStatusService: OrderStatusService) {}
 
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN')
+  @RequirePermissions('order_statuses:create')
   @Post()
   @ApiOperation({ summary: 'Create a new order status' })
   @ApiResponse({ status: 201, description: 'Created', type: OrderStatus })
@@ -32,7 +32,7 @@ export class OrderStatusController {
     return await this.orderStatusService.create(createOrderStatusDto);
   }
 
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN')
+  @RequirePermissions('order_statuses:view')
   @Get()
   @ApiOperation({ summary: 'Get all order statuses' })
   @ApiResponse({ status: 200, description: 'Success', type: [OrderStatus] })
@@ -55,7 +55,7 @@ export class OrderStatusController {
     return await this.orderStatusService.findActiveStatuses();
   }
 
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN')
+  @RequirePermissions('order_statuses:view')
   @Get(':id')
   @ApiOperation({ summary: 'Get a single order status by id' })
   @ApiResponse({ status: 200, description: 'Success', type: OrderStatus })
@@ -63,7 +63,7 @@ export class OrderStatusController {
     return await this.orderStatusService.findOne(id);
   }
 
-  @Roles('SUPER_ADMIN', 'MANUFACTURER_ADMIN')
+  @RequirePermissions('order_statuses:update')
   @Put(':id')
   @ApiOperation({ summary: 'Update an order status' })
   @ApiResponse({ status: 200, description: 'Updated', type: OrderStatus })
