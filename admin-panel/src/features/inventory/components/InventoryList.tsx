@@ -43,7 +43,7 @@ export function InventoryList() {
   const apiParams = useMemo(() => {
     const params: Record<string, unknown> = {
       page: queryState.page || 1,
-      limit: queryState.limit || 20,
+      limit: queryState.limit || 10,
       sortBy: queryState.sortBy || 'updated_at',
       sortOrder: queryState.sortOrder || 'desc',
     };

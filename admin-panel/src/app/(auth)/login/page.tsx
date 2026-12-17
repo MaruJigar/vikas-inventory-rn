@@ -126,6 +126,7 @@ export default function LoginPage() {
                 id="email"
                 type="email"
                 autoComplete="email"
+                autoFocus
                 className="mt-1"
                 {...register("email")}
               />

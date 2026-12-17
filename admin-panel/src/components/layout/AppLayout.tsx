@@ -27,7 +27,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   }, [isAuthenticated, setUser]);
 
   return (
-    <div className="flex h-screen bg-[#f8f9fa] overflow-hidden">
+    <div className="flex h-screen bg-background overflow-hidden">
       <Sidebar />
       <div className="flex flex-col flex-1 overflow-hidden">
         <Header />

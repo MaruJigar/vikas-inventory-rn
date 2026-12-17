@@ -31,7 +31,7 @@ function AttendancePageContent() {
   const [customEnd, setCustomEnd] = useState<Date>(new Date());
 
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(25);
+  const [limit, setLimit] = useState(10);
 
   const [timelineSalesman, setTimelineSalesman] = useState<{
     id: string;
@@ -93,7 +93,7 @@ function AttendancePageContent() {
         ? { month: monthStr, year: yearStr }
         : { startDate: startDateStr, endDate: endDateStr };
 
-  const { data: summaryData, isLoading: isLoadingSummary } = useAttendanceSummary(summaryParams);
+  const { data: summaryData, isLoading: isLoadingSummary, refetch: refetchSummary } = useAttendanceSummary(summaryParams);
 
   const {
     data: dailyData,
@@ -111,11 +111,13 @@ function AttendancePageContent() {
   return (
     <AppLayout>
       <div className="space-y-3">
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight">Attendance & Field Activity</h1>
-          <p className="text-xs text-muted-foreground">
-            Monitor salesman check-ins, field activities, and coverage.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 min-h-[44px]">
+          <div className="flex items-baseline gap-2.5">
+            <h1 className="text-lg font-semibold tracking-tight">Attendance &amp; Field Activity</h1>
+            <p className="text-xs text-muted-foreground hidden sm:inline">
+              Monitor salesman check-ins, field activities, and coverage.
+            </p>
+          </div>
         </div>
 
         <ReportPeriodSelector
@@ -141,7 +143,7 @@ function AttendancePageContent() {
         <AttendanceSummaryCards
           summary={summaryData}
           isLoading={isLoadingSummary}
-          totalSalesmen={period === 'day' ? dailyData?.summary.salesmen : undefined}
+          totalSalesmen={period === 'day' ? dailyData?.summary?.salesmen : undefined}
         />
 
         {period === 'day' && (
@@ -152,7 +154,10 @@ function AttendancePageContent() {
             isFetching={isFetchingDaily}
             isError={isErrorDaily}
             error={errorDaily as Error | null}
-            onRetry={refetchDaily}
+            onRetry={() => {
+              refetchDaily();
+              refetchSummary();
+            }}
             onPageChange={setPage}
             onLimitChange={(newLimit) => {
               setLimit(newLimit);

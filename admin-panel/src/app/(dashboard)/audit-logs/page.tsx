@@ -92,7 +92,7 @@ function AuditLogsContent() {
 
     return {
       page: queryState.page || 1,
-      limit: queryState.limit || 20,
+      limit: queryState.limit || 10,
       ...(queryState.search ? { search: queryState.search } : {}),
       ...(queryState.action ? { action: String(queryState.action) } : {}),
       ...(queryState.entity_type ? { entity_type: String(queryState.entity_type) } : {}),

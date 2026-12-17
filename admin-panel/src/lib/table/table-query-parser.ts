@@ -23,7 +23,7 @@ export function parseTableQueryParams(searchParams: ReadonlyURLSearchParams | UR
       params.limit = parsedLimit;
     }
   } else {
-    params.limit = 25;
+    params.limit = 10;
   }
 
   const search = searchParams.get('search');

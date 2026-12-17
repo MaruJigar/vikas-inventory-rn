@@ -95,18 +95,18 @@ export function Sidebar() {
   return (
     <aside
       className={cn(
-        'bg-[#090909] text-white h-full flex flex-col border-r border-white/10 transition-[width] duration-150 shrink-0',
+        'bg-sidebar text-sidebar-foreground h-full flex flex-col border-r border-sidebar-border transition-[width] duration-150 shrink-0',
         collapsed ? 'w-[60px]' : 'w-[220px]',
       )}
     >
       <div
         className={cn(
-          'h-12 flex items-center border-b border-white/10 px-3 shrink-0',
+          'h-12 flex items-center border-b border-sidebar-border px-3 shrink-0',
           collapsed ? 'justify-center' : 'justify-between',
         )}
       >
         {!collapsed && (
-          <span className="font-semibold text-sm tracking-tight text-white truncate">
+          <span className="font-semibold text-sm tracking-tight text-sidebar-foreground truncate">
             Vikas Admin
           </span>
         )}
@@ -118,7 +118,7 @@ export function Sidebar() {
                 onClick={toggleCollapsed}
                 title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
                 aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-[#111111] transition-colors"
+                className="p-1.5 rounded-md text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
               >
                 {collapsed ? (
                   <PanelLeftOpen className="w-4 h-4" />
@@ -147,8 +147,8 @@ export function Sidebar() {
                   'flex items-center rounded-md text-xs font-medium transition-colors h-8',
                   collapsed ? 'justify-center px-0' : 'px-2.5 gap-2.5',
                   isActive
-                    ? 'bg-[#0099ff] text-white'
-                    : 'text-zinc-300 hover:bg-[#111111] hover:text-white',
+                    ? 'bg-sidebar-primary text-sidebar-primary-foreground'
+                    : 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
                 )}
               >
                 <Icon className="w-4 h-4 shrink-0" />

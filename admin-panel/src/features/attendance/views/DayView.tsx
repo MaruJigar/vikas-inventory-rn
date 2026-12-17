@@ -51,7 +51,7 @@ export function DayView({
     const q = localSearch.trim().toLowerCase();
     const rows = data.data.filter((item) => {
       if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
-      if (q && !item.salesman.full_name.toLowerCase().includes(q)) return false;
+      if (q && !(item.salesman?.full_name || '').toLowerCase().includes(q)) return false;
       return true;
     });
     return { ...data, data: rows };
@@ -194,7 +194,7 @@ export function DayView({
           value={statusFilter}
           onValueChange={(val) => setStatusFilter(val || 'ALL')}
         >
-          <SelectTrigger className="h-9 w-[150px] bg-background">
+          <SelectTrigger className="h-8 w-[150px] bg-background text-xs">
             <SelectValue placeholder="All Statuses">{statusLabel}</SelectValue>
           </SelectTrigger>
           <SelectContent>

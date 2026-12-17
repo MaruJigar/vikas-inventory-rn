@@ -40,7 +40,7 @@ export function VisitsTable() {
 
     return {
       page: queryState.page || 1,
-      limit: queryState.limit || 20,
+      limit: queryState.limit || 10,
       sortBy: queryState.sortBy || 'started_at',
       sortOrder: (queryState.sortOrder?.toUpperCase() as 'ASC' | 'DESC') || 'DESC',
       status: queryState.status as string | undefined,

@@ -26,21 +26,20 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { EntityFormDrawer } from '@/components/shared/EntityFormDrawer';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import {
-  KeyRound,
   Lock,
   Plus,
   Save,
   ShieldAlert,
-  ShieldCheck,
   Trash2,
   UserCheck,
   UserCog,
@@ -79,7 +78,7 @@ function AdminAccessContent() {
   const [activeTab, setActiveTab] = useState<'admins' | 'matrix'>('admins');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
 
-  // Create Admin Dialog
+  // Create Admin Drawer
   const [createAdminOpen, setCreateAdminOpen] = useState(false);
   const [newAdminForm, setNewAdminForm] = useState({
     full_name: '',
@@ -89,7 +88,7 @@ function AdminAccessContent() {
     roleIds: [] as string[],
   });
 
-  // Assign Roles Dialog
+  // Assign Roles Drawer
   const [editingRolesAdmin, setEditingRolesAdmin] = useState<RbacAdminUser | null>(null);
   const [selectedAdminRoleIds, setSelectedAdminRoleIds] = useState<string[]>([]);
 
@@ -177,6 +176,10 @@ function AdminAccessContent() {
       },
       {
         id: 'roles',
+        accessorFn: (u) =>
+          u.roles && u.roles.length > 0
+            ? u.roles.map((r) => r.name).join(', ')
+            : u.role || '',
         header: 'Assigned Role(s)',
         cell: ({ row }) => {
           const u = row.original;
@@ -198,7 +201,7 @@ function AdminAccessContent() {
                   className={cn(
                     'text-[11px] font-medium',
                     name === 'SUPER_ADMIN'
-                      ? 'bg-[#0099ff]/10 text-[#0099ff] border-[#0099ff]/30'
+                      ? 'bg-primary/10 text-primary border-primary/30'
                       : 'bg-muted/50',
                   )}
                 >
@@ -236,19 +239,24 @@ function AdminAccessContent() {
         accessorKey: 'last_login_at',
         header: 'Last Login',
         cell: ({ row }) => (
-          <span className="text-xs text-muted-foreground">
+          <span className="text-xs text-muted-foreground whitespace-nowrap">
             {row.original.last_login_at ? formatDate(row.original.last_login_at) : '—'}
           </span>
         ),
       },
       {
         id: 'actions',
-        header: 'Actions',
+        enableHiding: false,
+        header: () => (
+          <div className="text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            Actions
+          </div>
+        ),
         cell: ({ row }) => {
           const admin = row.original;
           const protectedSuper = isLastActiveSuperAdmin(admin);
           return (
-            <div className="flex items-center gap-1">
+            <div className="flex items-center justify-end gap-1">
               <Tooltip>
                 <TooltipTrigger
                   render={
@@ -261,7 +269,7 @@ function AdminAccessContent() {
                         setSelectedAdminRoleIds(admin.roles.map((r) => r.id));
                       }}
                     >
-                      <UserCog className="h-4 w-4 text-slate-600" />
+                      <UserCog className="h-4 w-4 text-muted-foreground" />
                     </Button>
                   }
                 />
@@ -281,7 +289,7 @@ function AdminAccessContent() {
                       }
                     >
                       {admin.is_active ? (
-                        <UserX className="h-4 w-4 text-red-600" />
+                        <UserX className="h-4 w-4 text-destructive" />
                       ) : (
                         <UserCheck className="h-4 w-4 text-emerald-600" />
                       )}
@@ -313,7 +321,11 @@ function AdminAccessContent() {
     });
   };
 
-  const toggleModuleAll = (modKey: string, actions: readonly PermissionAction[], checked: boolean) => {
+  const toggleModuleAll = (
+    modKey: string,
+    actions: readonly PermissionAction[],
+    checked: boolean,
+  ) => {
     setDraftPermIds((prev) => {
       const next = new Set(prev);
       for (const action of actions) {
@@ -382,59 +394,54 @@ function AdminAccessContent() {
   return (
     <AppLayout>
       <div className="space-y-3">
-        {/* Compact Page Header */}
+        {/* Standard Compact Page Header */}
         <div className="flex flex-wrap items-center justify-between gap-2 min-h-[44px]">
           <div className="flex items-baseline gap-2.5">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-[#0099ff]" />
-              <h1 className="text-lg font-semibold tracking-tight">
-                Admin Access &amp; RBAC
-              </h1>
-            </div>
+            <h1 className="text-lg font-semibold tracking-tight">
+              Admin Access &amp; RBAC
+            </h1>
             <p className="text-xs text-muted-foreground hidden sm:inline">
               Manage admin accounts, custom roles, and dynamic module permissions.
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            {activeTab === 'admins' ? (
-              <Button
-                size="sm"
-                className="h-8 text-xs bg-[#0099ff] hover:bg-[#0088e6] text-white"
-                onClick={() => setCreateAdminOpen(true)}
-              >
-                <Plus className="h-3.5 w-3.5 mr-1" />
-                Add Admin
-              </Button>
-            ) : (
-              <Button
-                size="sm"
-                className="h-8 text-xs bg-[#0099ff] hover:bg-[#0088e6] text-white"
-                onClick={() => setCreateRoleOpen(true)}
-              >
-                <Plus className="h-3.5 w-3.5 mr-1" />
-                New Role
-              </Button>
-            )}
-          </div>
+          {activeTab === 'admins' ? (
+            <Button
+              size="sm"
+              className="h-8 text-xs"
+              onClick={() => setCreateAdminOpen(true)}
+            >
+              <Plus className="h-3.5 w-3.5 mr-1" />
+              Add Admin
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              className="h-8 text-xs"
+              onClick={() => setCreateRoleOpen(true)}
+            >
+              <Plus className="h-3.5 w-3.5 mr-1" />
+              New Role
+            </Button>
+          )}
         </div>
 
         <Tabs
           value={activeTab}
           onValueChange={(v) => setActiveTab(v as 'admins' | 'matrix')}
-          className="w-full"
+          className="space-y-3"
         >
-          <TabsList className="h-9 bg-white border">
-            <TabsTrigger value="admins" className="text-xs px-3">
+          <TabsList>
+            <TabsTrigger value="admins">
               Admin Users ({admins.length})
             </TabsTrigger>
-            <TabsTrigger value="matrix" className="text-xs px-3">
+            <TabsTrigger value="matrix">
               Roles &amp; Permissions Matrix ({roles.length})
             </TabsTrigger>
           </TabsList>
 
           {/* TAB 1: ADMIN USERS */}
-          <TabsContent value="admins" className="mt-3">
+          <TabsContent value="admins" className="space-y-3">
             <DataTable
               columns={adminColumns}
               data={filteredAdmins}
@@ -473,11 +480,11 @@ function AdminAccessContent() {
           </TabsContent>
 
           {/* TAB 2: ROLES & PERMISSIONS MATRIX */}
-          <TabsContent value="matrix" className="mt-3">
+          <TabsContent value="matrix" className="space-y-3">
             <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-3">
               {/* Role Selector Sidebar */}
-              <div className="rounded-lg border bg-white p-2.5 space-y-1.5 h-fit">
-                <div className="flex items-center justify-between px-1 pb-1 border-b">
+              <div className="rounded-lg border bg-card p-2.5 space-y-1.5 h-fit">
+                <div className="flex items-center justify-between px-1 pb-1.5 border-b">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                     Roles
                   </span>
@@ -494,7 +501,7 @@ function AdminAccessContent() {
                       className={cn(
                         'flex items-center justify-between rounded-md px-2.5 py-2 cursor-pointer transition-colors border',
                         active
-                          ? 'bg-[#0099ff]/10 border-[#0099ff]/40 text-foreground'
+                          ? 'bg-primary/10 border-primary/40 text-foreground'
                           : 'border-transparent hover:bg-muted/50',
                       )}
                       onClick={() => setSelectedRoleId(role.id)}
@@ -526,7 +533,7 @@ function AdminAccessContent() {
                           }}
                           title="Delete custom role"
                         >
-                          <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                          <Trash2 className="h-3.5 w-3.5 text-destructive" />
                         </Button>
                       )}
                     </div>
@@ -535,16 +542,15 @@ function AdminAccessContent() {
               </div>
 
               {/* Dynamic Permission Matrix */}
-              <div className="rounded-lg border bg-white overflow-hidden">
-                <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 border-b bg-[#f8f9fa]">
+              <div className="rounded-lg border bg-card overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 border-b bg-muted/60">
                   <div>
                     <div className="flex items-center gap-2">
-                      <KeyRound className="h-4 w-4 text-[#0099ff]" />
                       <h2 className="text-sm font-semibold">
                         {selectedRole ? selectedRole.name : 'Select a Role'}
                       </h2>
                       {isSuperRoleSelected && (
-                        <Badge className="bg-[#0099ff] text-white text-[10px]">
+                        <Badge variant="secondary" className="text-[10px]">
                           System Protected
                         </Badge>
                       )}
@@ -562,7 +568,7 @@ function AdminAccessContent() {
                       size="sm"
                       disabled={!hasUnsavedMatrixChanges || savePermsMut.isPending}
                       onClick={handleSaveMatrix}
-                      className="h-8 text-xs bg-[#0099ff] hover:bg-[#0088e6] text-white"
+                      className="h-8 text-xs"
                     >
                       <Save className="h-3.5 w-3.5 mr-1.5" />
                       {savePermsMut.isPending ? 'Saving...' : 'Save Changes'}
@@ -570,27 +576,27 @@ function AdminAccessContent() {
                   )}
                 </div>
 
-                <div className="overflow-x-auto max-h-[66vh]">
-                  <table className="w-full text-sm border-collapse">
-                    <thead className="bg-[#f8f9fa] sticky top-0 z-10 border-b">
-                      <tr>
-                        <th className="h-[34px] px-3 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="relative w-full overflow-x-auto max-h-[66vh]">
+                  <Table>
+                    <TableHeader className="bg-muted/60 sticky top-0 z-10 shadow-[inset_0_-1px_0_var(--border)]">
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead className="h-[34px] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                           Module
-                        </th>
+                        </TableHead>
                         {ALL_MODULE_ACTIONS.map((action) => (
-                          <th
+                          <TableHead
                             key={action}
-                            className="h-[34px] px-3 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground w-24"
+                            className="h-[34px] px-3 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground w-24"
                           >
                             {action === 'update' ? 'Edit / Update' : action}
-                          </th>
+                          </TableHead>
                         ))}
-                        <th className="h-[34px] px-3 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground w-20">
+                        <TableHead className="h-[34px] px-3 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground w-20">
                           All
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {ADMIN_MODULES.map((mod) => {
                         const availableIds = mod.actions
                           .map((a) => permissionIdByKey.get(`${mod.key}:${a}`))
@@ -601,18 +607,15 @@ function AdminAccessContent() {
                             availableIds.every((id) => draftPermIds.has(id)));
 
                         return (
-                          <tr
-                            key={mod.key}
-                            className="hover:bg-muted/30 transition-colors h-[40px]"
-                          >
-                            <td className="px-3 py-1.5">
-                              <div className="font-medium text-xs text-foreground">
+                          <TableRow key={mod.key} className="transition-colors">
+                            <TableCell className="px-3 py-1.5">
+                              <div className="font-medium text-sm text-foreground">
                                 {mod.label}
                               </div>
-                              <div className="font-mono text-[10px] text-muted-foreground">
+                              <div className="font-mono text-[11px] text-muted-foreground">
                                 {mod.path}
                               </div>
-                            </td>
+                            </TableCell>
 
                             {ALL_MODULE_ACTIONS.map((action) => {
                               const supported = mod.actions.includes(action);
@@ -621,18 +624,18 @@ function AdminAccessContent() {
                               );
                               if (!supported || !permId) {
                                 return (
-                                  <td
+                                  <TableCell
                                     key={action}
                                     className="px-3 py-1.5 text-center text-muted-foreground/40 text-xs"
                                   >
                                     —
-                                  </td>
+                                  </TableCell>
                                 );
                               }
                               const checked =
                                 isSuperRoleSelected || draftPermIds.has(permId);
                               return (
-                                <td key={action} className="px-3 py-1.5 text-center">
+                                <TableCell key={action} className="px-3 py-1.5 text-center">
                                   <div className="flex justify-center">
                                     <Checkbox
                                       checked={checked}
@@ -643,11 +646,11 @@ function AdminAccessContent() {
                                       aria-label={`${mod.label} ${action}`}
                                     />
                                   </div>
-                                </td>
+                                </TableCell>
                               );
                             })}
 
-                            <td className="px-3 py-1.5 text-center">
+                            <TableCell className="px-3 py-1.5 text-center">
                               <div className="flex justify-center">
                                 <Checkbox
                                   checked={allChecked}
@@ -664,149 +667,179 @@ function AdminAccessContent() {
                                   aria-label={`All permissions for ${mod.label}`}
                                 />
                               </div>
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         );
                       })}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               </div>
             </div>
           </TabsContent>
         </Tabs>
 
-        {/* Create Admin Dialog */}
-        <Dialog open={createAdminOpen} onOpenChange={setCreateAdminOpen}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>Create Admin User</DialogTitle>
-              <DialogDescription>
-                Create a new admin account and assign one or more RBAC roles.
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={handleCreateAdmin} className="space-y-3">
-              <div className="space-y-1">
-                <Label className="text-xs">Full Name</Label>
-                <Input
-                  required
-                  value={newAdminForm.full_name}
-                  onChange={(e) =>
-                    setNewAdminForm((f) => ({ ...f, full_name: e.target.value }))
-                  }
-                  placeholder="e.g. Priya Sharma"
-                  className="h-8 text-xs"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <Label className="text-xs">Email</Label>
-                  <Input
-                    required
-                    type="email"
-                    value={newAdminForm.email}
-                    onChange={(e) =>
-                      setNewAdminForm((f) => ({ ...f, email: e.target.value }))
-                    }
-                    placeholder="priya@avchousehold.com"
-                    className="h-8 text-xs"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs">Phone</Label>
-                  <Input
-                    required
-                    value={newAdminForm.phone}
-                    onChange={(e) =>
-                      setNewAdminForm((f) => ({ ...f, phone: e.target.value }))
-                    }
-                    placeholder="9876543210"
-                    className="h-8 text-xs"
-                  />
-                </div>
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Password</Label>
-                <Input
-                  required
-                  type="password"
-                  minLength={6}
-                  value={newAdminForm.password}
-                  onChange={(e) =>
-                    setNewAdminForm((f) => ({ ...f, password: e.target.value }))
-                  }
-                  placeholder="Minimum 6 characters"
-                  className="h-8 text-xs"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs">Assign Role(s)</Label>
-                <div className="grid grid-cols-1 gap-1.5 max-h-40 overflow-y-auto rounded-md border p-2">
-                  {roles
-                    .filter((r) => r.name !== 'SALESMAN')
-                    .map((role) => {
-                      const checked = newAdminForm.roleIds.includes(role.id);
-                      return (
-                        <label
-                          key={role.id}
-                          className="flex items-center gap-2 text-xs cursor-pointer"
-                        >
-                          <Checkbox
-                            checked={checked}
-                            onCheckedChange={(v) => {
-                              setNewAdminForm((f) => ({
-                                ...f,
-                                roleIds: v
-                                  ? [...f.roleIds, role.id]
-                                  : f.roleIds.filter((id) => id !== role.id),
-                              }));
-                            }}
-                          />
-                          <span className="font-medium">{role.name}</span>
-                        </label>
-                      );
-                    })}
-                </div>
-              </div>
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setCreateAdminOpen(false)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  size="sm"
-                  disabled={
-                    createAdminMut.isPending || newAdminForm.roleIds.length === 0
-                  }
-                  className="bg-[#0099ff] hover:bg-[#0088e6] text-white"
-                >
-                  {createAdminMut.isPending ? 'Creating...' : 'Create Admin'}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
+        {/* Create Admin Right-Side Drawer */}
+        <EntityFormDrawer
+          open={createAdminOpen}
+          onOpenChange={setCreateAdminOpen}
+          title="Create Admin User"
+          description="Create a new admin account and assign one or more RBAC roles."
+          width="md"
+          footer={
+            <div className="flex justify-end gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setCreateAdminOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                form="create-admin-form"
+                disabled={
+                  createAdminMut.isPending || newAdminForm.roleIds.length === 0
+                }
+              >
+                {createAdminMut.isPending ? 'Creating...' : 'Create Admin'}
+              </Button>
+            </div>
+          }
+        >
+          <form
+            id="create-admin-form"
+            onSubmit={handleCreateAdmin}
+            className="space-y-4"
+          >
+            <div className="space-y-2">
+              <Label htmlFor="admin-full-name">Full Name *</Label>
+              <Input
+                id="admin-full-name"
+                required
+                value={newAdminForm.full_name}
+                onChange={(e) =>
+                  setNewAdminForm((f) => ({ ...f, full_name: e.target.value }))
+                }
+                placeholder="e.g. Priya Sharma"
+              />
+            </div>
 
-        {/* Assign Roles Dialog */}
-        <Dialog
+            <div className="space-y-2">
+              <Label htmlFor="admin-email">Email *</Label>
+              <Input
+                id="admin-email"
+                required
+                type="email"
+                value={newAdminForm.email}
+                onChange={(e) =>
+                  setNewAdminForm((f) => ({ ...f, email: e.target.value }))
+                }
+                placeholder="priya@avchousehold.com"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="admin-phone">Phone *</Label>
+              <Input
+                id="admin-phone"
+                required
+                value={newAdminForm.phone}
+                onChange={(e) =>
+                  setNewAdminForm((f) => ({ ...f, phone: e.target.value }))
+                }
+                placeholder="9876543210"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="admin-password">Password *</Label>
+              <Input
+                id="admin-password"
+                required
+                type="password"
+                minLength={6}
+                value={newAdminForm.password}
+                onChange={(e) =>
+                  setNewAdminForm((f) => ({ ...f, password: e.target.value }))
+                }
+                placeholder="Minimum 6 characters"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Assign Role(s) *</Label>
+              <div className="grid grid-cols-1 gap-2 max-h-56 overflow-y-auto rounded-md border p-3">
+                {roles
+                  .filter((r) => r.name !== 'SALESMAN')
+                  .map((role) => {
+                    const checked = newAdminForm.roleIds.includes(role.id);
+                    return (
+                      <label
+                        key={role.id}
+                        className="flex items-center gap-2 text-sm cursor-pointer"
+                      >
+                        <Checkbox
+                          checked={checked}
+                          onCheckedChange={(v) => {
+                            setNewAdminForm((f) => ({
+                              ...f,
+                              roleIds: v
+                                ? [...f.roleIds, role.id]
+                                : f.roleIds.filter((id) => id !== role.id),
+                            }));
+                          }}
+                        />
+                        <span className="font-medium">{role.name}</span>
+                      </label>
+                    );
+                  })}
+              </div>
+            </div>
+          </form>
+        </EntityFormDrawer>
+
+        {/* Assign Roles Right-Side Drawer */}
+        <EntityFormDrawer
           open={Boolean(editingRolesAdmin)}
           onOpenChange={(open) => !open && setEditingRolesAdmin(null)}
+          title="Edit Assigned Roles"
+          description={
+            editingRolesAdmin
+              ? `Updating roles for ${editingRolesAdmin.full_name} invalidates their current session token immediately.`
+              : ''
+          }
+          width="sm"
+          footer={
+            <div className="flex justify-end gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditingRolesAdmin(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                disabled={assignRolesMut.isPending}
+                onClick={() => {
+                  if (!editingRolesAdmin) return;
+                  assignRolesMut.mutate(
+                    {
+                      id: editingRolesAdmin.id,
+                      roleIds: selectedAdminRoleIds,
+                    },
+                    { onSuccess: () => setEditingRolesAdmin(null) },
+                  );
+                }}
+              >
+                {assignRolesMut.isPending ? 'Saving...' : 'Save Roles'}
+              </Button>
+            </div>
+          }
         >
-          <DialogContent className="max-w-sm">
-            <DialogHeader>
-              <DialogTitle>Edit Assigned Roles</DialogTitle>
-              <DialogDescription>
-                {editingRolesAdmin
-                  ? `Updating roles for ${editingRolesAdmin.full_name} invalidates their current session token immediately.`
-                  : ''}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-2 rounded-md border p-2.5 max-h-56 overflow-y-auto">
+          <div className="space-y-4">
+            <div className="space-y-2 rounded-md border p-3 max-h-80 overflow-y-auto">
               {roles
                 .filter((r) => r.name !== 'SALESMAN')
                 .map((role) => {
@@ -814,7 +847,7 @@ function AdminAccessContent() {
                   return (
                     <label
                       key={role.id}
-                      className="flex items-center justify-between text-xs cursor-pointer py-1"
+                      className="flex items-center justify-between text-sm cursor-pointer py-1"
                     >
                       <div className="flex items-center gap-2">
                         <Checkbox
@@ -838,105 +871,82 @@ function AdminAccessContent() {
                   );
                 })}
             </div>
+
             {editingRolesAdmin &&
               isLastActiveSuperAdmin(editingRolesAdmin) &&
               !roles
                 .filter((r) => selectedAdminRoleIds.includes(r.id))
                 .some((r) => r.name === 'SUPER_ADMIN') && (
-                <div className="flex items-center gap-1.5 text-xs text-red-600">
+                <div className="flex items-center gap-1.5 text-xs text-destructive">
                   <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
                   Cannot remove SUPER_ADMIN from the last active Super Admin.
                 </div>
               )}
-            <DialogFooter>
+          </div>
+        </EntityFormDrawer>
+
+        {/* Create Role Right-Side Drawer */}
+        <EntityFormDrawer
+          open={createRoleOpen}
+          onOpenChange={setCreateRoleOpen}
+          title="Create Custom Role"
+          description="Role names are normalized to uppercase underscores (e.g. ORDER_MANAGER)."
+          width="sm"
+          footer={
+            <div className="flex justify-end gap-3">
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
-                onClick={() => setEditingRolesAdmin(null)}
+                onClick={() => setCreateRoleOpen(false)}
               >
                 Cancel
               </Button>
               <Button
-                type="button"
-                size="sm"
-                disabled={assignRolesMut.isPending}
-                className="bg-[#0099ff] hover:bg-[#0088e6] text-white"
-                onClick={() => {
-                  if (!editingRolesAdmin) return;
-                  assignRolesMut.mutate(
-                    {
-                      id: editingRolesAdmin.id,
-                      roleIds: selectedAdminRoleIds,
-                    },
-                    { onSuccess: () => setEditingRolesAdmin(null) },
-                  );
-                }}
+                type="submit"
+                form="create-role-form"
+                disabled={createRoleMut.isPending}
               >
-                {assignRolesMut.isPending ? 'Saving...' : 'Save Roles'}
+                {createRoleMut.isPending ? 'Creating...' : 'Create Role'}
               </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+            </div>
+          }
+        >
+          <form
+            id="create-role-form"
+            onSubmit={handleCreateRole}
+            className="space-y-4"
+          >
+            <div className="space-y-2">
+              <Label htmlFor="role-name">Role Name *</Label>
+              <Input
+                id="role-name"
+                required
+                minLength={2}
+                value={newRoleForm.name}
+                onChange={(e) =>
+                  setNewRoleForm((f) => ({ ...f, name: e.target.value }))
+                }
+                placeholder="e.g. ORDER_AUDITOR"
+                className="font-mono"
+              />
+            </div>
 
-        {/* Create Role Dialog */}
-        <Dialog open={createRoleOpen} onOpenChange={setCreateRoleOpen}>
-          <DialogContent className="max-w-sm">
-            <DialogHeader>
-              <DialogTitle>Create Custom Role</DialogTitle>
-              <DialogDescription>
-                Role names are normalized to uppercase underscores (e.g. ORDER_MANAGER).
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={handleCreateRole} className="space-y-3">
-              <div className="space-y-1">
-                <Label className="text-xs">Role Name</Label>
-                <Input
-                  required
-                  minLength={2}
-                  value={newRoleForm.name}
-                  onChange={(e) =>
-                    setNewRoleForm((f) => ({ ...f, name: e.target.value }))
-                  }
-                  placeholder="e.g. ORDER_AUDITOR"
-                  className="h-8 text-xs font-mono"
-                />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Description</Label>
-                <Input
-                  value={newRoleForm.description}
-                  onChange={(e) =>
-                    setNewRoleForm((f) => ({
-                      ...f,
-                      description: e.target.value,
-                    }))
-                  }
-                  placeholder="Read-only access to orders and visits"
-                  className="h-8 text-xs"
-                />
-              </div>
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setCreateRoleOpen(false)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  size="sm"
-                  disabled={createRoleMut.isPending}
-                  className="bg-[#0099ff] hover:bg-[#0088e6] text-white"
-                >
-                  {createRoleMut.isPending ? 'Creating...' : 'Create Role'}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
+            <div className="space-y-2">
+              <Label htmlFor="role-description">Description</Label>
+              <Input
+                id="role-description"
+                value={newRoleForm.description}
+                onChange={(e) =>
+                  setNewRoleForm((f) => ({
+                    ...f,
+                    description: e.target.value,
+                  }))
+                }
+                placeholder="Read-only access to orders and visits"
+              />
+            </div>
+          </form>
+        </EntityFormDrawer>
 
         {/* Confirm Activate/Revoke Admin */}
         <ConfirmDialog
@@ -1000,3 +1010,4 @@ export default function AdminAccessPage() {
     </RoleGuard>
   );
 }
+

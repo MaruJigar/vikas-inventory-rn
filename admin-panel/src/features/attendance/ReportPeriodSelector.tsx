@@ -50,13 +50,18 @@ export function ReportPeriodSelector({ period, onPeriodChange, date, onDateChang
   };
 
   return (
-    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-4 rounded-md border shadow-sm">
-      <div className="flex bg-slate-100 p-1 rounded-md overflow-x-auto">
+    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-card px-3 py-2.5 rounded-lg border">
+      <div className="flex bg-muted p-1 rounded-md overflow-x-auto">
         {(['day', 'week', 'month', 'year', 'custom'] as ReportPeriod[]).map((p) => (
           <button
             key={p}
+            type="button"
             onClick={() => onPeriodChange(p)}
-            className={`px-4 py-1.5 text-sm font-medium rounded-sm transition-colors capitalize ${period === p ? 'bg-white shadow-sm text-slate-900' : 'text-slate-600 hover:text-slate-900'}`}
+            className={`px-3 py-1 text-xs font-medium rounded-sm transition-colors capitalize ${
+              period === p
+                ? 'bg-background shadow-xs text-foreground'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
           >
             {p}
           </button>
@@ -64,30 +69,38 @@ export function ReportPeriodSelector({ period, onPeriodChange, date, onDateChang
       </div>
 
       {period !== 'custom' ? (
-        <div className="flex items-center gap-4">
-          <Button variant="outline" size="icon" onClick={() => moveDate(-1)}>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="icon-sm" className="h-8 w-8" onClick={() => moveDate(-1)}>
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <span className="text-sm font-semibold min-w-[140px] text-center">{formatDisplay()}</span>
-          <Button variant="outline" size="icon" onClick={() => moveDate(1)}>
+          <span className="text-xs font-semibold min-w-[140px] text-center text-foreground">{formatDisplay()}</span>
+          <Button variant="outline" size="icon-sm" className="h-8 w-8" onClick={() => moveDate(1)}>
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
       ) : (
         <div className="flex items-center gap-2">
-           <Input 
-             type="date" 
-             value={startDate ? toKolkataDateString(startDate) : ''} 
-             onChange={(e) => onDateRangeChange?.(new Date(e.target.value), endDate || new Date())} 
-             className="w-auto"
-           />
-           <span className="text-slate-500">to</span>
-           <Input 
-             type="date" 
-             value={endDate ? toKolkataDateString(endDate) : ''} 
-             onChange={(e) => onDateRangeChange?.(startDate || new Date(), new Date(e.target.value))} 
-             className="w-auto"
-           />
+          <Input
+            type="date"
+            value={startDate ? toKolkataDateString(startDate) : ''}
+            onChange={(e) => {
+              if (!e.target.value) return;
+              const next = new Date(`${e.target.value}T00:00:00+05:30`);
+              if (!isNaN(next.getTime())) onDateRangeChange?.(next, endDate || new Date());
+            }}
+            className="h-8 w-auto text-xs"
+          />
+          <span className="text-xs text-muted-foreground">to</span>
+          <Input
+            type="date"
+            value={endDate ? toKolkataDateString(endDate) : ''}
+            onChange={(e) => {
+              if (!e.target.value) return;
+              const next = new Date(`${e.target.value}T00:00:00+05:30`);
+              if (!isNaN(next.getTime())) onDateRangeChange?.(startDate || new Date(), next);
+            }}
+            className="h-8 w-auto text-xs"
+          />
         </div>
       )}
     </div>

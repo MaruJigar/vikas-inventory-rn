@@ -45,7 +45,7 @@ export function DataTableToolbar({
   return (
     <div
       className={cn(
-        'flex flex-col gap-2 rounded-lg border bg-white px-3 py-2.5',
+        'flex flex-col gap-2 rounded-lg border bg-card px-3 py-2.5',
         className
       )}
     >
@@ -70,7 +70,7 @@ export function DataTableToolbar({
             <SlidersHorizontal className="h-3.5 w-3.5" />
             More Filters
             {moreFiltersCount > 0 && (
-              <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#0099ff] text-white text-[10px] font-semibold">
+              <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-semibold">
                 {moreFiltersCount}
               </span>
             )}

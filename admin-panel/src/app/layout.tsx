@@ -13,6 +13,22 @@ export const metadata: Metadata = {
   description: "Enterprise governance and administration dashboard",
 };
 
+const themeInitScript = `
+(function() {
+  try {
+    var saved = window.localStorage.getItem('vikas-admin-theme');
+    var theme = saved === 'dark' ? 'dark' : 'light';
+    var root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    root.setAttribute('data-theme', theme);
+  } catch (e) {}
+})();
+`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -20,6 +36,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className={inter.className} suppressHydrationWarning>
         <QueryProvider>
           <TooltipProvider>{children}</TooltipProvider>

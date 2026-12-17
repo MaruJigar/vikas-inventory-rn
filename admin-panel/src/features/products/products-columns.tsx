@@ -128,6 +128,10 @@ export function getProductColumns({
     },
     {
       id: 'manufacturer',
+      accessorFn: (row) =>
+        (row as ProductRowData).manufacturer?.company_name ||
+        row.external_manufacturer_name ||
+        '',
       header: 'Manufacturer',
       cell: ({ row }) => {
         const data = row.original as ProductRowData;
@@ -158,7 +162,9 @@ export function getProductColumns({
     },
     {
       accessorKey: 'gst_percent',
-      header: () => <div className="text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">GST %</div>,
+      header: ({ column }) => (
+        <DataTableColumnHeader title="GST %" column={column} align="right" />
+      ),
       cell: ({ row }) => (
         <div className="text-right tabular-nums text-sm text-muted-foreground">{row.original.gst_percent ?? 0}%</div>
       ),

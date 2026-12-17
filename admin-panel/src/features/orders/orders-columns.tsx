@@ -78,6 +78,7 @@ export const getOrdersColumns = ({
   },
   {
     id: 'type',
+    accessorFn: (row) => (row.salesman_id === null ? 'Purchase Order' : 'Salesman Order'),
     header: 'Type',
     cell: ({ row }) => {
       const isPO = row.original.salesman_id === null;
@@ -96,7 +97,8 @@ export const getOrdersColumns = ({
     },
   },
   {
-    accessorKey: 'shop',
+    id: 'shop',
+    accessorFn: (row) => row.shop?.name ?? '',
     header: 'Shop',
     cell: ({ row }) => (
       <div className="text-muted-foreground">{row.original.shop?.name || '—'}</div>
@@ -126,7 +128,9 @@ export const getOrdersColumns = ({
   },
   {
     accessorKey: 'gross_order_amount',
-    header: () => <div className="text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">Gross</div>,
+    header: ({ column }) => (
+      <DataTableColumnHeader title="Gross" column={column} align="right" />
+    ),
     cell: ({ row }) => (
       <div className="text-right font-mono tabular-nums text-xs text-muted-foreground">
         ₹{Number(row.original.gross_order_amount || 0).toFixed(2)}
@@ -135,7 +139,9 @@ export const getOrdersColumns = ({
   },
   {
     accessorKey: 'total_gst_amount',
-    header: () => <div className="text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">GST</div>,
+    header: ({ column }) => (
+      <DataTableColumnHeader title="GST" column={column} align="right" />
+    ),
     cell: ({ row }) => (
       <div className="text-right font-mono tabular-nums text-xs text-muted-foreground">
         ₹{Number(row.original.total_gst_amount || 0).toFixed(2)}
@@ -161,7 +167,9 @@ export const getOrdersColumns = ({
   },
   {
     accessorKey: 'total_quantity',
-    header: () => <div className="text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">Qty</div>,
+    header: ({ column }) => (
+      <DataTableColumnHeader title="Qty" column={column} align="right" />
+    ),
     cell: ({ row }) => (
       <div className="text-right tabular-nums text-muted-foreground">{row.original.total_quantity || 0}</div>
     ),

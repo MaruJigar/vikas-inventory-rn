@@ -33,6 +33,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { PaginatedResponse } from '@/types/api/common.types';
+import { DataTableColumnHeader } from './DataTableColumnHeader';
 import { cn } from '@/lib/utils';
 import { DataTablePagination } from './DataTablePagination';
 import { DataTableSkeleton } from './DataTableSkeleton';
@@ -103,7 +104,7 @@ export function DataTable<TData, TValue>({
   onPageChange,
   onLimitChange,
   clientSide,
-  initialPageSize = 25,
+  initialPageSize = 10,
   searchQuery,
   onSearchChange,
   searchPlaceholder,
@@ -144,7 +145,7 @@ export function DataTable<TData, TValue>({
     if ('meta' in data && data.meta) return data.meta;
     const flat = data as FlatPaginatedShape<TData>;
     if (typeof flat.total === 'number') {
-      const limit = flat.limit ?? 20;
+      const limit = flat.limit ?? 10;
       const page = flat.page ?? 1;
       const totalPages = flat.totalPages ?? Math.max(1, Math.ceil(flat.total / limit));
       return {
@@ -189,6 +190,7 @@ export function DataTable<TData, TValue>({
         }
       : {
           getCoreRowModel: getCoreRowModel(),
+          getSortedRowModel: getSortedRowModel(),
           manualPagination: Boolean(serverMeta && onPageChange),
         }),
     getCoreRowModel: getCoreRowModel(),
@@ -325,27 +327,41 @@ export function DataTable<TData, TValue>({
         )
       )}
 
-      <div className="rounded-lg border bg-white overflow-hidden">
+      <div className="rounded-lg border bg-card overflow-hidden">
         <div className="relative w-full overflow-x-auto max-h-[72vh]">
           <Table>
             <TableHeader
               className={cn(
-                'bg-[#f8f9fa]',
-                stickyHeader && 'sticky top-0 z-10 shadow-[inset_0_-1px_0_var(--border)]'
+                'bg-muted/60',
+                stickyHeader && 'sticky top-0 z-10 backdrop-blur-xs shadow-[inset_0_-1px_0_var(--border)]'
               )}
             >
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow key={headerGroup.id} className="hover:bg-transparent">
-                  {headerGroup.headers.map((header) => (
-                    <TableHead
-                      key={header.id}
-                      className="h-[34px] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
-                    >
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(header.column.columnDef.header, header.getContext())}
-                    </TableHead>
-                  ))}
+                  {headerGroup.headers.map((header) => {
+                    const rawHeader = header.column.columnDef.header;
+                    const canAutoSort =
+                      typeof rawHeader === 'string' &&
+                      header.column.getCanSort() &&
+                      header.column.id !== 'actions' &&
+                      header.column.id !== 'thumbnail';
+
+                    return (
+                      <TableHead
+                        key={header.id}
+                        className="h-[34px] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+                      >
+                        {header.isPlaceholder ? null : canAutoSort ? (
+                          <DataTableColumnHeader
+                            title={rawHeader}
+                            column={header.column}
+                          />
+                        ) : (
+                          flexRender(rawHeader, header.getContext())
+                        )}
+                      </TableHead>
+                    );
+                  })}
                 </TableRow>
               ))}
             </TableHeader>

@@ -35,8 +35,8 @@ export function AttendanceSummaryCards({ summary, isLoading, totalSalesmen }: Pr
       {totalSalesmen !== undefined && (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-slate-500">TOTAL SALESMEN</CardTitle>
-            <Users className="h-4 w-4 text-slate-400" />
+            <CardTitle className="text-xs font-medium text-muted-foreground">TOTAL SALESMEN</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{totalSalesmen}</div>
@@ -85,8 +85,8 @@ export function AttendanceSummaryCards({ summary, isLoading, totalSalesmen }: Pr
       {totalSalesmen !== undefined && (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-slate-500">ACTIVE / COMPLETED</CardTitle>
-            <Clock className="h-4 w-4 text-slate-400" />
+            <CardTitle className="text-xs font-medium text-muted-foreground">ACTIVE / COMPLETED</CardTitle>
+            <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold flex items-baseline gap-2">

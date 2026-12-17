@@ -40,41 +40,41 @@ export function SalesmanMonthlyDrawer({ open, onOpenChange, salesmanId, salesman
             
             {/* Cards */}
             <div className="grid grid-cols-2 gap-3">
-              <div className="bg-slate-50 border rounded-md p-3">
-                 <div className="text-xs font-semibold text-slate-500 mb-1">PRESENT</div>
-                 <div className="text-xl font-bold text-slate-800">{data.summary.present_days} <span className="text-sm font-normal text-slate-500">/ {data.summary.applicable_days}</span></div>
+              <div className="bg-muted/60 border rounded-md p-3">
+                 <div className="text-xs font-semibold text-muted-foreground mb-1">PRESENT</div>
+                 <div className="text-xl font-bold text-foreground tabular-nums">{data.summary.present_days} <span className="text-sm font-normal text-muted-foreground">/ {data.summary.applicable_days}</span></div>
               </div>
-              <div className="bg-slate-50 border rounded-md p-3">
-                 <div className="text-xs font-semibold text-slate-500 mb-1">ABSENT</div>
-                 <div className="text-xl font-bold text-slate-800">{data.summary.absent_days} <span className="text-sm font-normal text-slate-500">/ {data.summary.applicable_days}</span></div>
+              <div className="bg-muted/60 border rounded-md p-3">
+                 <div className="text-xs font-semibold text-muted-foreground mb-1">ABSENT</div>
+                 <div className="text-xl font-bold text-foreground tabular-nums">{data.summary.absent_days} <span className="text-sm font-normal text-muted-foreground">/ {data.summary.applicable_days}</span></div>
               </div>
-              <div className="bg-slate-50 border rounded-md p-3">
-                 <div className="text-xs font-semibold text-slate-500 mb-1">TOTAL VISITS</div>
-                 <div className="text-xl font-bold text-slate-800">{data.summary.total_visits}</div>
+              <div className="bg-muted/60 border rounded-md p-3">
+                 <div className="text-xs font-semibold text-muted-foreground mb-1">TOTAL VISITS</div>
+                 <div className="text-xl font-bold text-foreground tabular-nums">{data.summary.total_visits}</div>
               </div>
-              <div className="bg-slate-50 border rounded-md p-3">
-                 <div className="text-xs font-semibold text-slate-500 mb-1">AVG / DAY</div>
-                 <div className="text-xl font-bold text-slate-800">{data.summary.average_visits_per_present_day}</div>
+              <div className="bg-muted/60 border rounded-md p-3">
+                 <div className="text-xs font-semibold text-muted-foreground mb-1">AVG / DAY</div>
+                 <div className="text-xl font-bold text-foreground tabular-nums">{data.summary.average_visits_per_present_day}</div>
               </div>
             </div>
 
             {/* Compact Day Strip */}
             <div>
-              <h3 className="font-semibold text-sm text-slate-700 mb-3 border-b pb-2">Daily Breakdown</h3>
+              <h3 className="font-semibold text-sm text-foreground mb-3 border-b pb-2">Daily Breakdown</h3>
               <div className="space-y-2">
                  {data.days.map((day) => {
                    const clickable = day.status === 'PRESENT';
                    return (
                      <div 
                        key={day.date} 
-                       className={`flex items-center justify-between p-2 rounded-md border ${clickable ? 'cursor-pointer hover:border-blue-300 hover:bg-blue-50' : 'bg-slate-50/50'}`}
+                       className={`flex items-center justify-between p-2 rounded-md border ${clickable ? 'cursor-pointer hover:border-primary/40 hover:bg-primary/5' : 'bg-muted/40'}`}
                        onClick={() => clickable ? onDayClick(data.salesman.id, data.salesman.full_name, day.date) : undefined}
                      >
                        <div className="flex items-center gap-4">
                          <div className="text-sm font-medium w-16">{new Intl.DateTimeFormat('en-US', { month: 'short', day: '2-digit' }).format(new Date(day.date))}</div>
                          <AttendanceStatusBadge status={day.status} />
                        </div>
-                       <div className="text-xs font-semibold text-slate-500">
+                       <div className="text-xs font-semibold text-muted-foreground tabular-nums">
                          {day.visit_count} visits
                        </div>
                      </div>
