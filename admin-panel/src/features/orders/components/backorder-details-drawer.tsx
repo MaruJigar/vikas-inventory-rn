@@ -44,14 +44,14 @@ export function BackorderDetailsDrawer({ backorderId, isOpen, onClose }: Backord
           <div className="space-y-6">
             
             {/* Section 1: Backorder Summary */}
-            <section className="bg-slate-50 border rounded-lg p-5">
-              <h3 className="flex items-center text-sm font-semibold text-slate-800 mb-4">
+            <section className="bg-muted/50 border rounded-lg p-5">
+              <h3 className="flex items-center text-sm font-semibold text-foreground mb-4">
                 <ArrowRightLeft className="mr-2 h-4 w-4 text-blue-500" />
                 Backorder Summary
               </h3>
               <div className="grid grid-cols-2 gap-y-4 text-sm">
                 <div>
-                  <div className="text-slate-500 mb-1">Status</div>
+                  <div className="text-muted-foreground mb-1">Status</div>
                   <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold
                     ${backorder.status === 'RESOLVED' ? 'bg-green-100 text-green-800 border-green-200' : ''}
                     ${backorder.status === 'PARTIALLY_ALLOCATED' ? 'bg-blue-100 text-blue-800 border-blue-200' : ''}
@@ -62,74 +62,74 @@ export function BackorderDetailsDrawer({ backorderId, isOpen, onClose }: Backord
                   </span>
                 </div>
                 <div>
-                  <div className="text-slate-500 mb-1">Created Date</div>
-                  <div className="font-medium text-slate-900">{formatDate(backorder.created_at)}</div>
+                  <div className="text-muted-foreground mb-1">Created Date</div>
+                  <div className="font-medium text-foreground">{formatDate(backorder.created_at)}</div>
                 </div>
                 {backorder.resolved_at && (
                   <div>
-                    <div className="text-slate-500 mb-1">Resolved Date</div>
-                    <div className="font-medium text-slate-900">{formatDate(backorder.resolved_at)}</div>
+                    <div className="text-muted-foreground mb-1">Resolved Date</div>
+                    <div className="font-medium text-foreground">{formatDate(backorder.resolved_at)}</div>
                   </div>
                 )}
               </div>
             </section>
 
             {/* Section 2: Product Information */}
-            <section className="bg-white border rounded-lg p-5 shadow-sm">
-              <h3 className="flex items-center text-sm font-semibold text-slate-800 mb-4 border-b pb-2">
-                <Package className="mr-2 h-4 w-4 text-slate-500" />
+            <section className="bg-card border rounded-lg p-5 shadow-sm">
+              <h3 className="flex items-center text-sm font-semibold text-foreground mb-4 border-b pb-2">
+                <Package className="mr-2 h-4 w-4 text-muted-foreground" />
                 Product Information
               </h3>
               <div className="space-y-3 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Name</span>
-                  <span className="font-medium text-slate-900 text-right">{backorder.product?.name || 'N/A'}</span>
+                  <span className="text-muted-foreground">Name</span>
+                  <span className="font-medium text-foreground text-right">{backorder.product?.name || 'N/A'}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">SKU</span>
-                  <span className="font-medium text-slate-900 text-right">{backorder.product?.sku || 'N/A'}</span>
+                  <span className="text-muted-foreground">SKU</span>
+                  <span className="font-medium text-foreground text-right">{backorder.product?.sku || 'N/A'}</span>
                 </div>
               </div>
             </section>
 
             {/* Section 3: Sales Context */}
-            <section className="bg-white border rounded-lg p-5 shadow-sm">
-              <h3 className="flex items-center text-sm font-semibold text-slate-800 mb-4 border-b pb-2">
-                <Store className="mr-2 h-4 w-4 text-slate-500" />
+            <section className="bg-card border rounded-lg p-5 shadow-sm">
+              <h3 className="flex items-center text-sm font-semibold text-foreground mb-4 border-b pb-2">
+                <Store className="mr-2 h-4 w-4 text-muted-foreground" />
                 Sales Context
               </h3>
               <div className="space-y-3 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Order Number</span>
-                  <span className="font-medium text-slate-900 text-right">{backorder.order?.order_number || 'N/A'}</span>
+                  <span className="text-muted-foreground">Order Number</span>
+                  <span className="font-medium text-foreground text-right">{backorder.order?.order_number || 'N/A'}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Distributor</span>
-                  <span className="font-medium text-slate-900 text-right">{backorder.distributor?.business_name || 'N/A'}</span>
+                  <span className="text-muted-foreground">Distributor</span>
+                  <span className="font-medium text-foreground text-right">{backorder.distributor?.business_name || 'N/A'}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Salesman</span>
-                  <span className="font-medium text-slate-900 text-right">{backorder.order?.salesman?.full_name || 'N/A'}</span>
+                  <span className="text-muted-foreground">Salesman</span>
+                  <span className="font-medium text-foreground text-right">{backorder.order?.salesman?.full_name || 'N/A'}</span>
                 </div>
               </div>
             </section>
 
             {/* Section 4: Allocation Status */}
-            <section className="bg-slate-50 border rounded-lg p-5">
-              <h3 className="text-sm font-semibold text-slate-800 mb-4">
+            <section className="bg-muted/50 border rounded-lg p-5">
+              <h3 className="text-sm font-semibold text-foreground mb-4">
                 Allocation Metrics
               </h3>
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-600">Total Requested</span>
-                  <span className="text-lg font-semibold text-slate-900">{backorder.quantity}</span>
+                  <span className="text-sm text-muted-foreground">Total Requested</span>
+                  <span className="text-lg font-semibold text-foreground">{backorder.quantity}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-600">Allocated / Resolved</span>
+                  <span className="text-sm text-muted-foreground">Allocated / Resolved</span>
                   <span className="text-lg font-bold text-blue-600">{backorder.resolved_quantity}</span>
                 </div>
                 <div className="pt-3 border-t flex items-center justify-between">
-                  <span className="text-sm font-medium text-slate-800">Remaining</span>
+                  <span className="text-sm font-medium text-foreground">Remaining</span>
                   <span className="text-xl font-bold text-red-600">
                     {Number(backorder.quantity) - Number(backorder.resolved_quantity)}
                   </span>

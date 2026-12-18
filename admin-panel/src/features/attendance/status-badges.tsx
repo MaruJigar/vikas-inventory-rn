@@ -34,7 +34,7 @@ export function AttendanceStatusBadge({ status, className }: { status: Attendanc
       );
     case 'NON_WORKING_DAY':
       return (
-        <Badge variant="outline" className={cn("border-slate-300 text-slate-600 bg-slate-50 gap-1", className)}>
+        <Badge variant="outline" className={cn("border-border text-muted-foreground bg-muted/50 gap-1", className)}>
           <CalendarX2 className="w-3 h-3" /> NON-WORKING
         </Badge>
       );

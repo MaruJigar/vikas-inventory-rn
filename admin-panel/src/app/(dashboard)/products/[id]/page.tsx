@@ -97,8 +97,8 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
             <ChevronLeft className="h-4 w-4" />
           </Button>
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{product.name}</h1>
-            <p className="text-sm text-slate-500">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">{product.name}</h1>
+            <p className="text-sm text-muted-foreground">
               SKU: {product.sku || 'N/A'} • HSN: {product.hsn_code || '-'} • {product.category?.name || 'Uncategorized'}
             </p>
           </div>
@@ -113,7 +113,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
         <div className="lg:col-span-1 space-y-4">
           <Card>
             <CardContent className="p-4">
-              <div className="relative aspect-square rounded-lg overflow-hidden bg-slate-100 border">
+              <div className="relative aspect-square rounded-lg overflow-hidden bg-muted border">
                 {activeImage ? (
                   <Image
                     key={getImageUrl(activeImage, imageVersion)}
@@ -123,7 +123,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                     className="object-contain"
                   />
                 ) : (
-                  <div className="flex flex-col items-center justify-center h-full text-slate-400 space-y-2">
+                  <div className="flex flex-col items-center justify-center h-full text-muted-foreground space-y-2">
                     <Package className="h-12 w-12 opacity-20" />
                     <span className="text-sm font-medium">No Image Available</span>
                   </div>
@@ -137,7 +137,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                     <button
                       key={idx}
                       onClick={() => setSelectedImage(img)}
-                      className={`relative w-16 h-16 rounded-md overflow-hidden border-2 transition-all ${activeImage === img ? 'border-primary ring-2 ring-primary/20' : 'border-transparent hover:border-slate-300'}`}
+                      className={`relative w-16 h-16 rounded-md overflow-hidden border-2 transition-all ${activeImage === img ? 'border-primary ring-2 ring-primary/20' : 'border-transparent hover:border-border'}`}
                     >
                       <Image
                         key={getImageUrl(img, imageVersion)}
@@ -157,11 +157,11 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
           {product.description && (
             <Card>
               <CardHeader className="py-4">
-                <CardTitle className="text-sm font-medium flex items-center gap-2 text-slate-700">
+                <CardTitle className="text-sm font-medium flex items-center gap-2 text-foreground/90">
                   <FileText className="h-4 w-4" /> Description
                 </CardTitle>
               </CardHeader>
-              <CardContent className="pt-0 text-sm text-slate-600 whitespace-pre-wrap">
+              <CardContent className="pt-0 text-sm text-muted-foreground whitespace-pre-wrap">
                 {product.description}
               </CardContent>
             </Card>
@@ -172,44 +172,44 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
         <div className="lg:col-span-2 space-y-6">
           {/* Pricing & Units */}
           <Card>
-            <CardHeader className="pb-3 border-b border-slate-100">
-              <CardTitle className="text-sm font-medium text-slate-700">Pricing & Inventory Information</CardTitle>
+            <CardHeader className="pb-3 border-b border-border">
+              <CardTitle className="text-sm font-medium text-foreground/90">Pricing & Inventory Information</CardTitle>
             </CardHeader>
             <CardContent className="grid grid-cols-2 gap-4 p-6">
               <div className="space-y-1">
-                <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Selling Price</p>
-                <p className="text-lg font-semibold text-slate-900">₹{Number(product.mrp).toFixed(2)}</p>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Selling Price</p>
+                <p className="text-lg font-semibold text-foreground">₹{Number(product.mrp).toFixed(2)}</p>
               </div>
               <div className="space-y-1">
-                <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">GST</p>
-                <p className="text-lg font-semibold text-slate-900">{product.gst_percent ?? 0}%</p>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">GST</p>
+                <p className="text-lg font-semibold text-foreground">{product.gst_percent ?? 0}%</p>
               </div>
               
-              <div className="col-span-2 border-t border-slate-100 my-2" />
+              <div className="col-span-2 border-t border-border my-2" />
               
               <div className="space-y-1">
-                <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Unit</p>
-                <p className="font-medium text-slate-900">{product.unit || '—'}</p>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Unit</p>
+                <p className="font-medium text-foreground">{product.unit || '—'}</p>
               </div>
               <div className="space-y-1">
-                <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">GST %</p>
-                <p className="font-medium text-slate-900">{product.gst_percent ?? 0}%</p>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">GST %</p>
+                <p className="font-medium text-foreground">{product.gst_percent ?? 0}%</p>
               </div>
               <div className="space-y-1">
-                <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">SKU</p>
-                <p className="font-medium text-slate-900">{product.sku || '—'}</p>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">SKU</p>
+                <p className="font-medium text-foreground">{product.sku || '—'}</p>
               </div>
               <div className="space-y-1">
-                <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">HSN Code</p>
-                <p className="font-medium text-slate-900">{product.hsn_code || '-'}</p>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">HSN Code</p>
+                <p className="font-medium text-foreground">{product.hsn_code || '-'}</p>
               </div>
             </CardContent>
           </Card>
 
           {/* Ownership & Origin */}
           <Card>
-            <CardHeader className="pb-3 border-b border-slate-100">
-              <CardTitle className="text-sm font-medium text-slate-700">Origin & Ownership</CardTitle>
+            <CardHeader className="pb-3 border-b border-border">
+              <CardTitle className="text-sm font-medium text-foreground/90">Origin & Ownership</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <div className="divide-y divide-slate-100">
@@ -219,8 +219,8 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                       <Factory className="h-4 w-4" />
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-slate-900">Manufacturer</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-sm font-medium text-foreground">Manufacturer</p>
+                      <p className="text-xs text-muted-foreground">
                         {/* @ts-ignore - nested fields from custom query */}
                         {product.manufacturer?.company_name || product.external_manufacturer_name || 'N/A'}
                       </p>
@@ -234,8 +234,8 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                       <Truck className="h-4 w-4" />
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-slate-900">Distributor</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-sm font-medium text-foreground">Distributor</p>
+                      <p className="text-xs text-muted-foreground">
                         {/* @ts-ignore */}
                         {product.distributor?.business_name || 'Direct / All'}
                       </p>
@@ -247,7 +247,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
           </Card>
 
           {/* System Info */}
-          <div className="flex flex-col sm:flex-row gap-4 text-xs text-slate-500 px-1">
+          <div className="flex flex-col sm:flex-row gap-4 text-xs text-muted-foreground px-1">
             <div className="flex items-center gap-1.5">
               <Calendar className="h-3.5 w-3.5" /> Created: {formatDate(product.created_at)}
             </div>

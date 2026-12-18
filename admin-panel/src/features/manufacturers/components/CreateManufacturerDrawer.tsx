@@ -158,7 +158,7 @@ export function CreateManufacturerDrawer({ isOpen, onClose }: CreateManufacturer
           </div>
         </div>
 
-        <div className="absolute bottom-0 left-0 right-0 bg-white border-t p-4 flex justify-end gap-2">
+        <div className="absolute bottom-0 left-0 right-0 bg-card border-t p-4 flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={handleClose} disabled={isPending}>
             Cancel
           </Button>

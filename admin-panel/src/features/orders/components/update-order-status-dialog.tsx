@@ -120,26 +120,26 @@ export function UpdateOrderStatusDialog({ order, isOpen, onClose, preSelectedSta
 
         <form id="update-status-form" onSubmit={handleSubmit(onSubmit)}>
           <div className="space-y-4 py-4">
-            <div className="bg-slate-50 p-4 rounded-md text-sm border space-y-1">
-              <div className="font-medium text-slate-900">
+            <div className="bg-muted/50 p-4 rounded-md text-sm border space-y-1">
+              <div className="font-medium text-foreground">
                 Order: {order.order_number}
               </div>
-              <div className="text-slate-600">
+              <div className="text-muted-foreground">
                 Shop: <span className="font-medium">{order.shop?.name || 'N/A'}</span>
               </div>
-              <div className="text-slate-600">
+              <div className="text-muted-foreground">
                 Salesman: <span className="font-medium">{order.salesman?.full_name || 'N/A'}</span>
               </div>
-              <div className="text-slate-600">
+              <div className="text-muted-foreground">
                 Distributor: <span className="font-medium">{order.distributor?.business_name || 'N/A'}</span>
               </div>
-              <div className="mt-2 pt-2 border-t text-slate-700">
+              <div className="mt-2 pt-2 border-t text-foreground/90">
                 Current Status: <span className="font-bold">{STATUS_LABELS[statusStr] || statusStr}</span>
               </div>
             </div>
 
             {isLoadingNextStatus ? (
-              <div className="p-4 text-center text-sm text-slate-500 italic border rounded-md bg-slate-50">
+              <div className="p-4 text-center text-sm text-muted-foreground italic border rounded-md bg-muted/50">
                 Loading next status...
               </div>
             ) : availableTransitions.length > 0 ? (
@@ -192,7 +192,7 @@ export function UpdateOrderStatusDialog({ order, isOpen, onClose, preSelectedSta
                 </div>
               </>
             ) : (
-              <div className="p-4 text-center text-sm text-slate-500 italic border rounded-md bg-slate-50">
+              <div className="p-4 text-center text-sm text-muted-foreground italic border rounded-md bg-muted/50">
                 No further status transitions are available for this order.
               </div>
             )}

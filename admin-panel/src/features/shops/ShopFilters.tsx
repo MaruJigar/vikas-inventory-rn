@@ -49,7 +49,7 @@ export function ShopFilters({
     <div className="flex items-center space-x-4">
       <div className="relative w-64 flex-shrink-0">
         <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-          <Search className="h-4 w-4 text-gray-400" />
+          <Search className="h-4 w-4 text-muted-foreground" />
         </div>
         <Input
           type="text"

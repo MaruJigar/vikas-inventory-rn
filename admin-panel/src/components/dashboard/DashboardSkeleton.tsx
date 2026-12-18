@@ -1,24 +1,32 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Card, CardContent } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export function DashboardSkeleton() {
-  const skeletonCards = Array.from({ length: 14 }); // There are 14 metrics described in the plan
-
   return (
-    <div className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {skeletonCards.map((_, i) => (
-          <Card key={i}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                <Skeleton className="h-4 w-[100px]" />
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Skeleton className="h-8 w-[60px]" />
+    <div className="space-y-2.5">
+      <div className="grid gap-2.5 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <Card key={i} className="shadow-xs">
+            <CardContent className="p-3 space-y-2">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-6 w-14" />
             </CardContent>
           </Card>
         ))}
+      </div>
+      <div className="grid gap-2.5 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <Card key={i} className="shadow-xs">
+            <CardContent className="p-3 space-y-2">
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="h-6 w-12" />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+      <div className="grid gap-2.5 grid-cols-1 lg:grid-cols-3">
+        <Skeleton className="h-[200px] lg:col-span-2 rounded-lg" />
+        <Skeleton className="h-[200px] rounded-lg" />
       </div>
     </div>
   );

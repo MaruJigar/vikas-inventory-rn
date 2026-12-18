@@ -29,7 +29,7 @@ export function SalesmanFilters({
   }, [searchQuery]);
 
   return (
-    <div className="flex flex-col sm:flex-row gap-4 items-center bg-white p-4 rounded-lg border">
+    <div className="flex flex-col sm:flex-row gap-4 items-center bg-card p-4 rounded-lg border">
       <div className="relative flex-1 w-full">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input

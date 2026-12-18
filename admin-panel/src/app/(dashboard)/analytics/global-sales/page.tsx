@@ -13,6 +13,7 @@ import { DataTable } from '@/components/data-table/DataTable';
 import { DataTableColumnHeader } from '@/components/data-table/DataTableColumnHeader';
 import { ArrowLeft, TrendingUp, IndianRupee, ShoppingCart, Percent, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { HorizontalBarChartCard } from '@/components/charts/SimpleCharts';
 
 interface DistributorBreakdownItem {
   distributorId: string;
@@ -185,6 +186,20 @@ export default function GlobalSalesPage() {
               </div>
             </div>
           </div>
+
+          <HorizontalBarChartCard
+            title="Top Distributors by Revenue"
+            subtitle={distributorList.length > 0 ? `Top ${Math.min(6, distributorList.length)}` : undefined}
+            isLoading={isLoading}
+            emptyText="No distributor sales data for this period."
+            items={[...distributorList]
+              .sort((a, b) => Number(b.totalRevenue || 0) - Number(a.totalRevenue || 0))
+              .map((d) => ({
+                label: d.distributorName || 'Unknown Distributor',
+                value: Number(d.totalRevenue || 0),
+                formattedValue: `₹${Number(d.totalRevenue || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`,
+              }))}
+          />
 
           <DataTable
             columns={columns}

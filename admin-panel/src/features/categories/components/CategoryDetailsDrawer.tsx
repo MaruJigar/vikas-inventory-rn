@@ -30,7 +30,7 @@ export function CategoryDetailsDrawer({
         <div className="space-y-4 text-sm">
           <div className="grid grid-cols-3 border-b pb-3 gap-4">
             <span className="text-muted-foreground font-medium">Category Name</span>
-            <span className="col-span-2 font-semibold text-slate-900">{category.name}</span>
+            <span className="col-span-2 font-semibold text-foreground">{category.name}</span>
           </div>
 
           <div className="grid grid-cols-3 border-b pb-3 gap-4">
@@ -46,14 +46,14 @@ export function CategoryDetailsDrawer({
 
           <div className="grid grid-cols-3 border-b pb-3 gap-4">
             <span className="text-muted-foreground font-medium">Created Date</span>
-            <span className="col-span-2 text-slate-700">
+            <span className="col-span-2 text-foreground/90">
               {formatDate(category.created_at)}
             </span>
           </div>
 
           <div className="grid grid-cols-3 border-b pb-3 gap-4">
             <span className="text-muted-foreground font-medium">Updated Date</span>
-            <span className="col-span-2 text-slate-700">
+            <span className="col-span-2 text-foreground/90">
               {formatDate(category.updated_at)}
             </span>
           </div>

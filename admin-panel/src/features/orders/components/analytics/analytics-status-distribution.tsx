@@ -9,7 +9,7 @@ interface AnalyticsStatusDistributionProps {
 }
 
 const STATUS_COLORS: Record<string, { bar: string; badge: string }> = {
-  CREATED:             { bar: 'bg-slate-400',   badge: 'bg-slate-100 text-slate-800 border-slate-200' },
+  CREATED:             { bar: 'bg-slate-400',   badge: 'bg-muted text-foreground border-border' },
   CONFIRMED:           { bar: 'bg-blue-400',    badge: 'bg-blue-100 text-blue-800 border-blue-200' },
   PROCESSING:          { bar: 'bg-indigo-400',  badge: 'bg-indigo-100 text-indigo-800 border-indigo-200' },
   PACKED:              { bar: 'bg-violet-400',  badge: 'bg-violet-100 text-violet-800 border-violet-200' },
@@ -39,7 +39,7 @@ export function AnalyticsStatusDistribution({ data, isLoading }: AnalyticsStatus
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
         <CardTitle className="text-base font-semibold">Status Distribution</CardTitle>
-        <PieChart className="h-4 w-4 text-slate-400" />
+        <PieChart className="h-4 w-4 text-muted-foreground" />
       </CardHeader>
       <CardContent>
         {isLoading ? (
@@ -52,7 +52,7 @@ export function AnalyticsStatusDistribution({ data, isLoading }: AnalyticsStatus
             ))}
           </div>
         ) : !data || data.length === 0 ? (
-          <p className="text-sm text-slate-400 py-4 text-center">
+          <p className="text-sm text-muted-foreground py-4 text-center">
             No status data for selected period.
           </p>
         ) : (
@@ -61,7 +61,7 @@ export function AnalyticsStatusDistribution({ data, isLoading }: AnalyticsStatus
               const pct = total > 0 ? Math.round((item.count / total) * 100) : 0;
               const colors = STATUS_COLORS[item.status] ?? {
                 bar: 'bg-slate-300',
-                badge: 'bg-slate-100 text-slate-700 border-slate-200',
+                badge: 'bg-muted text-foreground/90 border-border',
               };
               const label = STATUS_LABELS[item.status] ?? item.status;
 
@@ -73,12 +73,12 @@ export function AnalyticsStatusDistribution({ data, isLoading }: AnalyticsStatus
                     >
                       {label}
                     </span>
-                    <span className="font-medium text-slate-800">
+                    <span className="font-medium text-foreground">
                       {item.count.toLocaleString()}
-                      <span className="text-slate-400 font-normal ml-1">({pct}%)</span>
+                      <span className="text-muted-foreground font-normal ml-1">({pct}%)</span>
                     </span>
                   </div>
-                  <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                  <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
                     <div
                       className={`h-2 rounded-full transition-all duration-500 ${colors.bar}`}
                       style={{ width: `${pct}%` }}

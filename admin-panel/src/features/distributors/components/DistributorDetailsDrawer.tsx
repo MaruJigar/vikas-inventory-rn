@@ -25,14 +25,14 @@ export function DistributorDetailsDrawer({ distributor, isOpen, onClose }: Distr
         {/* Header Info */}
         <div>
           <div className="flex items-start justify-between gap-4 mb-2">
-            <h2 className="text-lg font-semibold text-slate-900 leading-tight">
+            <h2 className="text-lg font-semibold text-foreground leading-tight">
               {distributor.business_name}
             </h2>
             <div className="shrink-0 mt-0.5">
               <DistributorStatusBadge isActive={distributor.is_active} />
             </div>
           </div>
-          <div className="flex items-center text-sm text-slate-500">
+          <div className="flex items-center text-sm text-muted-foreground">
             <span>Added {formatDate(distributor.created_at)}</span>
           </div>
         </div>
@@ -45,26 +45,26 @@ export function DistributorDetailsDrawer({ distributor, isOpen, onClose }: Distr
           
           <div className="space-y-3">
             <div className="flex items-start gap-3">
-              <User className="w-5 h-5 text-slate-400 shrink-0" />
+              <User className="w-5 h-5 text-muted-foreground shrink-0" />
               <div>
-                <p className="text-sm font-medium text-slate-900">Owner Name</p>
-                <p className="text-sm text-slate-600">{distributor.owner_name || '-'}</p>
+                <p className="text-sm font-medium text-foreground">Owner Name</p>
+                <p className="text-sm text-muted-foreground">{distributor.owner_name || '-'}</p>
               </div>
             </div>
 
             <div className="flex items-start gap-3">
-              <Phone className="w-5 h-5 text-slate-400 shrink-0" />
+              <Phone className="w-5 h-5 text-muted-foreground shrink-0" />
               <div>
-                <p className="text-sm font-medium text-slate-900">Phone</p>
-                <p className="text-sm text-slate-600">{distributor.phone || '-'}</p>
+                <p className="text-sm font-medium text-foreground">Phone</p>
+                <p className="text-sm text-muted-foreground">{distributor.phone || '-'}</p>
               </div>
             </div>
 
             <div className="flex items-start gap-3">
-              <Mail className="w-5 h-5 text-slate-400 shrink-0" />
+              <Mail className="w-5 h-5 text-muted-foreground shrink-0" />
               <div>
-                <p className="text-sm font-medium text-slate-900">Email</p>
-                <p className="text-sm text-slate-600">{distributor.email || '-'}</p>
+                <p className="text-sm font-medium text-foreground">Email</p>
+                <p className="text-sm text-muted-foreground">{distributor.email || '-'}</p>
               </div>
             </div>
           </div>
@@ -78,16 +78,16 @@ export function DistributorDetailsDrawer({ distributor, isOpen, onClose }: Distr
           
           <div className="space-y-3">
             <div className="flex items-start gap-3">
-              <Building2 className="w-5 h-5 text-slate-400 shrink-0 mt-0.5" />
+              <Building2 className="w-5 h-5 text-muted-foreground shrink-0 mt-0.5" />
               <div>
-                <p className="text-sm font-medium text-slate-900">Is Internal Distributor</p>
+                <p className="text-sm font-medium text-foreground">Is Internal Distributor</p>
                 <div className="mt-1">
                   {distributor.is_internal_distributor ? (
                     <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
                       Yes
                     </Badge>
                   ) : (
-                    <Badge variant="outline" className="bg-slate-50 text-slate-600 border-slate-200">
+                    <Badge variant="outline" className="bg-muted/50 text-muted-foreground border-border">
                       No
                     </Badge>
                   )}
@@ -96,18 +96,18 @@ export function DistributorDetailsDrawer({ distributor, isOpen, onClose }: Distr
             </div>
 
             <div className="flex items-start gap-3">
-              <FileText className="w-5 h-5 text-slate-400 shrink-0" />
+              <FileText className="w-5 h-5 text-muted-foreground shrink-0" />
               <div>
-                <p className="text-sm font-medium text-slate-900">GST Number</p>
-                <p className="text-sm text-slate-600">{distributor.gst_number || '-'}</p>
+                <p className="text-sm font-medium text-foreground">GST Number</p>
+                <p className="text-sm text-muted-foreground">{distributor.gst_number || '-'}</p>
               </div>
             </div>
 
             <div className="flex items-start gap-3">
-              <MapPin className="w-5 h-5 text-slate-400 shrink-0 mt-0.5" />
+              <MapPin className="w-5 h-5 text-muted-foreground shrink-0 mt-0.5" />
               <div>
-                <p className="text-sm font-medium text-slate-900">Address</p>
-                <p className="text-sm text-slate-600 leading-relaxed">
+                <p className="text-sm font-medium text-foreground">Address</p>
+                <p className="text-sm text-muted-foreground leading-relaxed">
                   {[
                     distributor.address,
                     distributor.city,

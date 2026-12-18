@@ -70,14 +70,14 @@ export function CancelOrderDialog({ order, isOpen, onClose }: CancelOrderDialogP
 
         <form id="cancel-order-form" onSubmit={handleSubmit(onSubmit)}>
           <div className="space-y-4 py-4">
-            <div className="bg-slate-50 p-4 rounded-md text-sm border space-y-1">
-              <div className="font-medium text-slate-900">
+            <div className="bg-muted/50 p-4 rounded-md text-sm border space-y-1">
+              <div className="font-medium text-foreground">
                 Order: {order.order_number}
               </div>
-              <div className="text-slate-600">
+              <div className="text-muted-foreground">
                 Shop: <span className="font-medium">{order.shop?.name || 'N/A'}</span>
               </div>
-              <div className="text-slate-600">
+              <div className="text-muted-foreground">
                 Salesman: <span className="font-medium">{order.salesman?.full_name || 'N/A'}</span>
               </div>
             </div>

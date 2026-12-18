@@ -86,9 +86,9 @@ export function OrderDetailsDrawer({ orderId, isOpen, onClose }: OrderDetailsDra
         <div className="space-y-6 pb-10">
           
           {/* Section 1: Order Summary */}
-          <section className="border rounded-md bg-white p-4 shadow-sm">
+          <section className="border rounded-md bg-card p-4 shadow-sm">
             <div className="flex justify-between items-center mb-3 border-b pb-2">
-              <h3 className="text-sm font-semibold text-slate-900">Order Summary</h3>
+              <h3 className="text-sm font-semibold text-foreground">Order Summary</h3>
               <div className="flex items-center gap-2">
                 {/* Invoice actions — available to anyone who can view this order */}
                 {orderId && (
@@ -140,28 +140,28 @@ export function OrderDetailsDrawer({ orderId, isOpen, onClose }: OrderDetailsDra
             </div>
             <div className="grid grid-cols-2 gap-y-4 gap-x-6 text-sm">
               <div>
-                <div className="text-slate-500">Order Number</div>
+                <div className="text-muted-foreground">Order Number</div>
                 <div className="font-medium">{order.order_number || 'N/A'}</div>
               </div>
               <div>
-                <div className="text-slate-500">Status</div>
+                <div className="text-muted-foreground">Status</div>
                 <div className="mt-1"><OrderStatusBadge status={typeof order.status === 'object' ? (order.status as any)?.name : order.status} /></div>
               </div>
               <div>
-                <div className="text-slate-500">Created Date</div>
+                <div className="text-muted-foreground">Created Date</div>
                 <div className="font-medium">{formatDate(order.created_at)}</div>
               </div>
               <div>
-                <div className="text-slate-500">Total Quantity</div>
+                <div className="text-muted-foreground">Total Quantity</div>
                 <div className="font-medium">{Number(order.total_quantity) || 0}</div>
               </div>
               <div>
-                <div className="text-slate-500">Transport Mode</div>
+                <div className="text-muted-foreground">Transport Mode</div>
                 <div className="font-medium capitalize">{order.transport_mode?.replace(/_/g, ' ') || 'N/A'}</div>
               </div>
               {order.cancellation_reason && (
                 <div className="col-span-2">
-                  <div className="text-slate-500">Cancellation Reason</div>
+                  <div className="text-muted-foreground">Cancellation Reason</div>
                   <div className="font-medium text-red-600 bg-red-50 p-2 rounded mt-1 border border-red-100">
                     {order.cancellation_reason}
                   </div>
@@ -172,23 +172,23 @@ export function OrderDetailsDrawer({ orderId, isOpen, onClose }: OrderDetailsDra
 
           {/* Section 2: Shop Information */}
           {!isPurchaseOrder && (
-            <section className="border rounded-md bg-white p-4 shadow-sm">
-              <h3 className="text-sm font-semibold text-slate-900 mb-3 border-b pb-2">Shop Information</h3>
+            <section className="border rounded-md bg-card p-4 shadow-sm">
+              <h3 className="text-sm font-semibold text-foreground mb-3 border-b pb-2">Shop Information</h3>
               <div className="grid grid-cols-2 gap-y-4 gap-x-6 text-sm">
                 <div>
-                  <div className="text-slate-500">Shop Name</div>
+                  <div className="text-muted-foreground">Shop Name</div>
                   <div className="font-medium">{order.shop?.name || 'N/A'}</div>
                 </div>
                 <div>
-                  <div className="text-slate-500">Owner Name</div>
+                  <div className="text-muted-foreground">Owner Name</div>
                   <div className="font-medium">{order.shop?.owner_name || 'N/A'}</div>
                 </div>
                 <div>
-                  <div className="text-slate-500">Phone</div>
+                  <div className="text-muted-foreground">Phone</div>
                   <div className="font-medium">{order.shop?.phone || 'N/A'}</div>
                 </div>
                 <div>
-                  <div className="text-slate-500">Address</div>
+                  <div className="text-muted-foreground">Address</div>
                   <div className="font-medium">
                     {[
                       order.shop?.address, 
@@ -202,34 +202,34 @@ export function OrderDetailsDrawer({ orderId, isOpen, onClose }: OrderDetailsDra
           )}
 
           {/* Section 3: Sales Team */}
-          <section className="border rounded-md bg-white p-4 shadow-sm">
-            <h3 className="text-sm font-semibold text-slate-900 mb-3 border-b pb-2">Sales Team</h3>
+          <section className="border rounded-md bg-card p-4 shadow-sm">
+            <h3 className="text-sm font-semibold text-foreground mb-3 border-b pb-2">Sales Team</h3>
             <div className="grid grid-cols-2 gap-y-4 gap-x-6 text-sm">
               {!isPurchaseOrder && (
                 <div>
-                  <div className="text-slate-500">Salesman Name</div>
+                  <div className="text-muted-foreground">Salesman Name</div>
                   <div className="font-medium">{order.salesman?.full_name || 'N/A'}</div>
                 </div>
               )}
               <div>
-                <div className="text-slate-500">Distributor Name</div>
+                <div className="text-muted-foreground">Distributor Name</div>
                 <div className="font-medium">{order.distributor?.business_name || 'N/A'}</div>
               </div>
             </div>
           </section>
 
           {/* Section 2: Order Items */}
-          <section className="border rounded-md bg-white p-4 shadow-sm">
-            <h3 className="text-sm font-semibold text-slate-900 mb-3 border-b pb-2">Order Items</h3>
+          <section className="border rounded-md bg-card p-4 shadow-sm">
+            <h3 className="text-sm font-semibold text-foreground mb-3 border-b pb-2">Order Items</h3>
             {!order.items || order.items.length === 0 ? (
-              <div className="text-slate-500 text-sm italic py-4 text-center border rounded-md bg-slate-50">
+              <div className="text-muted-foreground text-sm italic py-4 text-center border rounded-md bg-muted/50">
                 No order items found
               </div>
             ) : (
               <div className="border rounded-md overflow-hidden">
                 <Table>
                   <TableHeader>
-                    <TableRow className="bg-slate-50">
+                    <TableRow className="bg-muted/50">
                       <TableHead className="w-16">Image</TableHead>
                       <TableHead>Product</TableHead>
                       <TableHead>SKU</TableHead>
@@ -256,7 +256,7 @@ export function OrderDetailsDrawer({ orderId, isOpen, onClose }: OrderDetailsDra
                         return (
                           <TableRow key={item.id}>
                             <TableCell>
-                              <div className="relative h-10 w-10 overflow-hidden rounded-md border bg-slate-100 flex items-center justify-center">
+                              <div className="relative h-10 w-10 overflow-hidden rounded-md border bg-muted flex items-center justify-center">
                                 {imageUrl ? (
                                   <Image
                                     src={getImageUrl(imageUrl)}
@@ -265,12 +265,12 @@ export function OrderDetailsDrawer({ orderId, isOpen, onClose }: OrderDetailsDra
                                     className="object-cover"
                                   />
                                 ) : (
-                                  <Package className="h-5 w-5 text-slate-400" />
+                                  <Package className="h-5 w-5 text-muted-foreground" />
                                 )}
                               </div>
                             </TableCell>
                             <TableCell className="font-medium">{item.product_name_snapshot}</TableCell>
-                          <TableCell className="text-slate-500">{item.sku_snapshot}</TableCell>
+                          <TableCell className="text-muted-foreground">{item.sku_snapshot}</TableCell>
                           <TableCell className="text-right">{Number(item.quantity || 0)}</TableCell>
                           <TableCell className="text-right">₹{Number(item.mrp || 0).toFixed(2)}</TableCell>
                           {hasItemDiscounts && <TableCell className="text-right">₹{Number((item.gross_line_amount || 0) - (item.net_line_amount || 0) + (item.gst_amount || 0)).toFixed(2)}</TableCell>}
@@ -286,10 +286,10 @@ export function OrderDetailsDrawer({ orderId, isOpen, onClose }: OrderDetailsDra
           </section>
 
           {/* Section 3: Financial Summary */}
-          <section className="border rounded-md bg-slate-50 p-4">
-            <h3 className="text-sm font-semibold text-slate-900 mb-4 border-b border-slate-200 pb-2">Financial Summary</h3>
+          <section className="border rounded-md bg-muted/50 p-4">
+            <h3 className="text-sm font-semibold text-foreground mb-4 border-b border-border pb-2">Financial Summary</h3>
             <div className="space-y-2 text-sm">
-              <div className="flex justify-between items-center text-slate-600">
+              <div className="flex justify-between items-center text-muted-foreground">
                 <span>Gross Amount</span>
                 <span>₹{Number(order.gross_order_amount || 0).toFixed(2)}</span>
               </div>
@@ -297,12 +297,12 @@ export function OrderDetailsDrawer({ orderId, isOpen, onClose }: OrderDetailsDra
                 <>
                   {stdDisc > 0 && (
                     <>
-                      <div className="flex justify-between items-center text-slate-600">
+                      <div className="flex justify-between items-center text-muted-foreground">
                         <span>Standard Discount ({Number(order.standard_discount_percent || 0)}%)</span>
                         <span className="text-red-500">- ₹{stdDisc.toFixed(2)}</span>
                       </div>
                       {sDisc > 0 && (
-                        <div className="flex justify-between items-center text-slate-600 font-medium border-t border-slate-200 mt-1 pt-1">
+                        <div className="flex justify-between items-center text-muted-foreground font-medium border-t border-border mt-1 pt-1">
                           <span>Total after Standard Discount</span>
                           <span>₹{balAfterStdDisc.toFixed(2)}</span>
                         </div>
@@ -310,7 +310,7 @@ export function OrderDetailsDrawer({ orderId, isOpen, onClose }: OrderDetailsDra
                     </>
                   )}
                   {sDisc > 0 && (
-                    <div className="flex justify-between items-center text-slate-600">
+                    <div className="flex justify-between items-center text-muted-foreground">
                       <span>Special Discount ({Number(order.special_discount_percent || 0)}%)</span>
                       <span className="text-red-500">- ₹{sDisc.toFixed(2)}</span>
                     </div>
@@ -320,11 +320,11 @@ export function OrderDetailsDrawer({ orderId, isOpen, onClose }: OrderDetailsDra
                 <>
                   {dDisc > 0 && (
                     <>
-                      <div className="flex justify-between items-center text-slate-600">
+                      <div className="flex justify-between items-center text-muted-foreground">
                         <span>Distributor Discount ({Number(order.distributor_discount_percent || 0)}%)</span>
                         <span className="text-red-500">- ₹{dDisc.toFixed(2)}</span>
                       </div>
-                      <div className="flex justify-between items-center text-slate-600 font-medium border-t border-slate-200 mt-1 pt-1">
+                      <div className="flex justify-between items-center text-muted-foreground font-medium border-t border-border mt-1 pt-1">
                         <span>Total after Distributor Discount</span>
                         <span>₹{balAfterDDisc.toFixed(2)}</span>
                       </div>
@@ -332,11 +332,11 @@ export function OrderDetailsDrawer({ orderId, isOpen, onClose }: OrderDetailsDra
                   )}
                   {dMargin > 0 && (
                     <>
-                      <div className="flex justify-between items-center text-slate-600">
+                      <div className="flex justify-between items-center text-muted-foreground">
                         <span>Distributor Margin ({Number(order.distributor_margin_percent || 0)}%)</span>
                         <span className="text-red-500">- ₹{dMargin.toFixed(2)}</span>
                       </div>
-                      <div className="flex justify-between items-center text-slate-600 font-medium border-t border-slate-200 mt-1 pt-1">
+                      <div className="flex justify-between items-center text-muted-foreground font-medium border-t border-border mt-1 pt-1">
                         <span>Total after Distributor Margin</span>
                         <span>₹{balAfterDMargin.toFixed(2)}</span>
                       </div>
@@ -344,11 +344,11 @@ export function OrderDetailsDrawer({ orderId, isOpen, onClose }: OrderDetailsDra
                   )}
                   {fDisc > 0 && (
                     <>
-                      <div className="flex justify-between items-center text-slate-600">
+                      <div className="flex justify-between items-center text-muted-foreground">
                         <span>Freight Discount ({Number(order.freight_discount_percent || 0)}%)</span>
                         <span className="text-red-500">- ₹{fDisc.toFixed(2)}</span>
                       </div>
-                      <div className="flex justify-between items-center text-slate-600 font-medium border-t border-slate-200 mt-1 pt-1">
+                      <div className="flex justify-between items-center text-muted-foreground font-medium border-t border-border mt-1 pt-1">
                         <span>Total after Freight Discount</span>
                         <span>₹{balAfterFDisc.toFixed(2)}</span>
                       </div>
@@ -356,18 +356,18 @@ export function OrderDetailsDrawer({ orderId, isOpen, onClose }: OrderDetailsDra
                   )}
                   {sDisc > 0 && (
                     <>
-                      <div className="flex justify-between items-center text-slate-600">
+                      <div className="flex justify-between items-center text-muted-foreground">
                         <span>Special Discount ({Number(order.special_discount_percent || 0)}%)</span>
                         <span className="text-red-500">- ₹{sDisc.toFixed(2)}</span>
                       </div>
-                      <div className="flex justify-between items-center text-slate-600 font-medium border-t border-slate-200 mt-1 pt-1">
+                      <div className="flex justify-between items-center text-muted-foreground font-medium border-t border-border mt-1 pt-1">
                         <span>Total after Special Discount</span>
                         <span>₹{balAfterSDisc.toFixed(2)}</span>
                       </div>
                     </>
                   )}
                   {cDisc > 0 && (
-                    <div className="flex justify-between items-center text-slate-600">
+                    <div className="flex justify-between items-center text-muted-foreground">
                       <span>Cash Discount ({Number(order.cash_discount_percent || 0)}%)</span>
                       <span className="text-red-500">- ₹{cDisc.toFixed(2)}</span>
                     </div>
@@ -375,12 +375,12 @@ export function OrderDetailsDrawer({ orderId, isOpen, onClose }: OrderDetailsDra
                 </>
               )}
               {Number(order.total_gst_amount || 0) > 0 && (
-                <div className="flex justify-between items-center text-slate-600">
+                <div className="flex justify-between items-center text-muted-foreground">
                   <span>Total GST</span>
                   <span className="text-emerald-600">+ ₹{Number(order.total_gst_amount || 0).toFixed(2)}</span>
                 </div>
               )}
-              <div className="flex justify-between items-center font-bold text-slate-900 pt-2 border-t border-slate-200 mt-2">
+              <div className="flex justify-between items-center font-bold text-foreground pt-2 border-t border-border mt-2">
                 <span>Final Amount</span>
                 <span className="text-base">₹{Number(order.final_order_amount || 0).toFixed(2)}</span>
               </div>

@@ -256,10 +256,10 @@ export function EditSalesmanDrawer({ salesmanId, isOpen, onClose }: EditSalesman
 
           <div className="space-y-4 pt-4 border-t">
             <h3 className="font-medium text-sm text-muted-foreground uppercase tracking-wider">Account Status</h3>
-            <div className="flex items-center justify-between p-4 border rounded-lg bg-slate-50">
+            <div className="flex items-center justify-between p-4 border rounded-lg bg-muted/50">
               <div className="space-y-0.5">
                 <Label className="text-base font-medium">Active Account</Label>
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-muted-foreground">
                   {isActive 
                     ? 'Salesman can log in and take orders.' 
                     : 'Salesman cannot log in. Their data remains in the system.'}

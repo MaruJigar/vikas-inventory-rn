@@ -17,7 +17,7 @@ export function ApprovalsTable({ approvals, isLoading, onRowClick }: ApprovalsTa
       case 'APPROVED': return 'bg-green-100 text-green-800 hover:bg-green-100';
       case 'REJECTED': return 'bg-red-100 text-red-800 hover:bg-red-100';
       case 'PENDING_APPROVAL': return 'bg-amber-100 text-amber-800 hover:bg-amber-100';
-      default: return 'bg-gray-100 text-gray-800 hover:bg-gray-100';
+      default: return 'bg-muted text-foreground hover:bg-muted';
     }
   };
 
@@ -54,7 +54,7 @@ export function ApprovalsTable({ approvals, isLoading, onRowClick }: ApprovalsTa
 
   if (approvals.length === 0) {
     return (
-      <div className="border rounded-md p-8 text-center text-gray-500">
+      <div className="border rounded-md p-8 text-center text-muted-foreground">
         No approvals found matching your criteria.
       </div>
     );
@@ -77,7 +77,7 @@ export function ApprovalsTable({ approvals, isLoading, onRowClick }: ApprovalsTa
           {approvals.map((approval) => (
             <TableRow 
               key={approval.id} 
-              className="cursor-pointer hover:bg-gray-50"
+              className="cursor-pointer hover:bg-muted/50"
               onClick={() => onRowClick(approval)}
             >
               <TableCell className="font-medium">{approval.id.substring(0, 8)}...</TableCell>

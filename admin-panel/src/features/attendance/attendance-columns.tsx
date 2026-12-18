@@ -20,7 +20,7 @@ const formatTimeOnly = (dateString: string | null | undefined) => {
 
 const renderLocationLink = (location: any) => {
   if (!location || !location.coordinates || location.coordinates.length < 2) {
-    return <span className="text-slate-400">No Location</span>;
+    return <span className="text-muted-foreground">No Location</span>;
   }
   const [lng, lat] = location.coordinates;
   return (
@@ -43,7 +43,7 @@ export const getAttendanceColumns = ({ userRole }: AttendanceColumnsProps): Colu
       accessorKey: 'date',
       header: 'Date',
       cell: ({ row }) => (
-        <div className="font-medium text-slate-900 whitespace-nowrap">
+        <div className="font-medium text-foreground whitespace-nowrap">
           {formatDate(row.original.check_in_at)}
         </div>
       ),
@@ -52,7 +52,7 @@ export const getAttendanceColumns = ({ userRole }: AttendanceColumnsProps): Colu
       accessorKey: 'salesman',
       header: 'Salesman',
       cell: ({ row }) => (
-        <div className="text-slate-600">{row.original.salesman?.full_name || 'N/A'}</div>
+        <div className="text-muted-foreground">{row.original.salesman?.full_name || 'N/A'}</div>
       ),
     },
   ];
@@ -62,7 +62,7 @@ export const getAttendanceColumns = ({ userRole }: AttendanceColumnsProps): Colu
       accessorKey: 'distributor',
       header: 'Distributor',
       cell: ({ row }) => (
-        <div className="text-slate-600">{row.original.distributor?.business_name || 'N/A'}</div>
+        <div className="text-muted-foreground">{row.original.distributor?.business_name || 'N/A'}</div>
       ),
     });
   }
@@ -73,7 +73,7 @@ export const getAttendanceColumns = ({ userRole }: AttendanceColumnsProps): Colu
       header: 'Check In',
       cell: ({ row }) => (
         <div className="flex flex-col gap-1">
-          <span className="text-slate-800 font-medium">{formatTimeOnly(row.original.check_in_at)}</span>
+          <span className="text-foreground font-medium">{formatTimeOnly(row.original.check_in_at)}</span>
           {renderLocationLink(row.original.check_in_location)}
         </div>
       ),
@@ -83,7 +83,7 @@ export const getAttendanceColumns = ({ userRole }: AttendanceColumnsProps): Colu
       header: 'Check Out',
       cell: ({ row }) => (
         <div className="flex flex-col gap-1">
-          <span className="text-slate-800 font-medium">{formatTimeOnly(row.original.check_out_at)}</span>
+          <span className="text-foreground font-medium">{formatTimeOnly(row.original.check_out_at)}</span>
           {renderLocationLink(row.original.check_out_location)}
         </div>
       ),
@@ -98,7 +98,7 @@ export const getAttendanceColumns = ({ userRole }: AttendanceColumnsProps): Colu
             status === 'ACTIVE' ? 'bg-green-100 text-green-700' :
             status === 'COMPLETED' ? 'bg-blue-100 text-blue-700' :
             status === 'MISSED' ? 'bg-red-100 text-red-700' :
-            'bg-gray-100 text-gray-700'
+            'bg-muted text-foreground/90'
           }`}>
             {status}
           </span>

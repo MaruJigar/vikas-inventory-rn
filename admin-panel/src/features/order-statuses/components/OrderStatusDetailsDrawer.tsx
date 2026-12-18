@@ -30,7 +30,7 @@ export function OrderStatusDetailsDrawer({
         <div className="space-y-4 text-sm">
           <div className="grid grid-cols-3 border-b pb-3 gap-4">
             <span className="text-muted-foreground font-medium">Status Name</span>
-            <span className="col-span-2 font-semibold text-slate-900">{status.name}</span>
+            <span className="col-span-2 font-semibold text-foreground">{status.name}</span>
           </div>
 
           <div className="grid grid-cols-3 border-b pb-3 gap-4">
@@ -81,14 +81,14 @@ export function OrderStatusDetailsDrawer({
 
           <div className="grid grid-cols-3 border-b pb-3 gap-4">
             <span className="text-muted-foreground font-medium">Created Date</span>
-            <span className="col-span-2 text-slate-700">
+            <span className="col-span-2 text-foreground/90">
               {formatDate(status.created_at)}
             </span>
           </div>
 
           <div className="grid grid-cols-3 border-b pb-3 gap-4">
             <span className="text-muted-foreground font-medium">Updated Date</span>
-            <span className="col-span-2 text-slate-700">
+            <span className="col-span-2 text-foreground/90">
               {formatDate(status.updated_at)}
             </span>
           </div>

@@ -13,7 +13,7 @@ export function AnalyticsDistributorLeaderboard({ data, isLoading }: AnalyticsDi
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
         <CardTitle className="text-base font-semibold">Top Distributors</CardTitle>
-        <Building2 className="h-4 w-4 text-slate-400" />
+        <Building2 className="h-4 w-4 text-muted-foreground" />
       </CardHeader>
       <CardContent>
         {isLoading ? (
@@ -27,12 +27,12 @@ export function AnalyticsDistributorLeaderboard({ data, isLoading }: AnalyticsDi
             ))}
           </div>
         ) : !data || data.length === 0 ? (
-          <p className="text-sm text-slate-400 py-4 text-center">
+          <p className="text-sm text-muted-foreground py-4 text-center">
             No distributor data for selected period.
           </p>
         ) : (
           <div className="space-y-1">
-            <div className="grid grid-cols-12 gap-2 text-xs font-medium text-slate-400 pb-2 border-b">
+            <div className="grid grid-cols-12 gap-2 text-xs font-medium text-muted-foreground pb-2 border-b">
               <div className="col-span-1">#</div>
               <div className="col-span-5">Distributor</div>
               <div className="col-span-3 text-right">Orders</div>
@@ -47,21 +47,21 @@ export function AnalyticsDistributorLeaderboard({ data, isLoading }: AnalyticsDi
                   <span
                     className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold
                       ${index === 0 ? 'bg-yellow-100 text-yellow-800' :
-                        index === 1 ? 'bg-slate-100 text-slate-700' :
+                        index === 1 ? 'bg-muted text-foreground/90' :
                         index === 2 ? 'bg-orange-100 text-orange-700' :
-                        'bg-slate-50 text-slate-500'}`}
+                        'bg-muted/50 text-muted-foreground'}`}
                   >
                     {index + 1}
                   </span>
                 </div>
                 {/* Render distributor.business_name — never distributor_id */}
-                <div className="col-span-5 font-medium text-slate-800 truncate">
+                <div className="col-span-5 font-medium text-foreground truncate">
                   {item.name || 'N/A'}
                 </div>
-                <div className="col-span-3 text-right text-slate-600">
+                <div className="col-span-3 text-right text-muted-foreground">
                   {item.orderCount.toLocaleString()}
                 </div>
-                <div className="col-span-3 text-right font-medium text-slate-800">
+                <div className="col-span-3 text-right font-medium text-foreground">
                   ₹{item.revenue.toLocaleString()}
                 </div>
               </div>

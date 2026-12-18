@@ -101,7 +101,7 @@ export function CreateOrderStatusDrawer({ isOpen, onClose }: CreateOrderStatusDr
             </p>
           </div>
 
-          <div className="rounded-lg border p-4 space-y-4 bg-slate-50/50">
+          <div className="rounded-lg border p-4 space-y-4 bg-muted/40">
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
                 <Label htmlFor="isactive" className="cursor-pointer">Active Status</Label>

@@ -101,13 +101,13 @@ export function DailyActivityDrawer({ open, onOpenChange, salesmanId, date }: Pr
 
               {data.attendance?.check_out_at && (
                 <div className="relative">
-                  <div className="absolute -left-[31px] bg-white rounded-full p-1 border-2 border-slate-700">
+                  <div className="absolute -left-[31px] bg-card rounded-full p-1 border-2 border-slate-700">
                      <div className="w-2.5 h-2.5 bg-slate-700 rounded-full" />
                   </div>
-                  <div className="text-sm font-medium text-slate-900">{formatKolkataTime(data.attendance.check_out_at)}</div>
-                  <div className="text-sm font-bold text-slate-700 uppercase mt-0.5 tracking-tight">CHECK OUT</div>
+                  <div className="text-sm font-medium text-foreground">{formatKolkataTime(data.attendance.check_out_at)}</div>
+                  <div className="text-sm font-bold text-foreground/90 uppercase mt-0.5 tracking-tight">CHECK OUT</div>
                   {data.attendance.check_out_location && (
-                    <div className="flex items-center text-xs text-slate-500 mt-1">
+                    <div className="flex items-center text-xs text-muted-foreground mt-1">
                       <MapPin className="w-3 h-3 mr-1" />
                       {data.attendance.check_out_location.latitude.toFixed(4)}, {data.attendance.check_out_location.longitude.toFixed(4)}
                     </div>
@@ -117,7 +117,7 @@ export function DailyActivityDrawer({ open, onOpenChange, salesmanId, date }: Pr
 
               {data.attendance && !data.attendance.check_out_at && (
                  <div className="relative pt-2">
-                   <div className="absolute -left-[31px] bg-white rounded-full p-1 border-2 border-blue-400 border-dashed animate-pulse">
+                   <div className="absolute -left-[31px] bg-card rounded-full p-1 border-2 border-blue-400 border-dashed animate-pulse">
                       <div className="w-2.5 h-2.5 bg-blue-400 rounded-full" />
                    </div>
                    <div className="text-sm font-bold text-blue-500 tracking-tight">CURRENTLY ACTIVE</div>
@@ -125,7 +125,7 @@ export function DailyActivityDrawer({ open, onOpenChange, salesmanId, date }: Pr
               )}
               
               {!data.attendance && data.visits.length === 0 && (
-                <div className="text-sm text-slate-500 italic mt-4 -ml-6">No activity recorded on this day.</div>
+                <div className="text-sm text-muted-foreground italic mt-4 -ml-6">No activity recorded on this day.</div>
               )}
             </div>
           </div>

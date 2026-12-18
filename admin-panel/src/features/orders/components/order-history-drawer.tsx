@@ -80,7 +80,7 @@ function RevisionHistoryTab({ orderId }: { orderId: string }) {
 
   if (revisions.length === 0) {
     return (
-      <div className="text-center p-8 text-slate-500 italic border rounded-md bg-slate-50">
+      <div className="text-center p-8 text-muted-foreground italic border rounded-md bg-muted/50">
         No revisions found
       </div>
     );
@@ -90,35 +90,35 @@ function RevisionHistoryTab({ orderId }: { orderId: string }) {
     <div className="space-y-4">
       <div className="space-y-4">
         {revisions.map((rev: OrderRevisionDto) => (
-          <div key={rev.id} className="border rounded-md p-4 bg-white shadow-sm space-y-2">
+          <div key={rev.id} className="border rounded-md p-4 bg-card shadow-sm space-y-2">
             <div className="flex justify-between items-start">
               <div>
                 <span className="font-semibold text-sm">Revision #{rev.revision_number}</span>
-                <div className="text-xs text-slate-500 mt-1">
-                  Changed By: <span className="font-medium text-slate-700">{rev.changed_by_user?.full_name || 'System'}</span> ({rev.changed_by_role})
+                <div className="text-xs text-muted-foreground mt-1">
+                  Changed By: <span className="font-medium text-foreground/90">{rev.changed_by_user?.full_name || 'System'}</span> ({rev.changed_by_role})
                 </div>
               </div>
-              <div className="text-xs text-slate-400">
+              <div className="text-xs text-muted-foreground">
                 {formatDate(rev.created_at)}
               </div>
             </div>
             
             {rev.reason && (
-              <div className="text-sm bg-slate-50 p-2 rounded border">
-                <span className="font-medium text-slate-700 text-xs uppercase tracking-wider block mb-1">Reason</span>
+              <div className="text-sm bg-muted/50 p-2 rounded border">
+                <span className="font-medium text-foreground/90 text-xs uppercase tracking-wider block mb-1">Reason</span>
                 {rev.reason}
               </div>
             )}
 
             {rev.changed_fields && Object.keys(rev.changed_fields).length > 0 && (
               <div className="text-sm mt-2">
-                <span className="font-medium text-slate-700 text-xs uppercase tracking-wider block mb-1">Changes</span>
-                <ul className="list-disc pl-4 space-y-1 text-slate-600 text-xs">
+                <span className="font-medium text-foreground/90 text-xs uppercase tracking-wider block mb-1">Changes</span>
+                <ul className="list-disc pl-4 space-y-1 text-muted-foreground text-xs">
                   {Object.entries(rev.changed_fields).map(([field, new_val]) => {
                     const old_val = rev.old_data?.[field];
                     return (
                       <li key={field}>
-                        <span className="capitalize">{field.replace(/_/g, ' ')}</span> changed from <span className="font-mono bg-slate-100 px-1 rounded">{String(old_val)}</span> to <span className="font-mono bg-slate-100 px-1 rounded">{String(new_val)}</span>
+                        <span className="capitalize">{field.replace(/_/g, ' ')}</span> changed from <span className="font-mono bg-muted px-1 rounded">{String(old_val)}</span> to <span className="font-mono bg-muted px-1 rounded">{String(new_val)}</span>
                       </li>
                     );
                   })}
@@ -131,7 +131,7 @@ function RevisionHistoryTab({ orderId }: { orderId: string }) {
 
       {meta && meta.totalPages > 1 && (
         <div className="flex items-center justify-between pt-4 border-t">
-          <div className="text-xs text-slate-500">
+          <div className="text-xs text-muted-foreground">
             Page {meta.page} of {meta.totalPages}
           </div>
           <div className="flex gap-2">
@@ -196,7 +196,7 @@ function StatusTimelineTab({ orderId }: { orderId: string }) {
 
   if (history.length === 0) {
     return (
-      <div className="text-center p-8 text-slate-500 italic border rounded-md bg-slate-50">
+      <div className="text-center p-8 text-muted-foreground italic border rounded-md bg-muted/50">
         No status history found
       </div>
     );
@@ -204,24 +204,24 @@ function StatusTimelineTab({ orderId }: { orderId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="relative pl-6 space-y-6 border-l-2 border-slate-100 ml-3">
+      <div className="relative pl-6 space-y-6 border-l-2 border-border ml-3">
         {history.map((event: OrderStatusHistoryDto) => (
           <div key={event.id} className="relative">
             <div className="absolute -left-[31px] top-1 h-3 w-3 rounded-full bg-blue-500 border-2 border-white ring-4 ring-slate-50" />
-            <div className="bg-white border rounded-md p-4 shadow-sm space-y-1">
+            <div className="bg-card border rounded-md p-4 shadow-sm space-y-1">
               <div className="flex justify-between items-start">
-                <div className="font-semibold text-sm text-slate-900">
+                <div className="font-semibold text-sm text-foreground">
                   {event.new_status}
                 </div>
-                <div className="text-xs text-slate-400">
+                <div className="text-xs text-muted-foreground">
                   {formatDate(event.created_at)}
                 </div>
               </div>
-              <div className="text-xs text-slate-500">
-                Performed By: <span className="font-medium text-slate-700">{event.changed_by_user?.full_name || 'System'}</span>
+              <div className="text-xs text-muted-foreground">
+                Performed By: <span className="font-medium text-foreground/90">{event.changed_by_user?.full_name || 'System'}</span>
               </div>
               {event.reason && (
-                <div className="text-xs text-slate-600 mt-2 bg-slate-50 p-2 rounded">
+                <div className="text-xs text-muted-foreground mt-2 bg-muted/50 p-2 rounded">
                   {event.reason}
                 </div>
               )}
@@ -232,7 +232,7 @@ function StatusTimelineTab({ orderId }: { orderId: string }) {
 
       {meta && meta.totalPages > 1 && (
         <div className="flex items-center justify-between pt-4 mt-6 border-t">
-          <div className="text-xs text-slate-500">
+          <div className="text-xs text-muted-foreground">
             Page {meta.page} of {meta.totalPages}
           </div>
           <div className="flex gap-2">

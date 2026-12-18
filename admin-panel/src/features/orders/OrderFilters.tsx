@@ -40,7 +40,7 @@ export function OrderFilters({
     <div className="flex flex-wrap items-center gap-4">
       <div className="relative w-64 flex-shrink-0">
         <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-          <Search className="h-4 w-4 text-gray-400" />
+          <Search className="h-4 w-4 text-muted-foreground" />
         </div>
         <Input
           type="text"
@@ -52,7 +52,7 @@ export function OrderFilters({
       </div>
 
       <div className="flex items-center space-x-2">
-        <span className="text-sm text-slate-500">From:</span>
+        <span className="text-sm text-muted-foreground">From:</span>
         <Input 
           type="date" 
           className="h-9 w-auto" 
@@ -62,7 +62,7 @@ export function OrderFilters({
       </div>
 
       <div className="flex items-center space-x-2">
-        <span className="text-sm text-slate-500">To:</span>
+        <span className="text-sm text-muted-foreground">To:</span>
         <Input 
           type="date" 
           className="h-9 w-auto" 

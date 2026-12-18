@@ -86,26 +86,26 @@ export function ApprovalDetailsDrawer({ approvalId, isOpen, onClose }: ApprovalD
             <CardContent>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-sm font-medium text-gray-500">ID</p>
+                  <p className="text-sm font-medium text-muted-foreground">ID</p>
                   <p className="text-sm break-all">{data.request.id}</p>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-gray-500">Status</p>
+                  <p className="text-sm font-medium text-muted-foreground">Status</p>
                   <Badge className={getStatusColor(data.request.status)} variant="outline">
                     {data.request.status}
                   </Badge>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-gray-500">Request Type</p>
+                  <p className="text-sm font-medium text-muted-foreground">Request Type</p>
                   <p className="text-sm font-medium">{data.request.request_type}</p>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-gray-500">Submitted At</p>
+                  <p className="text-sm font-medium text-muted-foreground">Submitted At</p>
                   <p className="text-sm">{formatDate(data.request.created_at)}</p>
                 </div>
                 {data.requester && (
                   <div className="col-span-2">
-                    <p className="text-sm font-medium text-gray-500">Submitted By</p>
+                    <p className="text-sm font-medium text-muted-foreground">Submitted By</p>
                     <p className="text-sm">{data.requester.full_name} ({data.requester.email || data.requester.phone})</p>
                   </div>
                 )}
@@ -124,7 +124,7 @@ export function ApprovalDetailsDrawer({ approvalId, isOpen, onClose }: ApprovalD
                     if (key.includes('id') || key.includes('_at') || typeof value === 'object') return null;
                     return (
                       <div key={key}>
-                        <p className="text-sm font-medium text-gray-500 capitalize">{key.replace(/_/g, ' ')}</p>
+                        <p className="text-sm font-medium text-muted-foreground capitalize">{key.replace(/_/g, ' ')}</p>
                         <p className="text-sm">{String(value) || '-'}</p>
                       </div>
                     );
@@ -169,7 +169,7 @@ export function ApprovalDetailsDrawer({ approvalId, isOpen, onClose }: ApprovalD
           )}
 
           {data.request.status === 'PENDING_APPROVAL' && (userRole === 'SUPER_ADMIN' || userRole === 'MANUFACTURER_ADMIN' || userRole === 'DISTRIBUTOR_ADMIN') && (
-            <div className="fixed bottom-0 left-0 right-0 p-4 bg-white border-t flex justify-end gap-3 z-10 shadow-lg" style={{ left: 'auto', width: '100%', maxWidth: '32rem' }}>
+            <div className="fixed bottom-0 left-0 right-0 p-4 bg-card border-t flex justify-end gap-3 z-10 shadow-lg" style={{ left: 'auto', width: '100%', maxWidth: '32rem' }}>
               {isRejecting ? (
                 <div className="flex flex-col w-full gap-3">
                   <Textarea 

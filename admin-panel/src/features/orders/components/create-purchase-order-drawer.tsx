@@ -154,7 +154,7 @@ export function CreatePurchaseOrderDrawer({ isOpen, onClose, initialItems = [] }
 
           <section>
             <div className="flex justify-between items-center border-b pb-4 mb-4">
-              <h3 className="text-sm font-semibold text-slate-900">Order Items</h3>
+              <h3 className="text-sm font-semibold text-foreground">Order Items</h3>
               <div className="flex items-center gap-2">
                 <ProductSearchSelector 
                   selectedIds={watchedProducts.map(wp => wp.productId)}
@@ -211,7 +211,7 @@ export function CreatePurchaseOrderDrawer({ isOpen, onClose, initialItems = [] }
                       <TableRow key={field.id}>
                         <TableCell>
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded border bg-slate-50 flex-shrink-0 flex items-center justify-center overflow-hidden">
+                            <div className="w-10 h-10 rounded border bg-muted/50 flex-shrink-0 flex items-center justify-center overflow-hidden">
                               {watchedItem.product_image_url ? (
                                 <img src={getImageUrl(watchedItem.product_image_url)} alt={watchedItem.product_name_snapshot} className="w-full h-full object-cover" />
                               ) : (
@@ -225,7 +225,7 @@ export function CreatePurchaseOrderDrawer({ isOpen, onClose, initialItems = [] }
                           </div>
                         </TableCell>
                         <TableCell>
-                          <span className={previewItem && displayYourPrice < itemMrp ? "line-through text-slate-400" : ""}>₹{itemMrp.toFixed(2)}</span>
+                          <span className={previewItem && displayYourPrice < itemMrp ? "line-through text-muted-foreground" : ""}>₹{itemMrp.toFixed(2)}</span>
                         </TableCell>
                         <TableCell>
                           ₹{displayYourPrice.toFixed(2)}
@@ -287,10 +287,10 @@ export function CreatePurchaseOrderDrawer({ isOpen, onClose, initialItems = [] }
                   {fields.length === 0 && (
                     <TableRow>
                       <TableCell colSpan={5} className="h-48">
-                        <div className="flex flex-col items-center justify-center text-slate-500 gap-4">
+                        <div className="flex flex-col items-center justify-center text-muted-foreground gap-4">
                           <Package className="h-12 w-12 text-slate-300" />
                           <div className="text-center">
-                            <p className="font-medium text-slate-700">No products added</p>
+                            <p className="font-medium text-foreground/90">No products added</p>
                             <p className="text-sm">Search and select products to add them to this order.</p>
                           </div>
                         </div>
@@ -302,7 +302,7 @@ export function CreatePurchaseOrderDrawer({ isOpen, onClose, initialItems = [] }
             </div>
           </section>
 
-          <section className="grid grid-cols-1 md:grid-cols-2 gap-4 border rounded-md p-4 bg-white">
+          <section className="grid grid-cols-1 md:grid-cols-2 gap-4 border rounded-md p-4 bg-card">
             <div>
               <Label>Transport Mode</Label>
               <Select
@@ -315,7 +315,7 @@ export function CreatePurchaseOrderDrawer({ isOpen, onClose, initialItems = [] }
                   }
                 }}
               >
-                <SelectTrigger className="w-full bg-white mt-1">
+                <SelectTrigger className="w-full bg-card mt-1">
                   <SelectValue placeholder="Select Transport Mode" />
                 </SelectTrigger>
                 <SelectContent>
@@ -338,27 +338,27 @@ export function CreatePurchaseOrderDrawer({ isOpen, onClose, initialItems = [] }
           </section>
 
           {/* Financial Summary (Real-time Recalculated) */}
-          <section className="border rounded-md bg-slate-50 p-4">
-            <h3 className="text-sm font-semibold text-slate-900 mb-4 border-b border-slate-200 pb-2">Financial Totals</h3>
+          <section className="border rounded-md bg-muted/50 p-4">
+            <h3 className="text-sm font-semibold text-foreground mb-4 border-b border-border pb-2">Financial Totals</h3>
             
             {isPreviewing && (
               <div className="text-xs text-blue-600 mb-2 animate-pulse">Recalculating pricing...</div>
             )}
             
             <div className="space-y-2 text-sm">
-              <div className="flex justify-between items-center text-slate-600">
+              <div className="flex justify-between items-center text-muted-foreground">
                 <span>Subtotal (MRP)</span>
                 <span>₹{Number(grossAmount).toFixed(2)}</span>
               </div>
               
               {distributorDiscountAmount > 0 && (
-                <div className="flex justify-between items-center text-slate-600">
+                <div className="flex justify-between items-center text-muted-foreground">
                   <span>Distributor Discount</span>
                   <span className="text-red-600">- ₹{Number(distributorDiscountAmount).toFixed(2)}</span>
                 </div>
               )}
               
-              <div className="flex justify-between items-center font-bold text-slate-900 pt-2 border-t border-slate-200 mt-2">
+              <div className="flex justify-between items-center font-bold text-foreground pt-2 border-t border-border mt-2">
                 <span>Final Amount</span>
                 <span className="text-base">₹{Number(finalAmount).toFixed(2)}</span>
               </div>

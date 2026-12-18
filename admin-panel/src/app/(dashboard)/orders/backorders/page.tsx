@@ -15,6 +15,7 @@ import { ResolveBackorderDialog } from '@/features/orders/components/resolve-bac
 import { BackorderDto } from '@/types/api/order.types';
 import { ReportExportButton } from '@/components/reporting/ReportExportButton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { DonutSummaryCard, HorizontalBarChartCard } from '@/components/charts/SimpleCharts';
 
 function BackordersPageContent() {
   const user = useAuthStore((state) => state.user);
@@ -88,6 +89,47 @@ function BackordersPageContent() {
             label="Export Backorders CSV"
           />
         </div>
+
+        {(data?.data?.length || 0) > 0 && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+            <div className="lg:col-span-2">
+              <HorizontalBarChartCard
+                title="Pending Backorder Units by Product"
+                subtitle="Current page"
+                isLoading={isLoading}
+                items={[...(data?.data || [])]
+                  .map((b) => ({
+                    label: b.product?.name || b.product?.sku || 'Unknown Product',
+                    value: Math.max(0, Number(b.quantity) - Number(b.resolved_quantity)),
+                  }))
+                  .sort((a, b) => b.value - a.value)}
+              />
+            </div>
+            <DonutSummaryCard
+              title="Backorder Fulfillment Mix"
+              centerLabel="Requested"
+              centerValue={(data?.data || [])
+                .reduce((s, b) => s + Number(b.quantity || 0), 0)
+                .toLocaleString('en-IN')}
+              isLoading={isLoading}
+              segments={[
+                {
+                  label: 'Resolved',
+                  value: (data?.data || []).reduce((s, b) => s + Number(b.resolved_quantity || 0), 0),
+                  color: '#10B981',
+                },
+                {
+                  label: 'Pending',
+                  value: (data?.data || []).reduce(
+                    (s, b) => s + Math.max(0, Number(b.quantity || 0) - Number(b.resolved_quantity || 0)),
+                    0,
+                  ),
+                  color: '#F59E0B',
+                },
+              ]}
+            />
+          </div>
+        )}
 
         <DataTable
           columns={columns}

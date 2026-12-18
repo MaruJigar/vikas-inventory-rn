@@ -126,18 +126,18 @@ export function CataloguePreviewDialog({
           </div>
         </DialogHeader>
 
-        <div className="flex-1 w-full relative bg-slate-100 rounded-md overflow-hidden mt-4">
+        <div className="flex-1 w-full relative bg-muted rounded-md overflow-hidden mt-4">
           {isLoading && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-50">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-muted/50">
               <Loader2 className="w-8 h-8 animate-spin text-primary" />
-              <p className="text-sm text-slate-500">Loading catalogue PDF...</p>
+              <p className="text-sm text-muted-foreground">Loading catalogue PDF...</p>
             </div>
           )}
 
           {error && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center bg-slate-50">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center bg-muted/50">
               <AlertCircle className="w-10 h-10 text-red-500" />
-              <p className="text-sm font-medium text-slate-800">{error}</p>
+              <p className="text-sm font-medium text-foreground">{error}</p>
               <Button variant="outline" size="sm" onClick={() => onClose()}>
                 Close
               </Button>
@@ -155,8 +155,8 @@ export function CataloguePreviewDialog({
                 className="w-full h-full border-none rounded-md"
                 title="PDF Preview"
               >
-                <div className="flex flex-col items-center justify-center h-full gap-3 p-6 text-center bg-slate-50">
-                  <p className="text-sm text-slate-600">
+                <div className="flex flex-col items-center justify-center h-full gap-3 p-6 text-center bg-muted/50">
+                  <p className="text-sm text-muted-foreground">
                     Inline PDF preview is not supported directly in this browser frame.
                   </p>
                   <div className="flex gap-2">

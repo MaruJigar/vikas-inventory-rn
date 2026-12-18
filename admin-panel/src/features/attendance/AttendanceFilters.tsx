@@ -17,10 +17,10 @@ export function AttendanceFilters({
   onFilterChange,
 }: AttendanceFiltersProps) {
   return (
-    <div className="flex flex-col sm:flex-row gap-4 items-end bg-white p-4 rounded-md border shadow-sm">
+    <div className="flex flex-col sm:flex-row gap-4 items-end bg-card p-4 rounded-md border shadow-sm">
       {/* Search by Salesman */}
       <div className="flex-1 w-full sm:w-auto">
-        <Label className="text-xs text-slate-500 mb-1.5 block">Search Salesman</Label>
+        <Label className="text-xs text-muted-foreground mb-1.5 block">Search Salesman</Label>
         <Input
           placeholder="Enter salesman name..."
           value={searchQuery}
@@ -31,7 +31,7 @@ export function AttendanceFilters({
 
       {/* Start Date */}
       <div className="w-full sm:w-[200px]">
-        <Label className="text-xs text-slate-500 mb-1.5 block">Start Date</Label>
+        <Label className="text-xs text-muted-foreground mb-1.5 block">Start Date</Label>
         <Input
           type="date"
           value={startDate || ''}
@@ -42,7 +42,7 @@ export function AttendanceFilters({
 
       {/* End Date */}
       <div className="w-full sm:w-[200px]">
-        <Label className="text-xs text-slate-500 mb-1.5 block">End Date</Label>
+        <Label className="text-xs text-muted-foreground mb-1.5 block">End Date</Label>
         <Input
           type="date"
           value={endDate || ''}

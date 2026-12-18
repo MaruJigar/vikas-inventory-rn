@@ -8,7 +8,7 @@ export function OrderStatusBadge({ status }: OrderStatusBadgeProps) {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'DRAFT':
-        return 'bg-slate-100 text-slate-800 border-slate-200';
+        return 'bg-muted text-foreground border-border';
       case 'PENDING':
         return 'bg-amber-100 text-amber-800 border-amber-200';
       case 'ORDERED':
@@ -20,7 +20,7 @@ export function OrderStatusBadge({ status }: OrderStatusBadgeProps) {
       case 'CANCELLED':
         return 'bg-red-100 text-red-800 border-red-200';
       default:
-        return 'bg-slate-100 text-slate-800 border-slate-200';
+        return 'bg-muted text-foreground border-border';
     }
   };
 

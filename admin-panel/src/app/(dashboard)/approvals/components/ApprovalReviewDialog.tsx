@@ -66,23 +66,23 @@ export function ApprovalReviewDialog({ approval, open, onOpenChange }: ApprovalR
         
         <div className="space-y-4 py-4">
           <div className="grid grid-cols-3 gap-4 border-b pb-4">
-            <div className="font-medium text-sm text-gray-500">Request ID</div>
+            <div className="font-medium text-sm text-muted-foreground">Request ID</div>
             <div className="col-span-2 text-sm">{approval.id}</div>
           </div>
           <div className="grid grid-cols-3 gap-4 border-b pb-4">
-            <div className="font-medium text-sm text-gray-500">Type</div>
+            <div className="font-medium text-sm text-muted-foreground">Type</div>
             <div className="col-span-2 text-sm">{approval.request_type}</div>
           </div>
           <div className="grid grid-cols-3 gap-4 border-b pb-4">
-            <div className="font-medium text-sm text-gray-500">Requester</div>
+            <div className="font-medium text-sm text-muted-foreground">Requester</div>
             <div className="col-span-2 text-sm">{approval.requester_user_id || 'Unknown'}</div>
           </div>
           <div className="grid grid-cols-3 gap-4 border-b pb-4">
-            <div className="font-medium text-sm text-gray-500">Date</div>
+            <div className="font-medium text-sm text-muted-foreground">Date</div>
             <div className="col-span-2 text-sm">{formatDate(approval.created_at)}</div>
           </div>
           <div className="grid grid-cols-3 gap-4">
-            <div className="font-medium text-sm text-gray-500">Status</div>
+            <div className="font-medium text-sm text-muted-foreground">Status</div>
             <div className="col-span-2">
               <Badge className={getStatusColor(approval.status)} variant="outline">
                 {approval.status}
