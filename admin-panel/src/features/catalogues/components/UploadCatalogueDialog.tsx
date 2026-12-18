@@ -123,9 +123,9 @@ export function UploadCatalogueDialog({
         </DialogHeader>
 
         {isReplace && existingFilename && (
-          <div className="bg-slate-50 border rounded-md p-3 text-xs text-slate-600 flex items-center justify-between">
-            <span className="font-medium text-slate-700">Current file:</span>
-            <span className="truncate max-w-[220px] text-slate-500">{existingFilename}</span>
+          <div className="bg-muted/50 border rounded-md p-3 text-xs text-muted-foreground flex items-center justify-between">
+            <span className="font-medium text-foreground/90">Current file:</span>
+            <span className="truncate max-w-[220px] text-muted-foreground">{existingFilename}</span>
           </div>
         )}
 
@@ -143,29 +143,29 @@ export function UploadCatalogueDialog({
               onClick={() => fileInputRef.current?.click()}
               onDrop={handleDrop}
               onDragOver={handleDragOver}
-              className="border-2 border-dashed border-slate-300 hover:border-slate-400 rounded-lg p-6 flex flex-col items-center justify-center text-center cursor-pointer transition-colors bg-slate-50/50 hover:bg-slate-50"
+              className="border-2 border-dashed border-border hover:border-slate-400 rounded-lg p-6 flex flex-col items-center justify-center text-center cursor-pointer transition-colors bg-muted/40 hover:bg-muted/50"
             >
               <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-3">
                 <Upload className="w-6 h-6" />
               </div>
-              <p className="text-sm font-medium text-slate-700">
+              <p className="text-sm font-medium text-foreground/90">
                 Click to browse or drag and drop
               </p>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 PDF documents only (Max {MAX_SIZE_MB}MB)
               </p>
             </div>
           ) : (
-            <div className="border rounded-lg p-4 bg-slate-50 flex items-center justify-between">
+            <div className="border rounded-lg p-4 bg-muted/50 flex items-center justify-between">
               <div className="flex items-center gap-3 overflow-hidden">
                 <div className="w-10 h-10 rounded-md bg-red-100 text-red-600 flex items-center justify-center flex-shrink-0">
                   <FileText className="w-5 h-5" />
                 </div>
                 <div className="overflow-hidden">
-                  <p className="text-sm font-medium text-slate-900 truncate">
+                  <p className="text-sm font-medium text-foreground truncate">
                     {selectedFile.name}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-muted-foreground">
                     {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
                   </p>
                 </div>
@@ -178,7 +178,7 @@ export function UploadCatalogueDialog({
                   if (fileInputRef.current) fileInputRef.current.value = '';
                 }}
                 disabled={uploadMutation.isPending}
-                className="h-8 w-8 p-0 text-slate-500 hover:text-slate-700"
+                className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground/90"
               >
                 <X className="w-4 h-4" />
               </Button>

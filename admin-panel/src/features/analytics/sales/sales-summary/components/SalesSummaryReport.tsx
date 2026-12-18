@@ -8,6 +8,7 @@ import { SalesReportItem } from '../types';
 import { ReportExportButton } from '@/components/reporting/ReportExportButton';
 import { IndianRupee, ShoppingCart, Percent, TrendingUp, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { HorizontalBarChartCard } from '@/components/charts/SimpleCharts';
 
 export function SalesSummaryReport() {
   const [period, setPeriod] = useState<ReportingPeriod>('monthly');
@@ -126,6 +127,20 @@ export function SalesSummaryReport() {
           <div className="text-xs text-muted-foreground mt-1">Total tax component</div>
         </div>
       </div>
+
+      <HorizontalBarChartCard
+        title="Top Products by Net Revenue"
+        subtitle={items.length > 0 ? `Top ${Math.min(6, items.length)} of ${items.length}` : undefined}
+        isLoading={isLoading}
+        emptyText="No product sales data for this period."
+        items={[...items]
+          .sort((a, b) => Number(b.totalRevenue || 0) - Number(a.totalRevenue || 0))
+          .map((item) => ({
+            label: item.productName || item.sku || 'Unknown Product',
+            value: Number(item.totalRevenue || 0),
+            formattedValue: `₹${Number(item.totalRevenue || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`,
+          }))}
+      />
 
       <SalesSummaryTable
         data={items}

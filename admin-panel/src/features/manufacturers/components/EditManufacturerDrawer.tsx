@@ -128,7 +128,7 @@ export function EditManufacturerDrawer({ manufacturerId, isOpen, onClose }: Edit
         </div>
       ) : (
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 mt-6 pb-20">
-          <div className="flex items-center justify-between border p-4 rounded-lg bg-slate-50">
+          <div className="flex items-center justify-between border p-4 rounded-lg bg-muted/50">
             <div className="space-y-0.5">
               <Label className="text-base">Status</Label>
               <p className="text-sm text-muted-foreground">
@@ -221,7 +221,7 @@ export function EditManufacturerDrawer({ manufacturerId, isOpen, onClose }: Edit
             </div>
           </div>
 
-          <div className="absolute bottom-0 left-0 right-0 bg-white border-t p-4 flex justify-end gap-2">
+          <div className="absolute bottom-0 left-0 right-0 bg-card border-t p-4 flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={handleClose} disabled={isPending}>
               Cancel
             </Button>

@@ -2,6 +2,7 @@
 
 import { AppLayout } from "@/components/layout/AppLayout";
 import { useDashboardQuery } from "@/hooks/useDashboardQuery";
+import { useOrdersAnalyticsQuery } from "@/hooks/orders/useOrdersAnalyticsQuery";
 import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import { DashboardMetrics } from "@/components/dashboard/DashboardMetrics";
 import { AlertCircle } from "lucide-react";
@@ -9,12 +10,13 @@ import { RoleGuard } from "@/components/auth/RoleGuard";
 
 export default function DashboardPage() {
   const { data, isLoading, isError, error } = useDashboardQuery();
+  const { data: ordersAnalyticsRes, isLoading: isOrdersLoading } = useOrdersAnalyticsQuery({});
 
   return (
     <RoleGuard requiredPermission="dashboard:view">
       <AppLayout>
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 min-h-[44px]">
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 min-h-[34px]">
             <div className="flex items-baseline gap-2.5">
               <h1 className="text-lg font-semibold tracking-tight">Dashboard</h1>
               <p className="text-xs text-muted-foreground hidden sm:inline">
@@ -40,7 +42,11 @@ export default function DashboardPage() {
           )}
 
           {data && !isLoading && !isError && (
-            <DashboardMetrics data={data.data} />
+            <DashboardMetrics
+              data={data.data}
+              ordersAnalytics={ordersAnalyticsRes?.data}
+              isOrdersLoading={isOrdersLoading}
+            />
           )}
         </div>
       </AppLayout>

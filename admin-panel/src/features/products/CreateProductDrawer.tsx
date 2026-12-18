@@ -155,10 +155,10 @@ export function CreateProductDrawer({ open, onOpenChange }: CreateProductDrawerP
         
         <div className="space-y-4 pt-4 border-t">
           <h3 className="font-medium text-sm text-muted-foreground uppercase tracking-wider">Account Status</h3>
-          <div className="flex items-center justify-between p-4 border rounded-lg bg-slate-50">
+          <div className="flex items-center justify-between p-4 border rounded-lg bg-muted/50">
             <div className="space-y-0.5">
               <Label className="text-base font-medium">Active Product</Label>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-muted-foreground">
                 {watch('is_active') 
                   ? 'Visible to everyone with permission.' 
                   : 'Hidden from others. Visible only to you.'}
@@ -349,7 +349,7 @@ export function CreateProductDrawer({ open, onOpenChange }: CreateProductDrawerP
           
           <div className="flex flex-wrap gap-4">
             {imagePreviews.map((preview, idx) => (
-              <div key={idx} className="relative w-32 h-32 rounded-lg border overflow-hidden bg-slate-50">
+              <div key={idx} className="relative w-32 h-32 rounded-lg border overflow-hidden bg-muted/50">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={preview} alt="Preview" className="object-cover w-full h-full" />
                 {!uploadMutation.isPending && (
@@ -365,7 +365,7 @@ export function CreateProductDrawer({ open, onOpenChange }: CreateProductDrawerP
             ))}
 
             {(watch('product_image_url')?.split(',').filter(Boolean) || []).length < 3 && (
-              <div className="relative w-32 h-32 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 transition-colors flex flex-col items-center justify-center">
+              <div className="relative w-32 h-32 rounded-lg border-2 border-dashed border-border bg-muted/50 hover:bg-muted transition-colors flex flex-col items-center justify-center">
                 <input
                   type="file"
                   multiple
@@ -378,8 +378,8 @@ export function CreateProductDrawer({ open, onOpenChange }: CreateProductDrawerP
                   <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 ) : (
                   <>
-                    <UploadCloud className="h-8 w-8 text-slate-400 mb-2" />
-                    <span className="text-xs text-slate-600 font-medium text-center px-2">Upload</span>
+                    <UploadCloud className="h-8 w-8 text-muted-foreground mb-2" />
+                    <span className="text-xs text-muted-foreground font-medium text-center px-2">Upload</span>
                   </>
                 )}
               </div>

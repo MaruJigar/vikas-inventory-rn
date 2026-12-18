@@ -236,18 +236,18 @@ export function EditOrderDrawer({ orderId, isOpen, onClose }: EditOrderDrawerPro
 
             {/* Shop Context (Read Only) */}
             {order.shop ? (
-              <section className="bg-slate-50 p-4 rounded-md border">
-                <h3 className="text-sm font-semibold text-slate-900 mb-2">Shop Context</h3>
-                <div className="text-sm text-slate-600">
-                  <span className="font-medium text-slate-900">{order.shop.name}</span>
+              <section className="bg-muted/50 p-4 rounded-md border">
+                <h3 className="text-sm font-semibold text-foreground mb-2">Shop Context</h3>
+                <div className="text-sm text-muted-foreground">
+                  <span className="font-medium text-foreground">{order.shop.name}</span>
                   {order.shop.city && ` • ${order.shop.city}`}
                 </div>
               </section>
             ) : order.manufacturer_id && (
-              <section className="bg-slate-50 p-4 rounded-md border">
-                <h3 className="text-sm font-semibold text-slate-900 mb-2">Manufacturer Target</h3>
-                <div className="text-sm text-slate-600">
-                  <span className="font-medium text-slate-900">
+              <section className="bg-muted/50 p-4 rounded-md border">
+                <h3 className="text-sm font-semibold text-foreground mb-2">Manufacturer Target</h3>
+                <div className="text-sm text-muted-foreground">
+                  <span className="font-medium text-foreground">
                     {manufacturers.find(m => m.id === order.manufacturer_id)?.company_name || `ID: ${order.manufacturer_id}`}
                   </span>
                 </div>
@@ -257,7 +257,7 @@ export function EditOrderDrawer({ orderId, isOpen, onClose }: EditOrderDrawerPro
             {/* Order Items Editor */}
             <section>
               <div className="flex justify-between items-center border-b pb-2 mb-3">
-                <h3 className="text-sm font-semibold text-slate-900">Order Items</h3>
+                <h3 className="text-sm font-semibold text-foreground">Order Items</h3>
                 {(order.status?.name === 'DRAFT' || order.status?.name === 'CREATED') && (
                   <div className="flex items-center gap-2">
                     <Select onValueChange={(productId) => {
@@ -293,7 +293,7 @@ export function EditOrderDrawer({ orderId, isOpen, onClose }: EditOrderDrawerPro
                 <div className="border rounded-md overflow-hidden">
                   <Table>
                     <TableHeader>
-                      <TableRow className="bg-slate-50">
+                      <TableRow className="bg-muted/50">
                         <TableHead>Product</TableHead>
                         <TableHead>SKU</TableHead>
                         <TableHead className="text-right">MRP</TableHead>
@@ -311,7 +311,7 @@ export function EditOrderDrawer({ orderId, isOpen, onClose }: EditOrderDrawerPro
                         return (
                           <TableRow key={field.id}>
                             <TableCell className="font-medium">{field.product_name_snapshot}</TableCell>
-                            <TableCell className="text-slate-500">{field.sku_snapshot}</TableCell>
+                            <TableCell className="text-muted-foreground">{field.sku_snapshot}</TableCell>
                             <TableCell className="text-right">₹{Number(field.mrp_snapshot).toFixed(2)}</TableCell>
                             <TableCell className="text-right">
                               <Input
@@ -344,7 +344,7 @@ export function EditOrderDrawer({ orderId, isOpen, onClose }: EditOrderDrawerPro
             </section>
 
             {/* Logistics & Extra Discounts */}
-            <section className="grid grid-cols-1 md:grid-cols-3 gap-4 border rounded-md p-4 bg-white">
+            <section className="grid grid-cols-1 md:grid-cols-3 gap-4 border rounded-md p-4 bg-card">
               <div>
                 <Label>Transport Mode</Label>
                 <Select
@@ -357,7 +357,7 @@ export function EditOrderDrawer({ orderId, isOpen, onClose }: EditOrderDrawerPro
                     }
                   }}
                 >
-                  <SelectTrigger className="w-full bg-white mt-1">
+                  <SelectTrigger className="w-full bg-card mt-1">
                     <SelectValue placeholder="Select Transport Mode" />
                   </SelectTrigger>
                   <SelectContent>
@@ -419,10 +419,10 @@ export function EditOrderDrawer({ orderId, isOpen, onClose }: EditOrderDrawerPro
             </section>
 
             {/* Financial Summary (Real-time Recalculated) */}
-            <section className="border rounded-md bg-slate-50 p-4">
-              <h3 className="text-sm font-semibold text-slate-900 mb-4 border-b border-slate-200 pb-2">Financial Totals</h3>
+            <section className="border rounded-md bg-muted/50 p-4">
+              <h3 className="text-sm font-semibold text-foreground mb-4 border-b border-border pb-2">Financial Totals</h3>
               <div className="space-y-2 text-sm">
-                <div className="flex justify-between items-center text-slate-600">
+                <div className="flex justify-between items-center text-muted-foreground">
                   <span>Gross Amount</span>
                   <span>₹{Number(grossAmount).toFixed(2)}</span>
                 </div>
@@ -430,11 +430,11 @@ export function EditOrderDrawer({ orderId, isOpen, onClose }: EditOrderDrawerPro
                   <>
                     {distDiscAmount > 0 && (
                       <>
-                        <div className="flex justify-between items-center text-slate-600">
+                        <div className="flex justify-between items-center text-muted-foreground">
                           <span>Distributor Discount</span>
                           <span className="text-red-500">- ₹{Number(distDiscAmount).toFixed(2)}</span>
                         </div>
-                        <div className="flex justify-between items-center text-slate-600 font-medium border-t border-slate-200 mt-1 pt-1">
+                        <div className="flex justify-between items-center text-muted-foreground font-medium border-t border-border mt-1 pt-1">
                           <span>Total after Distributor Discount</span>
                           <span>₹{Number(balanceAfterDistDisc).toFixed(2)}</span>
                         </div>
@@ -442,11 +442,11 @@ export function EditOrderDrawer({ orderId, isOpen, onClose }: EditOrderDrawerPro
                     )}
                     {distMarginAmount > 0 && (
                       <>
-                        <div className="flex justify-between items-center text-slate-600">
+                        <div className="flex justify-between items-center text-muted-foreground">
                           <span>Distributor Margin</span>
                           <span className="text-red-500">- ₹{Number(distMarginAmount).toFixed(2)}</span>
                         </div>
-                        <div className="flex justify-between items-center text-slate-600 font-medium border-t border-slate-200 mt-1 pt-1">
+                        <div className="flex justify-between items-center text-muted-foreground font-medium border-t border-border mt-1 pt-1">
                           <span>Total after Distributor Margin</span>
                           <span>₹{Number(balanceAfterDistMargin).toFixed(2)}</span>
                         </div>
@@ -454,11 +454,11 @@ export function EditOrderDrawer({ orderId, isOpen, onClose }: EditOrderDrawerPro
                     )}
                     {freightDiscAmount > 0 && (
                       <>
-                        <div className="flex justify-between items-center text-slate-600">
+                        <div className="flex justify-between items-center text-muted-foreground">
                           <span>Freight Discount</span>
                           <span className="text-red-500">- ₹{Number(freightDiscAmount).toFixed(2)}</span>
                         </div>
-                        <div className="flex justify-between items-center text-slate-600 font-medium border-t border-slate-200 mt-1 pt-1">
+                        <div className="flex justify-between items-center text-muted-foreground font-medium border-t border-border mt-1 pt-1">
                           <span>Total after Freight Discount</span>
                           <span>₹{Number(balanceAfterFreightDisc).toFixed(2)}</span>
                         </div>
@@ -466,18 +466,18 @@ export function EditOrderDrawer({ orderId, isOpen, onClose }: EditOrderDrawerPro
                     )}
                     {specDiscAmount > 0 && (
                       <>
-                        <div className="flex justify-between items-center text-slate-600">
+                        <div className="flex justify-between items-center text-muted-foreground">
                           <span>Special Discount</span>
                           <span className="text-red-500">- ₹{Number(specDiscAmount).toFixed(2)}</span>
                         </div>
-                        <div className="flex justify-between items-center text-slate-600 font-medium border-t border-slate-200 mt-1 pt-1">
+                        <div className="flex justify-between items-center text-muted-foreground font-medium border-t border-border mt-1 pt-1">
                           <span>Total after Special Discount</span>
                           <span>₹{Number(balanceAfterSpecDisc).toFixed(2)}</span>
                         </div>
                       </>
                     )}
                     {cashDiscAmount > 0 && (
-                      <div className="flex justify-between items-center text-slate-600">
+                      <div className="flex justify-between items-center text-muted-foreground">
                         <span>Cash Discount</span>
                         <span className="text-red-500">- ₹{Number(cashDiscAmount).toFixed(2)}</span>
                       </div>
@@ -487,12 +487,12 @@ export function EditOrderDrawer({ orderId, isOpen, onClose }: EditOrderDrawerPro
                   <>
                     {stdDiscAmount > 0 && (
                       <>
-                        <div className="flex justify-between items-center text-slate-600">
+                        <div className="flex justify-between items-center text-muted-foreground">
                           <span>Standard Discount</span>
                           <span className="text-red-500">- ₹{Number(stdDiscAmount).toFixed(2)}</span>
                         </div>
                         {specDiscAmount > 0 && (
-                          <div className="flex justify-between items-center text-slate-600 font-medium border-t border-slate-200 mt-1 pt-1">
+                          <div className="flex justify-between items-center text-muted-foreground font-medium border-t border-border mt-1 pt-1">
                             <span>Amount after Standard Discount</span>
                             <span>₹{Number(grossAmount - stdDiscAmount).toFixed(2)}</span>
                           </div>
@@ -500,18 +500,18 @@ export function EditOrderDrawer({ orderId, isOpen, onClose }: EditOrderDrawerPro
                       </>
                     )}
                     {specDiscAmount > 0 && (
-                      <div className="flex justify-between items-center text-slate-600">
+                      <div className="flex justify-between items-center text-muted-foreground">
                         <span>Special Discount</span>
                         <span className="text-red-500">- ₹{Number(specDiscAmount).toFixed(2)}</span>
                       </div>
                     )}
                   </>
                 )}
-                <div className="flex justify-between items-center text-slate-600">
+                <div className="flex justify-between items-center text-muted-foreground">
                   <span>Total GST Amount</span>
                   <span className="text-emerald-600">+ ₹{Number(totalGstAmount).toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between items-center font-bold text-slate-900 pt-2 border-t border-slate-200 mt-2">
+                <div className="flex justify-between items-center font-bold text-foreground pt-2 border-t border-border mt-2">
                   <span>Final Amount</span>
                   <span className="text-base">₹{Number(finalAmount).toFixed(2)}</span>
                 </div>

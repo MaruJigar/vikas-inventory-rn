@@ -28,6 +28,7 @@ import { ReportExportButton } from '@/components/reporting/ReportExportButton';
 import { DataTable } from '@/components/data-table/DataTable';
 import { DataTableColumnHeader } from '@/components/data-table/DataTableColumnHeader';
 import { formatDate } from '@/lib/utils';
+import { DonutSummaryCard, HorizontalBarChartCard } from '@/components/charts/SimpleCharts';
 
 interface JobBreakdownRow {
   jobType: string;
@@ -271,6 +272,33 @@ export default function BackgroundJobsPage() {
                 <Clock className="w-3.5 h-3.5" /> Execution duration
               </div>
             </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div className="lg:col-span-2">
+              <HorizontalBarChartCard
+                title="Jobs Enqueued by Type"
+                isLoading={isLoading}
+                emptyText="No job breakdown available."
+                items={[...breakdownRows]
+                  .sort((a, b) => b.count - a.count)
+                  .map((r) => ({
+                    label: r.jobType,
+                    value: r.count,
+                  }))}
+              />
+            </div>
+            <DonutSummaryCard
+              title="Job Lifecycle Mix"
+              centerLabel="Total Jobs"
+              centerValue={totalJobs.toLocaleString('en-IN')}
+              isLoading={isLoading}
+              segments={[
+                { label: 'Completed', value: completedJobs, color: '#10B981' },
+                { label: 'Pending / Active', value: pendingJobs + processingJobs, color: '#F59E0B' },
+                { label: 'Failed', value: failedJobs, color: '#EF4444' },
+              ]}
+            />
           </div>
 
           <div className="space-y-3">

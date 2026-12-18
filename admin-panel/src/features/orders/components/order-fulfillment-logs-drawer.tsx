@@ -32,20 +32,20 @@ export function OrderFulfillmentLogsDrawer({ order, isOpen, onClose }: OrderFulf
 
         {order && (
           <div className="space-y-6">
-            <div className="bg-slate-50 border rounded-md p-4 space-y-2 text-sm">
+            <div className="bg-muted/50 border rounded-md p-4 space-y-2 text-sm">
               <div className="grid grid-cols-2 gap-2">
-                <div className="text-slate-500">Shop</div>
+                <div className="text-muted-foreground">Shop</div>
                 <div className="font-medium">{order.shop?.name || 'N/A'}</div>
                 
-                <div className="text-slate-500">Salesman</div>
+                <div className="text-muted-foreground">Salesman</div>
                 <div className="font-medium">{order.salesman?.full_name || 'N/A'}</div>
                 
-                <div className="text-slate-500">Distributor</div>
+                <div className="text-muted-foreground">Distributor</div>
                 <div className="font-medium">{order.distributor?.business_name || 'N/A'}</div>
               </div>
             </div>
 
-            <h3 className="font-semibold text-sm uppercase tracking-wider text-slate-500">Timeline</h3>
+            <h3 className="font-semibold text-sm uppercase tracking-wider text-muted-foreground">Timeline</h3>
             <FulfillmentLogsTimeline orderId={order.id} />
           </div>
         )}
@@ -92,7 +92,7 @@ function FulfillmentLogsTimeline({ orderId }: { orderId: string }) {
 
   if (logs.length === 0) {
     return (
-      <div className="text-center p-8 text-slate-500 italic border rounded-md bg-slate-50 mt-4">
+      <div className="text-center p-8 text-muted-foreground italic border rounded-md bg-muted/50 mt-4">
         No fulfillment logs found
       </div>
     );
@@ -113,56 +113,56 @@ function FulfillmentLogsTimeline({ orderId }: { orderId: string }) {
 
   return (
     <div className="space-y-4 mt-4">
-      <div className="relative pl-6 space-y-6 border-l-2 border-slate-100 ml-3">
+      <div className="relative pl-6 space-y-6 border-l-2 border-border ml-3">
         {logs.map((log: FulfillmentLogDto) => (
           <div key={log.id} className="relative">
             <div className="absolute -left-[35px] top-1 h-6 w-6 flex items-center justify-center rounded-full bg-blue-500 border-2 border-white ring-4 ring-slate-50">
               {getIconForAction(log.action)}
             </div>
-            <div className="bg-white border rounded-md p-4 shadow-sm space-y-2">
+            <div className="bg-card border rounded-md p-4 shadow-sm space-y-2">
               <div className="flex justify-between items-start">
                 <div>
-                  <div className="font-semibold text-sm text-slate-900">
+                  <div className="font-semibold text-sm text-foreground">
                     {log.action}
                   </div>
                   {log.old_status && log.new_status && (
-                    <div className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
-                      <span className="bg-slate-100 px-1 rounded">{log.old_status}</span>
+                    <div className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+                      <span className="bg-muted px-1 rounded">{log.old_status}</span>
                       <span>→</span>
                       <span className="bg-blue-50 text-blue-700 px-1 rounded">{log.new_status}</span>
                     </div>
                   )}
                 </div>
-                <div className="text-xs text-slate-400 text-right">
+                <div className="text-xs text-muted-foreground text-right">
                   {formatDate(log.created_at).split(',')[0]}
                   <br />
                   {formatDate(log.created_at).split(',')[1]?.trim()}
                 </div>
               </div>
               
-              <div className="text-xs text-slate-600 bg-slate-50 p-2 rounded-md">
+              <div className="text-xs text-muted-foreground bg-muted/50 p-2 rounded-md">
                 <div className="flex justify-between">
                   <span>
-                    <span className="font-medium text-slate-700">Performed By:</span>{' '}
+                    <span className="font-medium text-foreground/90">Performed By:</span>{' '}
                     {log.performed_by_user?.full_name || 'System'}
                   </span>
                   {log.quantity != null && (
                     <span>
-                      <span className="font-medium text-slate-700">Qty:</span> {log.quantity}
+                      <span className="font-medium text-foreground/90">Qty:</span> {log.quantity}
                     </span>
                   )}
                 </div>
                 {log.distributor?.business_name && (
                   <div className="mt-1">
-                    <span className="font-medium text-slate-700">Distributor:</span>{' '}
+                    <span className="font-medium text-foreground/90">Distributor:</span>{' '}
                     {log.distributor.business_name}
                   </div>
                 )}
               </div>
 
               {log.notes && (
-                <div className="text-xs text-slate-600 mt-2 bg-yellow-50/50 p-2 rounded border border-yellow-100">
-                  <span className="font-medium text-slate-700 block mb-0.5">Notes:</span>
+                <div className="text-xs text-muted-foreground mt-2 bg-yellow-50/50 p-2 rounded border border-yellow-100">
+                  <span className="font-medium text-foreground/90 block mb-0.5">Notes:</span>
                   {log.notes}
                 </div>
               )}
@@ -173,7 +173,7 @@ function FulfillmentLogsTimeline({ orderId }: { orderId: string }) {
 
       {meta && meta.totalPages > 1 && (
         <div className="flex items-center justify-between pt-4 mt-6 border-t">
-          <div className="text-xs text-slate-500">
+          <div className="text-xs text-muted-foreground">
             Page {meta.page} of {meta.totalPages}
           </div>
           <div className="flex gap-2">

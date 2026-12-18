@@ -9,6 +9,7 @@ import { TrendingUp } from 'lucide-react';
 interface AnalyticsRevenueTrendChartProps {
   data: OrdersAnalyticsTrendItem[] | undefined;
   isLoading: boolean;
+  compact?: boolean;
 }
 
 const CHART_WIDTH = 600;
@@ -31,7 +32,11 @@ function formatDateLabel(dateStr: string): string {
   }).format(d);
 }
 
-export function AnalyticsRevenueTrendChart({ data, isLoading }: AnalyticsRevenueTrendChartProps) {
+export function AnalyticsRevenueTrendChart({
+  data,
+  isLoading,
+  compact = false,
+}: AnalyticsRevenueTrendChartProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   const chartData = useMemo(() => {
@@ -67,25 +72,27 @@ export function AnalyticsRevenueTrendChart({ data, isLoading }: AnalyticsRevenue
   }, [data]);
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-        <CardTitle className="text-base font-semibold">Revenue Over Time</CardTitle>
-        <TrendingUp className="h-4 w-4 text-slate-400" />
+    <Card className={compact ? 'shadow-xs' : undefined}>
+      <CardHeader className={compact ? 'flex flex-row items-center justify-between space-y-0 pb-2 pt-3 px-4' : 'flex flex-row items-center justify-between space-y-0 pb-4'}>
+        <CardTitle className={compact ? 'text-sm font-semibold' : 'text-base font-semibold'}>
+          Revenue Over Time
+        </CardTitle>
+        <TrendingUp className="h-4 w-4 text-muted-foreground" />
       </CardHeader>
-      <CardContent>
+      <CardContent className={compact ? 'px-4 pb-3' : undefined}>
         {isLoading ? (
           <div className="space-y-3">
-            <Skeleton className="h-[200px] w-full rounded-lg" />
+            <Skeleton className={compact ? 'h-[145px] w-full rounded-lg' : 'h-[200px] w-full rounded-lg'} />
           </div>
         ) : !chartData ? (
-          <div className="flex items-center justify-center h-[200px] text-sm text-slate-400">
+          <div className={compact ? 'flex items-center justify-center h-[145px] text-xs text-muted-foreground' : 'flex items-center justify-center h-[200px] text-sm text-muted-foreground'}>
             No trend data for selected period.
           </div>
         ) : (
           <div className="relative w-full overflow-x-auto">
             <svg
               viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
-              className="w-full"
+              className={compact ? 'w-full max-h-[160px]' : 'w-full'}
               style={{ minWidth: 320 }}
               aria-label="Revenue trend over time"
             >
@@ -97,7 +104,8 @@ export function AnalyticsRevenueTrendChart({ data, isLoading }: AnalyticsRevenue
                     y1={tick.y}
                     x2={CHART_WIDTH - PADDING.right}
                     y2={tick.y}
-                    stroke="#e2e8f0"
+                    stroke="currentColor"
+                    className="text-border"
                     strokeWidth={1}
                     strokeDasharray={i === 0 ? '0' : '4 3'}
                   />
@@ -106,7 +114,8 @@ export function AnalyticsRevenueTrendChart({ data, isLoading }: AnalyticsRevenue
                     y={tick.y + 4}
                     textAnchor="end"
                     fontSize={10}
-                    fill="#94a3b8"
+                    fill="currentColor"
+                    className="text-muted-foreground"
                   >
                     {tick.label}
                   </text>
@@ -121,7 +130,8 @@ export function AnalyticsRevenueTrendChart({ data, isLoading }: AnalyticsRevenue
                   y={CHART_HEIGHT - 8}
                   textAnchor="middle"
                   fontSize={9}
-                  fill="#94a3b8"
+                  fill="currentColor"
+                  className="text-muted-foreground"
                 >
                   {lbl.label}
                 </text>
@@ -130,8 +140,8 @@ export function AnalyticsRevenueTrendChart({ data, isLoading }: AnalyticsRevenue
               {/* Area fill under line */}
               <defs>
                 <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#6366f1" stopOpacity={0.18} />
-                  <stop offset="100%" stopColor="#6366f1" stopOpacity={0} />
+                  <stop offset="0%" stopColor="#2F6BFF" stopOpacity={0.22} />
+                  <stop offset="100%" stopColor="#2F6BFF" stopOpacity={0} />
                 </linearGradient>
               </defs>
               <polygon
@@ -143,7 +153,7 @@ export function AnalyticsRevenueTrendChart({ data, isLoading }: AnalyticsRevenue
               <polyline
                 points={chartData.polylineStr}
                 fill="none"
-                stroke="#6366f1"
+                stroke="#2F6BFF"
                 strokeWidth={2.5}
                 strokeLinejoin="round"
                 strokeLinecap="round"
@@ -156,8 +166,8 @@ export function AnalyticsRevenueTrendChart({ data, isLoading }: AnalyticsRevenue
                     cx={p.x}
                     cy={p.y}
                     r={hoveredIndex === i ? 5 : 3.5}
-                    fill={hoveredIndex === i ? '#6366f1' : '#fff'}
-                    stroke="#6366f1"
+                    fill={hoveredIndex === i ? '#2F6BFF' : 'var(--card)'}
+                    stroke="#2F6BFF"
                     strokeWidth={2}
                     style={{ transition: 'r 0.15s' }}
                   />

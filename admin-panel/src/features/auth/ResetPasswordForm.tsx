@@ -120,7 +120,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
   if (!token || (!isVerifying && !validationResult?.valid)) {
     return (
       <div className="text-center py-8">
-        <p className="text-sm text-gray-600">Redirecting...</p>
+        <p className="text-sm text-muted-foreground">Redirecting...</p>
       </div>
     );
   }
@@ -128,7 +128,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
   if (isVerifying) {
     return (
       <div className="text-center py-8">
-        <p className="text-sm text-gray-600">Verifying your reset link...</p>
+        <p className="text-sm text-muted-foreground">Verifying your reset link...</p>
       </div>
     );
   }
@@ -160,7 +160,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 hover:text-gray-700"
+              className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground/90"
             >
               {showPassword ? (
                 <EyeOff className="h-4 w-4" />
@@ -176,12 +176,12 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
                   className={`h-full transition-all duration-200 ${strength.barClass}`}
                 />
               </div>
-              <p className="text-xs text-gray-600">
+              <p className="text-xs text-muted-foreground">
                 Password strength: <span className="font-medium">{strength.label}</span>
               </p>
             </div>
           ) : (
-            <p className="mt-1 text-xs text-gray-500">
+            <p className="mt-1 text-xs text-muted-foreground">
               Minimum 8 characters. Using letters, numbers, and symbols is recommended.
             </p>
           )}
@@ -211,7 +211,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
                   ? 'Hide confirm password'
                   : 'Show confirm password'
               }
-              className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 hover:text-gray-700"
+              className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground/90"
             >
               {showConfirmPassword ? (
                 <EyeOff className="h-4 w-4" />

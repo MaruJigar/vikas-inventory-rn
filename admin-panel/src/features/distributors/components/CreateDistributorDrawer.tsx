@@ -210,12 +210,12 @@ export function CreateDistributorDrawer({ isOpen, onClose }: CreateDistributorDr
         {isSuperAdmin && (
           <div className="space-y-4 pt-4 border-t">
             <h3 className="font-medium text-sm text-muted-foreground uppercase tracking-wider">Classification</h3>
-            <div className="flex items-center justify-between p-4 border rounded-lg bg-slate-50">
+            <div className="flex items-center justify-between p-4 border rounded-lg bg-muted/50">
               <div className="space-y-0.5">
                 <Label htmlFor="create_is_internal_distributor" className="text-base font-medium">
                   Is Internal Distributor
                 </Label>
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-muted-foreground">
                   {isInternalDistributor
                     ? 'Internal distributor (managed directly by the platform).'
                     : 'External distributor.'}
@@ -230,7 +230,7 @@ export function CreateDistributorDrawer({ isOpen, onClose }: CreateDistributorDr
           </div>
         )}
 
-        <div className="absolute bottom-0 left-0 right-0 bg-white border-t p-4 flex justify-end gap-2">
+        <div className="absolute bottom-0 left-0 right-0 bg-card border-t p-4 flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={handleClose} disabled={isPending}>
             Cancel
           </Button>

@@ -48,9 +48,9 @@ export function ReportExportButton<T>({
       size="sm"
       disabled={disabled || loading}
       onClick={handleExport}
-      className="text-xs font-medium border-gray-300 hover:bg-gray-50"
+      className="text-xs font-medium border-border hover:bg-muted/50"
     >
-      <Download className="w-3.5 h-3.5 mr-1.5 text-gray-500" />
+      <Download className="w-3.5 h-3.5 mr-1.5 text-muted-foreground" />
       {loading ? 'Exporting...' : label}
     </Button>
   );

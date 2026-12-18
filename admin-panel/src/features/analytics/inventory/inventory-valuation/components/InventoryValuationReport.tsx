@@ -7,6 +7,7 @@ import { InventoryReportItem } from '../types';
 import { ReportExportButton } from '@/components/reporting/ReportExportButton';
 import { RefreshCw, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { DonutSummaryCard, HorizontalBarChartCard } from '@/components/charts/SimpleCharts';
 
 export function InventoryValuationReport() {
   const { data: rawData, isLoading, isFetching, isError, error, refetch } = useInventoryValuationQuery();
@@ -81,6 +82,34 @@ export function InventoryValuationReport() {
           </div>
           <div className="text-xs text-muted-foreground mt-1">Allocated to pending orders</div>
         </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2">
+          <HorizontalBarChartCard
+            title="Top Products by Stock Value"
+            subtitle={data.length > 0 ? `Top ${Math.min(6, data.length)} items` : undefined}
+            isLoading={isLoading}
+            emptyText="No stock valuation data available."
+            items={[...data]
+              .sort((a, b) => Number(b.stockValue || 0) - Number(a.stockValue || 0))
+              .map((item) => ({
+                label: item.productName || item.sku || 'Unknown',
+                value: Number(item.stockValue || 0),
+                formattedValue: `₹${Number(item.stockValue || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`,
+              }))}
+          />
+        </div>
+        <DonutSummaryCard
+          title="Unit Allocation Mix"
+          centerLabel="Total Units"
+          centerValue={(totalAvailable + totalReserved).toLocaleString('en-IN')}
+          isLoading={isLoading}
+          segments={[
+            { label: 'Available', value: totalAvailable, color: '#10B981' },
+            { label: 'Reserved', value: totalReserved, color: '#F59E0B' },
+          ]}
+        />
       </div>
 
       <InventoryValuationTable

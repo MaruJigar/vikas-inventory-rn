@@ -69,8 +69,8 @@ function OrdersAnalyticsContent() {
 
         {/* Empty State — loaded but no data */}
         {!isLoading && !isError && analytics && analytics.totals.totalOrders === 0 && (
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-8 text-center">
-            <p className="text-sm text-slate-500">
+          <div className="rounded-lg border border-border bg-muted/50 p-8 text-center">
+            <p className="text-sm text-muted-foreground">
               No analytics data available for selected period.
             </p>
           </div>

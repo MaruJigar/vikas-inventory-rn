@@ -83,9 +83,9 @@ export function ReportDateFilter({
   };
 
   return (
-    <div className="p-4 border rounded-lg bg-white shadow-sm mb-6 space-y-4">
+    <div className="p-4 border rounded-lg bg-card shadow-sm mb-6 space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-medium text-gray-700 mr-2">Period:</span>
+        <span className="text-sm font-medium text-foreground/90 mr-2">Period:</span>
         {periods.map((p) => {
           const isSelected = period === p.value;
           return (
@@ -103,9 +103,9 @@ export function ReportDateFilter({
         })}
       </div>
 
-      <div className="flex flex-wrap items-end gap-4 pt-2 border-t border-gray-100">
+      <div className="flex flex-wrap items-end gap-4 pt-2 border-t border-border">
         <div className="space-y-1.5">
-          <Label htmlFor="startDate" className="text-xs text-gray-500">
+          <Label htmlFor="startDate" className="text-xs text-muted-foreground">
             Start Date
           </Label>
           <Input
@@ -117,7 +117,7 @@ export function ReportDateFilter({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="endDate" className="text-xs text-gray-500">
+          <Label htmlFor="endDate" className="text-xs text-muted-foreground">
             End Date
           </Label>
           <Input

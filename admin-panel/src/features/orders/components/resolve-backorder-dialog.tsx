@@ -61,17 +61,17 @@ export function ResolveBackorderDialog({ backorder, isOpen, onClose }: ResolveBa
 
         {backorder && (
           <div className="grid gap-4 py-4">
-            <div className="bg-slate-50 border rounded-md p-3 text-sm space-y-2">
+            <div className="bg-muted/50 border rounded-md p-3 text-sm space-y-2">
               <div className="flex justify-between">
-                <span className="text-slate-500">Product</span>
-                <span className="font-medium text-slate-900">{backorder.product?.name || 'N/A'}</span>
+                <span className="text-muted-foreground">Product</span>
+                <span className="font-medium text-foreground">{backorder.product?.name || 'N/A'}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Distributor</span>
-                <span className="font-medium text-slate-900">{backorder.distributor?.business_name || 'N/A'}</span>
+                <span className="text-muted-foreground">Distributor</span>
+                <span className="font-medium text-foreground">{backorder.distributor?.business_name || 'N/A'}</span>
               </div>
               <div className="flex justify-between pt-2 border-t">
-                <span className="font-medium text-slate-700">Remaining Need</span>
+                <span className="font-medium text-foreground/90">Remaining Need</span>
                 <span className="font-bold text-red-600">{remaining}</span>
               </div>
             </div>
